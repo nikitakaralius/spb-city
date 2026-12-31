@@ -217,13 +217,13 @@ export function createRoofWalker({ isBlocked, tiles, tileOf: tileKeyAt, tileSize
     player.yaw = bestViewYaw(...(spot as Vec3));
     player.pitch = -0.05;
   }
-  function moveOnRoof(dt: number, forward: number, strafe: number, isRunning: Flag) {
+  function moveOnRoof(dt: number, forward: number, strafe: number, isRunning: Flag, swing: number[] | null = null) {
     const cosYaw = Math.cos(player.yaw);
     const sinYaw = Math.sin(player.yaw);
     const inputLength = Math.max(1, vectorLength(forward, strafe));
     const stepLength = ((isRunning ? 7.5 : 3) / inputLength) * dt;
-    const moveX = (sinYaw * forward + cosYaw * strafe) * stepLength;
-    const moveY = (cosYaw * forward - sinYaw * strafe) * stepLength;
+    const moveX = swing ? swing[0] * dt : (sinYaw * forward + cosYaw * strafe) * stepLength;
+    const moveY = swing ? swing[1] * dt : (cosYaw * forward - sinYaw * strafe) * stepLength;
     const substeps = Math.ceil(vectorLength(moveX, moveY) / 0.12) || 1;
     let feetHeight = player.eyeHeight - 1.72;
     walker.edge = false;

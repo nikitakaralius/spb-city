@@ -117,7 +117,7 @@ export const createBallistics = (map: Game, people: Pick<People, 'trace'>) => {
     trace(from: number[], dir: number[], range = RANGE, { people: living = true, start = 0 } = {}): Hit {
       const { surface, distance } = findSurface(from, dir, range, start);
       const person = living ? people.trace(from, dir, distance) : null;
-      const thing = living ? findBody(map.looseProps!.physics.bodies, from, dir, person?.distance ?? distance) : null;
+      const thing = living ? findBody(map.looseProps?.physics.bodies ?? [], from, dir, person?.distance ?? distance) : null;
       if (thing) return { surface: 'prop', ...thing, point: pointAlong(from, dir, max(0, thing.distance - thing.body.bodyType.boundingRadius * 0.5)) };
       if (person) return { surface: 'person', ...person, point: pointAlong(from, dir, person.distance) };
       return { surface, distance, point: pointAlong(from, dir, distance) };

@@ -16,6 +16,7 @@ import { createOfficers } from './officers.ts';
 import { createPeers } from './peers.ts';
 import { createPilot } from './pilot.ts';
 import { createRams } from './rams.ts';
+import { createRopes } from './ropes.ts';
 import { createRoster } from './roster.ts';
 import { createRosterPanel } from './roster-panel.ts';
 import { createSecrecy } from './secrecy.ts';
@@ -76,6 +77,7 @@ export const startNet = (game: Game, { url, weapon, footwork, health, people, po
   const nickname = askNickname();
   const battle = mode === 'battle';
   const [clock, peers, self, status] = [createClock(), createPeers(), createSelf(game, () => (weapon?.usable() && weapon.state.name) || 'empty'), createStatus({ battle })];
+  const ropes = createRopes();
   const secrecy = createSecrecy({ battle, peers });
   const [roster, rosterPanel] = [createRoster({ battle, nickname }), createRosterPanel(status.line)];
   const [figures, cars, labels] = [createFigures(game, { onFall: bleed, slots: battle ? BATTLE_FIGURES : undefined }), createCars(game), createLabels(game)];
@@ -111,6 +113,7 @@ export const startNet = (game: Game, { url, weapon, footwork, health, people, po
     if(message.type==='welcome')cabin.welcome(message.id);
     onMessage(message);
     secrecy.receive(message);
+    ropes.receive(message, performance.now());
     roster.receive(message);
     if (message.type === 'fired' && !message.quiet) secrecy.heard(message.id, clock.now());
     if (message.type === 'taken') openCrate(message);
@@ -140,6 +143,7 @@ export const startNet = (game: Game, { url, weapon, footwork, health, people, po
     peers.clear();
     roster.clear();
     officers.clear();
+    ropes.clear();
   };
 
   const checkClock = (now: number) => {
@@ -219,6 +223,10 @@ export const startNet = (game: Game, { url, weapon, footwork, health, people, po
       link.take(cell);
       return true;
     },
+    /** Рассказывает, за что зацепился крюк, null: трос отпущен. */
+    rope: (anchor: number[] | null) => link?.rope(anchor ? { held: true, x: anchor[0], y: -anchor[2], height: anchor[1] } : { held: false, x: 0, y: 0, height: 0 }),
+    /** Тросы остальных в этом кадре. */
+    ropes: () => ropes.lines(around, performance.now()),
     felled: fight.felled,
     replied: (shot: PoliceShot) => peers.online && fight.replied(shot),
     officers: officers.all,

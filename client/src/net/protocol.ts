@@ -2,7 +2,7 @@
 import { angle, bool, choice, createDecoder, createEncoder, f32, f64, list, record, text, u16, u8 } from './wire.ts';
 import type { MessageOf, ValueOf } from './wire.ts';
 
-export const VERSION = 25;
+export const VERSION = 26;
 
 const Game = choice(['city', 'battle']);
 export type Game = ValueOf<typeof Game>;
@@ -64,6 +64,8 @@ const Finish = record({  });
 export type Finish = ValueOf<typeof Finish>;
 const Seat = record({ driver: u16, seat: u8, model: u8 });
 export type Seat = ValueOf<typeof Seat>;
+const Rope = record({ held: bool, x: f32, y: f32, height: f32 });
+export type Rope = ValueOf<typeof Rope>;
 const Person = record({ id: u16, name: text, bot: bool, kills: u8 });
 export type Person = ValueOf<typeof Person>;
 const City = record({ by: u16, scene: Scene, salute: f64 });
@@ -138,6 +140,8 @@ const Occupant = record({ id: u16, driver: u16, seat: u8, model: u8 });
 export type Occupant = ValueOf<typeof Occupant>;
 const Seats = record({ rows: list(Occupant) });
 export type Seats = ValueOf<typeof Seats>;
+const Roped = record({ id: u16, rope: Rope });
+export type Roped = ValueOf<typeof Roped>;
 
 const CLIENT = {
   hello: [1, Hello],
@@ -161,6 +165,7 @@ const CLIENT = {
   dismount: [25, Park],
   finish: [26, Finish],
   seat: [27, Seat],
+  rope: [28, Rope],
 } as const;
 const SERVER = {
   welcome: [1, Welcome],
@@ -188,6 +193,7 @@ const SERVER = {
   scooters: [24, Scooters],
   crates: [25, Crates],
   seats: [26, Seats],
+  roped: [27, Roped],
 } as const;
 
 export type ClientMessage = MessageOf<typeof CLIENT>;

@@ -23,8 +23,8 @@ use crate::battle::ring::{Ring, circle_at};
 use crate::battle::scooters::Scooters;
 use crate::protocol::{
     Bags as BagList, Board, Cars, Circle, City, ClientMessage, Crates as CrateList, Daytime, Died, Fired, Heal, Healed,
-    Left, Lift, Lifted, Mode, Motion, Mount, Pack, Park, Parked, Person, Phase, Placed, PlayerId, Rammed, Round, Scene,
-    Scooter, Scooters as ScooterList, ServerMessage, Shot, Struck, Weapon, Weather, Welcome, Zone,
+    Left, Lift, Lifted, Mode, Motion, Mount, Pack, Park, Parked, Person, Phase, Placed, PlayerId, Rammed, Roped, Round,
+    Scene, Scooter, Scooters as ScooterList, ServerMessage, Shot, Struck, Weapon, Weather, Welcome, Zone,
 };
 use crate::random::Dice;
 use crate::scenario::{Letter, Mail, Scenario, To};
@@ -763,6 +763,11 @@ impl Scenario for Battle {
                         bots.shove(&rammed);
                     }
                     self.mail.send(To::One(rammed.target), ServerMessage::Rammed(rammed));
+                }
+            }
+            ClientMessage::Rope(rope) if self.is_on() => {
+                if self.world.ropes(id, &rope, now) {
+                    self.mail.send(To::Near(id), ServerMessage::Roped(Roped { id, rope }));
                 }
             }
             ClientMessage::Ready(ready) if self.phase == Phase::Gathering => {

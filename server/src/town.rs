@@ -1,8 +1,8 @@
 use crate::city::{Outcome, SharedCity};
 use crate::crates::Crates;
 use crate::protocol::{
-    Change, ClientMessage, Died, Fired, Left, Patrol, PlayerId, Rammed, Replied, Reply, ServerMessage, Shot, Struck,
-    Take, Welcome, Wounded,
+    Change, ClientMessage, Died, Fired, Left, Patrol, PlayerId, Rammed, Replied, Reply, Roped, ServerMessage, Shot,
+    Struck, Take, Welcome, Wounded,
 };
 use crate::scenario::{Letter, Mail, Scenario, To};
 use crate::world::{Limits, World};
@@ -141,6 +141,11 @@ impl Scenario for Town {
                 if self.world.rams(id, &ram, now) {
                     self.mail
                         .send(To::One(ram.target), ServerMessage::Rammed(Rammed::from(id, ram)));
+                }
+            }
+            ClientMessage::Rope(rope) => {
+                if self.world.ropes(id, &rope, now) {
+                    self.mail.send(To::Near(id), ServerMessage::Roped(Roped { id, rope }));
                 }
             }
             ClientMessage::Take(cell) => self.take(id, &cell, now),

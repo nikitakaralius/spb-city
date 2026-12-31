@@ -1,6 +1,6 @@
 use crate::wire::{Angle, choice, messages, record};
 
-pub const VERSION: u16 = 25;
+pub const VERSION: u16 = 26;
 
 pub type PlayerId = u16;
 
@@ -130,6 +130,15 @@ record!(Shot {
     quiet: bool,
     rays: Vec<Ray>
 });
+record!(
+    /// Крюк зацепился за точку, пока held, иначе трос отпущен.
+    Rope {
+        held: bool,
+        x: f32,
+        y: f32,
+        height: f32
+    }
+);
 record!(Harm { left: u8 });
 record!(Wanted { stars: u8 });
 record!(
@@ -265,6 +274,10 @@ record!(Fired {
     weapon: Weapon,
     quiet: bool,
     rays: Vec<Ray>
+});
+record!(Roped {
+    id: PlayerId,
+    rope: Rope
 });
 record!(Struck { by: PlayerId, left: u8 });
 record!(Died {
@@ -455,6 +468,7 @@ messages!(ClientMessage {
     25 => Dismount(Park),
     26 => Finish(Finish),
     27 => Seat(Seat),
+    28 => Rope(Rope),
 });
 
 messages!(ServerMessage {
@@ -483,6 +497,7 @@ messages!(ServerMessage {
     24 => Scooters(Scooters),
     25 => Crates(Crates),
     26 => Seats(Seats),
+    27 => Roped(Roped),
 });
 
 #[cfg(test)]

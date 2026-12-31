@@ -1,5 +1,5 @@
 import { decode, encode, VERSION } from './protocol.ts';
-import type { Change, Game, Motion, Officer, Pack, Park, Ram, Reply, ServerMessage, Shot, Take, Weapon } from './protocol.ts';
+import type { Change, Game, Motion, Officer, Pack, Park, Ram, Reply, Rope, ServerMessage, Shot, Take, Weapon } from './protocol.ts';
 
 interface LinkOptions {
   url: string;
@@ -77,6 +77,7 @@ export const createLink = ({ url, name, game = 'city', open = (address: string) 
     police: (officers: Officer[]) => ready && socket!.bufferedAmount < CLOGGED && socket!.send(encode.police({ officers })),
     reply: (shot: Reply) => ready && socket!.send(encode.reply(shot)),
     ram: (blow: Ram) => ready && socket!.send(encode.ram(blow)),
+    rope: (rope: Rope) => ready && socket!.send(encode.rope(rope)),
     wanted: (stars: number) => ready && socket!.send(encode.wanted({ stars })),
     take: (cell: Take) => ready && socket!.send(encode.take(cell)),
     harm: (left: number) => ready && socket!.send(encode.harm({ left })),

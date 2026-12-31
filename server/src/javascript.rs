@@ -5,8 +5,8 @@ use crate::protocol::{
     Bag, Bags, Board, Cars, Change, Circle, City, ClientMessage, Crates, Daytime, Died, Dot, Finish, Fired, Flight,
     Force, Game, Harm, Heal, Healed, Hello, Left, Lift, Lifted, Mode, Module, Motion, Mount, Neighbor, Officer,
     Overview, Pack, Park, Parked, Patrol, Person, Phase, Ping, Placed, Pong, Ram, Rammed, Ray, Ready, Reason, Refused,
-    Replied, Reply, Round, Scene, Scooter, Scooters, ServerMessage, Shot, Snapshot, Stance, Stock, Struck, Take, Taken,
-    VERSION, Wanted, Weapon, Weather, Welcome, Wounded, Zone,
+    Replied, Reply, Rope, Roped, Round, Scene, Scooter, Scooters, ServerMessage, Shot, Snapshot, Stance, Stock, Struck,
+    Take, Taken, VERSION, Wanted, Weapon, Weather, Welcome, Wounded, Zone,
 };
 use crate::wire::{Angle, Shape};
 
@@ -188,6 +188,12 @@ pub fn examples() -> String {
         y: -8.0,
         height: 0.25,
     };
+    let rope = Rope {
+        held: true,
+        x: 12.5,
+        y: -8.0,
+        height: 21.5,
+    };
     let lines = [
         ("ready", ClientMessage::Ready(Ready { ready: true }).encode()),
         ("finish", ClientMessage::Finish(Finish {}).encode()),
@@ -298,6 +304,8 @@ pub fn examples() -> String {
             })
             .encode(),
         ),
+        ("rope", ClientMessage::Rope(rope.clone()).encode()),
+        ("roped", ServerMessage::Roped(Roped { id: 300, rope }).encode()),
         ("harm", ClientMessage::Harm(Harm { left: 70 }).encode()),
         ("change", ClientMessage::Change(Change { scene, salute: true }).encode()),
         (

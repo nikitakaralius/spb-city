@@ -6,6 +6,7 @@ const ANYWHERE = null;
  * Имена действий: src/engine/page/ui/controls/actions.ts.
  */
 const ALLOWED: Record<string, string[] | null> = {
+  grapple: ['walk', 'roof'],
   car: ['walk', 'car'],
   walk: ['car', 'roof'],
   map: ANYWHERE,

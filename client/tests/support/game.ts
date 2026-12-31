@@ -31,7 +31,7 @@ export const createGame = (overrides: object = {}): GameDouble => {
     keys: {},
     looseProps: { physics: { bodies: [] } },
     carTraffic: { kill: record('TF.kill') },
-    roofWalker: { H: () => -1 },
+    roofWalker: { H: () => -1, surfaceHeight: () => -1 },
     citySound: { on: true, audioContext: null, out: null, hit: record('SN.hit') },
     particles: { emit: record('DB.emit'), splash: record('DB.splash') },
     ground: () => 0,

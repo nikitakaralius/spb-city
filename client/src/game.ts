@@ -38,6 +38,7 @@ import { keepPageScale } from './ui/touch/page-scale.ts';
 import { startTouch } from './ui/touch.ts';
 import { startWeapon } from './weapon/index.ts';
 import { createPools } from './world/blood-pools.ts';
+import { createRopeLayer } from './world/rope-layer.ts';
 import type { Vector4 } from 'three';
 import type { Car } from './car/index.ts';
 import type { CityMapKit, HookLinks, Hooks } from './engine-hooks.ts';
@@ -110,6 +111,7 @@ const start = (game: Game, { crowd, look }: HookLinks) => {
   }));
   const killMark = weapon && attempt('череп за убийство', () => startKillMark(weapon.sound.play));
   if (weapon) {
+    footwork?.connectGrapple(weapon.world, (anchor) => net?.rope(anchor));
     police = battling ? null : attempt('полиция', () => startPolice(game, {
       weapon, health, crowded,
       createChase: (parts: Omit<Parameters<typeof createChase>[0], 'crash'>) => createChase({ ...parts, crash }),
@@ -153,11 +155,13 @@ const start = (game: Game, { crowd, look }: HookLinks) => {
     pools.draw(kit);
     weapon?.draw(kit);
   };
+  const drawRopes = createRopeLayer();
   const drawSky = (kit: DrawKit) => {
     net?.catchUp();
     battle?.draw(kit);
     jet?.draw(kit);
     drawParachutes?.(kit);
+    drawRopes(kit, net?.ropes() ?? []);
   };
   return { jet, car, crash, drawWorld, drawSky, drawCityMap: (kit: CityMapKit) => battle?.drawCityMap(kit), health, footwork, net, people, police: { ...(police ?? lawless), drawMap, lights }, weapon };
 };

@@ -229,8 +229,8 @@ export function createWalk({
       player.verticalSpeed -= GRAVITY * dt;
       player.eyeHeight += player.verticalSpeed * dt;
       if (player.eyeHeight <= standZ && player.verticalSpeed <= 0) {
-        landingImpact(-player.verticalSpeed);
-        hooks.player.land(-player.verticalSpeed);
+        const sliding = hooks.player.land(-player.verticalSpeed, body.velocityX, body.velocityY);
+        landingImpact(sliding ? 3 : -player.verticalSpeed);
         player.eyeHeight = standZ;
         player.verticalSpeed = 0;
         player.air = false;

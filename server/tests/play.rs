@@ -7,7 +7,8 @@ use spb_server::config::Config;
 use spb_server::http::router;
 use spb_server::protocol::{
     Change, City, ClientMessage, Daytime, Force, Game, Harm, Hello, Mode, Motion, Officer, Ping, Ram, Ray, Reason,
-    Reply, Scene, ServerMessage, Shot, Snapshot, Stance, Take, Taken, VERSION, Wanted, Weapon, Weather, Welcome,
+    Reply, Rope, Roped, Scene, ServerMessage, Shot, Snapshot, Stance, Take, Taken, VERSION, Wanted, Weapon, Weather,
+    Welcome,
 };
 use spb_server::wire::Angle;
 use spb_server::world::Limits;
@@ -562,4 +563,40 @@ async fn jet_pass_and_explosion_reach_another_client() {
         })
         .await;
     assert_eq!((struck.by, struck.left), (own.id, 31));
+}
+
+#[tokio::test]
+async fn neighbors_see_the_rope_of_a_hook_and_its_release() {
+    // Arrange
+    let address = start(10).await;
+    let (mut flyer, welcome) = Client::enter(address, "Аня").await;
+    let (mut friend, _) = Client::enter(address, "Боря").await;
+    let walk = |x| Motion {
+        mode: Mode::Walk,
+        ..motion(x)
+    };
+    flyer.send(ClientMessage::Move(walk(0.0))).await;
+    friend.send(ClientMessage::Move(walk(10.0))).await;
+    friend.sees(|snapshot| !snapshot.neighbors.is_empty()).await;
+    let rope = |held| Rope {
+        held,
+        x: 20.0,
+        y: 5.0,
+        height: 15.0,
+    };
+    let roped = |message| match message {
+        ServerMessage::Roped(roped) => Some(roped),
+        _ => None,
+    };
+
+    // Act
+    flyer.send(ClientMessage::Rope(rope(true))).await;
+    let held = friend.find(roped).await;
+    flyer.send(ClientMessage::Rope(rope(false))).await;
+    let released = friend.find(roped).await;
+
+    // Assert
+    let id = welcome.id;
+    assert_eq!(held, Roped { id, rope: rope(true) });
+    assert_eq!(released, Roped { id, rope: rope(false) });
 }

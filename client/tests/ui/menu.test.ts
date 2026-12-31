@@ -425,7 +425,7 @@ for (const [mode, armed] of [['walk', true], ['roof', true], ['top', true], ['bo
     const desktop = await createDesktop({ mode, hint: 'WASD — двигаться' });
 
     // Assert
-    assert.deepEqual(desktop.keysIn('#menu'), ['WASD', ...(mode === 'walk' ? ['Shift', 'Shift', 'C'] : []), ...(armed ? weaponKeys : []), 'T', 'P', 'V', '−', '+', 'O', '/']);
+    assert.deepEqual(desktop.keysIn('#menu'), ['WASD', ...(mode === 'walk' ? ['Shift', 'Shift', 'C'] : []), ...(mode === 'walk' || mode === 'roof' ? ['Q'] : []), ...(armed ? weaponKeys : []), 'T', 'P', 'V', '−', '+', 'O', '/']);
     assert.deepEqual(desktop.keysIn('#tips'), mode === 'walk' ? ['Shift', 'Пробел', 'C', 'ПКМ', 'F'] : []);
   });
 

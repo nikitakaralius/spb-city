@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use crate::health::{Health, Rules};
-use crate::protocol::{Dot, Mode, Motion, Neighbor, Officer, Person, PlayerId, Ram, Ray, Shot};
+use crate::protocol::{Dot, Mode, Motion, Neighbor, Officer, Person, PlayerId, Ram, Ray, Rope, Shot};
 use crate::weapons::rules;
 
 const NAME_LENGTH: usize = 20;
@@ -16,6 +16,8 @@ const STARS: u8 = 5;
 const LYING: f64 = 10_000.0;
 const BUMPERS: f32 = 30.0;
 const HARDEST_RAM: f32 = 60.0;
+/// Трос достаёт на 55 м, остальное добавляет запоздавшая весть о движении.
+const LONGEST_ROPE: f32 = 75.0;
 const BLAST: f32 = 10.0;
 const BLAST_DAMAGE: f32 = 115.0;
 const CHEST: f32 = 0.9;
@@ -247,6 +249,14 @@ impl World {
         }
         let motion = player.motion.as_ref()?;
         (now - player.heard < AWAY && motion.mode == Mode::Car).then_some(motion)
+    }
+
+    /// Дотягивается ли крюк живого пешего до этой точки. Отпустить трос можно всегда.
+    pub fn ropes(&self, id: PlayerId, rope: &Rope, now: f64) -> bool {
+        !rope.held
+            || self.on_foot(id, now).is_some_and(|(x, y)| {
+                rope.height.abs() <= CITY_RADIUS && (rope.x - x).hypot(rope.y - y) <= LONGEST_ROPE
+            })
     }
 
     /// Где стоит игрок, если он жив и идёт пешком: только такой открывает ящики и поднимает вещи.
@@ -569,6 +579,31 @@ mod tests {
             assert!(world.travel(id, motion(x, 0.0, 0.0), 0.0));
         }
         world
+    }
+
+    #[test]
+    fn rope_reaches_only_near_points_from_living_walkers_but_can_always_be_dropped() {
+        // Arrange
+        let mut world = world_at(&[0.0]);
+        let rope = |held, x| Rope {
+            held,
+            x,
+            y: 0.0,
+            height: 20.0,
+        };
+
+        // Act
+        let (near, far, broken) = (
+            world.ropes(1, &rope(true, 50.0), 0.0),
+            world.ropes(1, &rope(true, 500.0), 0.0),
+            world.ropes(1, &rope(true, f32::NAN), 0.0),
+        );
+        world.harm(1, 0, 0.0);
+
+        // Assert
+        assert_eq!((near, far, broken), (true, false, false));
+        assert!(!world.ropes(1, &rope(true, 50.0), 0.0));
+        assert!(world.ropes(1, &rope(false, 0.0), 0.0));
     }
 
     #[test]

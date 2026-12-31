@@ -83,7 +83,9 @@ export function setupControls() {
   if (isMobile) {
     setupBackButton();
   }
-  queryElement('#go').onclick = () => {
+  const go = queryElement('#go');
+  go.onclick = () => {
+    go.blur();
     enterCity(true);
   };
   if (!race.enabled && hooks.allows('return')) {

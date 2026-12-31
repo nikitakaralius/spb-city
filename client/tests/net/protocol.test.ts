@@ -25,6 +25,7 @@ test('браузер пишет те же байты, что и сервер', (
   assert.equal(hex(encode.ping({ stamp: 1e12 })), examples.ping);
   assert.equal(hex(encode.shoot({ weapon: 'shotgun', quiet: false, rays: [RAY] })), examples.shoot);
   assert.equal(hex(encode.harm({ left: 70 })), examples.harm);
+  assert.equal(hex(encode.rope({ held: true, x: 12.5, y: -8, height: 21.5 })), examples.rope);
   assert.equal(hex(encode.police({ officers: [OFFICER] })), examples.police);
   assert.equal(hex(encode.reply({ number: 5, ray: RAY })), examples.reply);
   assert.equal(hex(encode.ram({ car: 21, target: 300, officer: 22, x: 4.5, y: -8, spin: 0.25 })), examples.ram);
@@ -104,4 +105,12 @@ test('обрезанное и незнакомое сообщение не ра�
 
 test('длинное имя режется по целой букве', () => {
   assert.equal(encode.hello({ version: 1, name: 'ы'.repeat(200), game: 'city', ticket: '' }).length, 1 + 2 + 1 + 254 + 1 + 1);
+});
+
+test('Decode_Roped_ReturnsWhatServerWrote', () => {
+  // Act
+  const message = decode(buffer('roped'));
+
+  // Assert
+  assert.deepEqual(message, { type: 'roped', id: 300, rope: { held: true, x: 12.5, y: -8, height: 21.5 } });
 });
