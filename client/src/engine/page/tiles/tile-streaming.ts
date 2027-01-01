@@ -106,7 +106,7 @@ export function streamTiles() {
   const centers = [
     [player.x, player.y, viewDistance(), detailRadius(), placementState.pendingJump && !isVeilUp ? 4000 : 0],
     ...tileStreamingState.extraStreamCenters,
-    ...(isMobile || isWeakAndLow() ? [] : tileStreamingState.keptPlaces.map(({ x, y, height }) => [x, y, viewDistance(height), detailRadius(height), KEPT_PENALTY])),
+    ...(isMobile ? [] : tileStreamingState.keptPlaces.map(({ x, y, height }) => [x, y, viewDistance(height), detailRadius(height), KEPT_PENALTY])),
   ];
   const deadline = performance.now() + (placementState.pendingJump || isVeilUp ? 1000000000 : 2);
   let ranOutOfTime = false;
