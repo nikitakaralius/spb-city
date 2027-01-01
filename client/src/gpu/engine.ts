@@ -1,0 +1,62 @@
+/** Движок на Rust: его собирает webgpu/build.sh, на страницу он попадает отдельными файлами. */
+export interface Engine {
+  /** JSON: имя видеокарты, её возможности и шаг чисел в буфере */
+  readonly about: string;
+  share(values: string): string;
+  program(vertex: string, fragment: string, integers: string, isSoft: boolean): number;
+  describe(program: number): string;
+  pipeline(state: string): number;
+  buffer(size: number, isIndex: boolean): number;
+  write_buffer(id: number, offset: number, data: Uint8Array): void;
+  free_buffer(id: number): void;
+  image(shape: string): number;
+  write_image(id: number, layer: number, mip: number, data: Uint8Array): void;
+  free_image(id: number): void;
+  sampler(sampling: string): number;
+  bindings(program: number, classes: string, textures: Uint32Array, samplers: Uint32Array): number;
+  resize(width: number, height: number): void;
+  run(commands: Uint32Array, numbers: Uint8Array): void;
+  finished(): Promise<void>;
+}
+
+export interface EngineAbout {
+  name: string;
+  features: string[];
+  alignment: number;
+}
+
+interface EngineModule {
+  default(): Promise<unknown>;
+  Engine: { create(canvas: HTMLCanvasElement): Promise<Engine> };
+}
+
+/** Место числа, вектора или матрицы в буфере. */
+export interface Field {
+  name: string;
+  kind: string;
+  /** длина массива, 0 у одиночного значения */
+  count: number;
+  /** в числах по 4 байта */
+  offset: number;
+}
+
+export interface ProgramAbout {
+  own: Field[];
+  own_size: number;
+  textures: { name: string; kind: string; binding: number }[];
+  attributes: { name: string; kind: string; location: number }[];
+  is_points: boolean;
+  uses_shared: boolean;
+}
+
+let ready: Engine | null = null;
+
+/** null: игра рисует через three. */
+export const gpuEngine = () => ready;
+
+export const loadEngine = async (canvas: HTMLCanvasElement) => {
+  const address = new URL('gpu/engine.js', document.baseURI).href;
+  const module = (await import(address)) as EngineModule;
+  await module.default();
+  ready = await module.Engine.create(canvas);
+};

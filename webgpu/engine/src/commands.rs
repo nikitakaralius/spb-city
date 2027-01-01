@@ -6,6 +6,7 @@ const COPY: u32 = 3;
 const MIPMAPS: u32 = 4;
 const RESOLVE_DEPTH: u32 = 5;
 const PRESENT: u32 = 6;
+const FILL: u32 = 7;
 
 /// Ноль вместо номера: ничего нет.
 pub type Id = u32;
@@ -57,6 +58,8 @@ pub enum Command<'a> {
     Mipmaps { texture: Id },
     ResolveDepth { from: Id, to: Id },
     Present { texture: Id },
+    /// заливает прямоугольник цветом, а глубину делает самой дальней
+    Fill { color: Id, layer: u32, depth: Id, background: [f32; 4], rect: Rect },
 }
 
 /// Читает команды одну за другой.
@@ -105,6 +108,10 @@ impl<'a> Iterator for Commands<'a> {
             MIPMAPS => self.take().map(|&[texture]| Command::Mipmaps { texture })?,
             RESOLVE_DEPTH => self.take().map(|&[from, to]| Command::ResolveDepth { from, to })?,
             PRESENT => self.take().map(|&[texture]| Command::Present { texture })?,
+            FILL => {
+                let [color, layer, depth] = *self.take()?;
+                Command::Fill { color, layer, depth, background: self.take::<4>()?.map(f32::from_bits), rect: rect(self.take()?) }
+            }
             _ => panic!("неизвестная команда {kind}"),
         })
     }

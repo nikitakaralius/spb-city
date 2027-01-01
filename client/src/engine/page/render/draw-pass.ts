@@ -1,4 +1,6 @@
 import { createHorizonOcclusion } from './occlusion.ts';
+import { createPlainBatcher } from '../../../gpu/batcher.ts';
+import { gpuEngine } from '../../../gpu/engine.ts';
 import { createDrawBatcher } from './draw-batching.ts';
 import { sharedUniforms } from './shared-uniforms.ts';
 import { renderer } from './webgl-renderer.ts';
@@ -32,7 +34,7 @@ let packDrawList: typeof drawBatcher.pack;
 
 export function startDrawPass() {
   sceneChildren = scene.children as EngineMesh[];
-  drawBatcher = createDrawBatcher(renderer, sharedUniforms);
+  drawBatcher = gpuEngine() ? createPlainBatcher() : createDrawBatcher(renderer, sharedUniforms);
   batchState = drawBatcher.batchStats;
   packDrawList = drawBatcher.pack;
 }

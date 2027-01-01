@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import type { AddressInfo } from 'node:net';
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
-const types: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.bin': 'application/octet-stream', '.webp': 'image/webp', '.m4a': 'audio/mp4', '.wasm': 'application/wasm', '.txt': 'text/plain; charset=utf-8', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
+const types: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.bin': 'application/octet-stream', '.webp': 'image/webp', '.m4a': 'audio/mp4', '.wasm': 'application/wasm', '.txt': 'text/plain; charset=utf-8', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 
 const app = createServer((request, response) => {
   const { pathname } = new URL(request.url!, 'http://localhost');

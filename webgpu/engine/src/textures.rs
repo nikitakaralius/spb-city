@@ -50,8 +50,16 @@ impl Image {
         Self { texture, view }
     }
 
+    /// Слой объёмной картинки выбирает сам проход, у остальных он уже выбран в виде.
+    pub fn slice(&self, layer: u32) -> Option<u32> {
+        (self.texture.dimension() == TextureDimension::D3).then_some(layer)
+    }
+
     /// Один слой одного уровня: в него рисуют.
     pub fn target(&self, layer: u32, mip: u32) -> TextureView {
+        if self.texture.dimension() == TextureDimension::D3 {
+            return self.texture.create_view(&TextureViewDescriptor { base_mip_level: mip, mip_level_count: Some(1), ..Default::default() });
+        }
         self.texture.create_view(&TextureViewDescriptor {
             dimension: Some(TextureViewDimension::D2),
             base_array_layer: layer,
@@ -68,6 +76,7 @@ impl Image {
 pub struct Sampling {
     pub wrap_x: AddressMode,
     pub wrap_y: AddressMode,
+    pub wrap_z: AddressMode,
     pub mag: FilterMode,
     pub min: FilterMode,
     pub mip: MipmapFilterMode,
@@ -83,7 +92,7 @@ impl Sampling {
         device.create_sampler(&SamplerDescriptor {
             address_mode_u: self.wrap_x,
             address_mode_v: self.wrap_y,
-            address_mode_w: AddressMode::ClampToEdge,
+            address_mode_w: self.wrap_z,
             mag_filter: self.mag,
             min_filter: self.min,
             mipmap_filter: self.mip,

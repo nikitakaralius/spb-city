@@ -30,9 +30,7 @@ fn read<'a, T: Deserialize<'a>>(text: &'a str) -> Result<T, JsError> {
 
 #[wasm_bindgen]
 impl Engine {
-    /// shared: список общих значений игры, `[{name, kind, count}]`.
-    pub async fn create(canvas: HtmlCanvasElement, shared: String) -> Result<Engine, JsError> {
-        let values: Vec<Value> = read(&shared)?;
+    pub async fn create(canvas: HtmlCanvasElement) -> Result<Engine, JsError> {
         let size = (canvas.width().max(1), canvas.height().max(1));
         let instance = Instance::new(InstanceDescriptor::new_without_display_handle());
         let surface = instance.create_surface(SurfaceTarget::Canvas(canvas))?;
@@ -60,8 +58,7 @@ impl Engine {
             format!("{} {} {}", info.name, info.driver, info.driver_info),
             device.limits().min_uniform_buffer_offset_alignment
         );
-        let shared = Shared::new(values.iter().map(|value| (value.name.as_str(), value.kind.as_str(), value.count)));
-        Ok(Self { gpu: Gpu::new(device, queue, Some(Screen { surface, config }), shared), about })
+        Ok(Self { gpu: Gpu::new(device, queue, Some(Screen { surface, config }), Shared::new([])), about })
     }
 
     #[wasm_bindgen(getter)]
@@ -69,15 +66,16 @@ impl Engine {
         self.about.clone()
     }
 
-    /// Раскладка общих значений: `[{name, kind, count, offset}]`.
-    #[wasm_bindgen(getter)]
-    pub fn shared(&self) -> String {
-        serde_json::to_string(self.gpu.shared().fields()).unwrap()
+    /// values: общие значения игры, `[{name, kind, count}]`; в ответ их места, `[{name, kind, count, offset}]`.
+    pub fn share(&mut self, values: &str) -> Result<String, JsError> {
+        let values: Vec<Value> = read(values)?;
+        self.gpu.share(Shared::new(values.iter().map(|value| (value.name.as_str(), value.kind.as_str(), value.count))));
+        Ok(serde_json::to_string(self.gpu.shared().fields())?)
     }
 
-    /// integers: целые в памяти атрибуты, `{"aP": "i"}`.
-    pub fn program(&mut self, vertex: &str, fragment: &str, integers: &str) -> Result<u32, JsError> {
-        self.gpu.program(vertex, fragment, &read(integers)?).map_err(failure)
+    /// integers: целые в памяти атрибуты, `{"aP": "i"}`; is_soft: прозрачность решает, сколько точек сглаживания закрыть.
+    pub fn program(&mut self, vertex: &str, fragment: &str, integers: &str, is_soft: bool) -> Result<u32, JsError> {
+        self.gpu.program(vertex, fragment, &read(integers)?, is_soft).map_err(failure)
     }
 
     pub fn describe(&self, program: u32) -> String {

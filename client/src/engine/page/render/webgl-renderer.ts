@@ -4,6 +4,8 @@ import { quality, startCrashCare } from '../boot/quality.ts';
 import { gs, renderPixelRatio } from '../ui/graphics-settings.ts';
 import { enableD3dIntegerAttributes } from './d3d-attributes.ts';
 import { createGlContext } from '../boot/gl-context.ts';
+import { createGpuRenderer } from '../../../gpu/renderer.ts';
+import { gpuEngine } from '../../../gpu/engine.ts';
 import { createInlineGrade } from './inline-grade.ts';
 import { queryElement, urlParams } from '../boot/page-context.ts';
 import { sharedUniforms } from './shared-uniforms.ts';
@@ -55,9 +57,10 @@ export let mustCompileInSequence: boolean;
 export function startRenderer() {
   isMobile = matchMedia('(pointer:coarse)').matches;
   crashCareLevel = startCrashCare(isMobile, urlParams.get('care'), urlParams.get('weak'), urlParams.get('mid'));
+  const engine = gpuEngine();
   try {
-    const context = isMobile && createGlContext(queryElement<HTMLCanvasElement>('#c'), urlParams.get('weak') == '1');
-    renderer = new WebGLRenderer({
+    const context = !engine && isMobile && createGlContext(queryElement<HTMLCanvasElement>('#c'), urlParams.get('weak') == '1');
+    renderer = engine ? createGpuRenderer(engine, queryElement<HTMLCanvasElement>('#c'), sharedUniforms) : new WebGLRenderer({
       canvas: queryElement<HTMLCanvasElement>('#c'),
       antialias: false,
       powerPreference: 'high-performance',
@@ -98,7 +101,7 @@ export function startRenderer() {
         const rendererInfo = gl.getExtension('WEBGL_debug_renderer_info');
         return /Apple/.test(gl.getParameter(rendererInfo ? rendererInfo.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
       })(renderer.getContext()));
-  [msaaSamples, colorBufferType] = (() => {
+  [msaaSamples, colorBufferType] = engine ? [4, HalfFloatType] : (() => {
     const gl = renderer.getContext() as WebGL2RenderingContext;
     const framebuffer = gl.createFramebuffer();
     const renderbuffer = gl.createRenderbuffer();
@@ -117,7 +120,9 @@ export function startRenderer() {
     renderer.resetState();
     return [supportedSamples, canUseHalfFloat ? HalfFloatType : UnsignedByteType] as [number, TextureDataType];
   })();
-  enableD3dIntegerAttributes(renderer);
+  if (!engine) {
+    enableD3dIntegerAttributes(renderer);
+  }
   (renderer.getContext() as PatchedContext).pho &&
     (inlineGrade = createInlineGrade({
       renderer,

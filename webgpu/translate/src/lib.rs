@@ -73,6 +73,24 @@ pub struct Program {
     pub uses_shared: bool,
 }
 
+/// Сколько из четырёх точек сглаживания закрыть при такой прозрачности.
+const COVERAGE: &str = "
+fn coverage_(alpha: f32) -> u32 {
+    let masks = array<u32, 5>(0u, 1u, 9u, 7u, 15u);
+    return masks[u32(clamp(alpha, 0f, 1f) * 4f + 0.5f)];
+}
+";
+
+impl Program {
+    /// Листва сглаживается по прозрачности. Видеокарта умеет это сама, но только с картинкой, где прозрачность хранится.
+    pub fn soften(&mut self) {
+        let result = regex(r"(struct FragmentOutput \{\s*@location\(0\) \w+: vec4<f32>,)");
+        let end = regex(r"return FragmentOutput\((\w+)\);");
+        let text = result.replace(&self.fragment, "$1\n    @builtin(sample_mask) mask: u32,").into_owned();
+        self.fragment = end.replace_all(&text, "return FragmentOutput($1, coverage_($1.w));").into_owned() + COVERAGE;
+    }
+}
+
 /// Целые в памяти вершины: имя и `i` или `u`. Шейдер ждёт дробные.
 pub type Integers = BTreeMap<String, char>;
 
@@ -200,18 +218,27 @@ pub fn translate(vertex: &str, fragment: &str, shared: &Shared, integers: &Integ
     }
     uniforms.retain(|uniform| mentions(&vertex, &uniform.name) || mentions(&fragment, &uniform.name));
     let is_points = mentions(&vertex, "gl_PointSize");
-    let is_shared = |name: &str| shared.fields.iter().any(|field| field.name == name);
-    let uses_shared = is_points || uniforms.iter().any(|uniform| is_shared(&uniform.name));
-    let own = uniforms.iter().filter(|uniform| !uniform.kind.starts_with("sampler") && !is_shared(&uniform.name));
+    // под именем общего значения шейдер может держать своё, другого вида
+    let is_shared = |uniform: &Uniform| shared.fields.iter().any(|field| field.name == uniform.name && field.kind == uniform.kind);
+    let uses_shared = is_points || uniforms.iter().any(is_shared);
+    let own = uniforms.iter().filter(|uniform| !uniform.kind.starts_with("sampler") && !is_shared(uniform));
     let own = place(own.map(|uniform| (uniform.name.as_str(), uniform.kind.as_str(), uniform.count)));
     let samplers = uniforms.iter().filter(|uniform| uniform.kind.starts_with("sampler"));
     let textures: Vec<Texture> = samplers
         .enumerate()
         .map(|(i, uniform)| Texture { name: uniform.name.clone(), kind: uniform.kind.clone(), binding: i as u32 * 2 })
         .collect();
+    let shared_fields: Vec<Field> = shared
+        .fields
+        .iter()
+        .map(|field| {
+            let is_taken = own.iter().any(|known| known.name == field.name);
+            Field { name: if is_taken { format!("{}_shared", field.name) } else { field.name.clone() }, ..field.clone() }
+        })
+        .collect();
     let head = format!(
         "#version 450\n{}{}",
-        if uses_shared { declare("Shared", 0, &shared.fields) } else { String::new() },
+        if uses_shared { declare("Shared", 0, &shared_fields) } else { String::new() },
         declare("Own", 1, &own)
     );
 
@@ -263,4 +290,34 @@ pub fn translate(vertex: &str, fragment: &str, shared: &Shared, integers: &Integ
         is_points,
         uses_shared,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const VERTEX: &str = "#version 300 es\nin vec3 position;out vec2 vU;void main(){vU=position.xy;gl_Position=vec4(position,1);}";
+
+    #[test]
+    fn soften_color_output_writes_coverage() {
+        let fragment = "#version 300 es\nprecision highp float;in vec2 vU;out vec4 O;void main(){O=vec4(vU,0,vU.x);}";
+        let mut program = translate(VERTEX, fragment, &Shared::new([]), &Integers::new()).unwrap();
+
+        program.soften();
+
+        assert_eq!(program.fragment.matches("sample_mask").count(), 1);
+        assert_eq!(program.fragment.matches("coverage_(").count(), 2);
+        naga::front::wgsl::parse_str(&program.fragment).unwrap();
+    }
+
+    #[test]
+    fn translate_own_value_under_shared_name_keeps_both() {
+        let fragment = "#version 300 es\nprecision highp float;in vec2 vU;out vec4 O;uniform vec2 uPx;uniform float uTime;void main(){O=vec4(uPx+vU,uTime,1);}";
+        let shared = Shared::new([("uPx", "float", 0), ("uTime", "float", 0)]);
+
+        let program = translate(VERTEX, fragment, &shared, &Integers::new()).unwrap();
+
+        assert_eq!(program.own.iter().map(|field| field.kind.as_str()).collect::<Vec<_>>(), ["vec2"]);
+        assert!(program.uses_shared);
+    }
 }

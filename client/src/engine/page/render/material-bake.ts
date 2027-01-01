@@ -217,6 +217,18 @@ const optimizeMaterialRecipe = (source: string) => {
   return source.slice(0, bodyStart) + prelude + body;
 };
 
+export const layerCount = materialRecipes.length;
+
+export const layerNumbers = (layer: number) => {
+  const [tile, depth, occlusion, slope] = materialRecipes[layer];
+  return { tile, depth, occlusion, slope };
+};
+
+const layerShader = (layer: number) =>
+  materialBakeHeader + optimizeMaterialRecipe(materialRecipes[layer][4]) + (layer == 13 ? plainPackMain : heightPackMain);
+
+export const bakeShaders = { vertex: bakeTriangleVertex, slopes: normalOcclusionFragment, layer: layerShader };
+
 /** по слою за шаг печёт массив текстур материалов */
 interface MaterialBakerParts {
   gpuFences: GpuFences | false;
@@ -266,11 +278,7 @@ export function createMaterialBaker(gl: WebGL2RenderingContext, { gpuFences: fen
     gl.texParameteri(target, gl.TEXTURE_MAG_FILTER, filter == gl.NEAREST ? filter : gl.LINEAR);
   };
   const buildLayerProgram = (layer: number) =>
-    (layerPrograms[layer] = linkProgram(
-      materialBakeHeader +
-        optimizeMaterialRecipe(materialRecipes[layer][4]) +
-        (layer == 13 ? plainPackMain : heightPackMain),
-    ));
+    (layerPrograms[layer] = linkProgram(layerShader(layer)));
   let isReduced = false;
   const start = (newSize: number, newAnisotropy: number) => {
     if (newSize == textureSize && !(isReduced && !isReducedSet())) {

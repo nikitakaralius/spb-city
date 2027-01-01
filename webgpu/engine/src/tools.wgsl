@@ -16,3 +16,10 @@ struct Corner { @builtin(position) place: vec4f, @location(0) uv: vec2f }
   let at = vec2i(in.place.xy);
   return vec4f(textureLoad(image, vec2i(at.x, size.y - 1 - at.y), 0).rgb, 1.);
 }
+
+@vertex fn far(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
+  let uv = vec2f(f32((i << 1) & 2), f32(i & 2));
+  return vec4f(uv * 2. - 1., 1., 1.);
+}
+
+@fragment fn white() -> @location(0) vec4f { return vec4f(1.); }

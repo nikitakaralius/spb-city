@@ -1,5 +1,6 @@
 //! Служебные проходы: уменьшенные копии, показ на холсте, сведение сглаженной глубины.
 
+use crate::commands::Rect;
 use crate::textures::Image;
 use std::collections::HashMap;
 use wgpu::*;
@@ -9,6 +10,7 @@ pub struct Tools {
     depth: ShaderModule,
     smooth: Sampler,
     pipelines: HashMap<(&'static str, TextureFormat), RenderPipeline>,
+    fills: HashMap<(TextureFormat, Option<TextureFormat>), RenderPipeline>,
 }
 
 impl Tools {
@@ -22,6 +24,7 @@ impl Tools {
                 ..Default::default()
             }),
             pipelines: HashMap::new(),
+            fills: HashMap::new(),
         }
     }
 
@@ -101,5 +104,66 @@ impl Tools {
     pub fn resolve_depth(&mut self, device: &Device, encoder: &mut CommandEncoder, from: &Image, to: &Image) {
         let pipeline = self.pipeline(device, "first", to.texture.format());
         Self::cover(device, encoder, &pipeline, &[BindingResource::TextureView(&from.view)], &to.target(0, 0), true);
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn fill(
+        &mut self,
+        device: &Device,
+        encoder: &mut CommandEncoder,
+        color: &Image,
+        layer: u32,
+        depth: Option<&Image>,
+        background: [f32; 4],
+        rect: Rect,
+    ) {
+        let formats = (color.texture.format(), depth.map(|depth| depth.texture.format()));
+        let module = &self.color;
+        let pipeline = self.fills.entry(formats).or_insert_with(|| {
+            let blend = BlendComponent { src_factor: BlendFactor::Constant, dst_factor: BlendFactor::Zero, operation: BlendOperation::Add };
+            let target = ColorTargetState { format: formats.0, blend: Some(BlendState { color: blend, alpha: blend }), write_mask: ColorWrites::ALL };
+            device.create_render_pipeline(&RenderPipelineDescriptor {
+                label: Some("fill"),
+                layout: None,
+                vertex: VertexState { module, entry_point: Some("far"), compilation_options: Default::default(), buffers: &[] },
+                primitive: PrimitiveState::default(),
+                depth_stencil: formats.1.map(|format| DepthStencilState {
+                    format,
+                    depth_write_enabled: Some(true),
+                    depth_compare: Some(CompareFunction::Always),
+                    stencil: StencilState::default(),
+                    bias: DepthBiasState::default(),
+                }),
+                multisample: MultisampleState::default(),
+                fragment: Some(FragmentState {
+                    module,
+                    entry_point: Some("white"),
+                    compilation_options: Default::default(),
+                    targets: &[Some(target)],
+                }),
+                multiview_mask: None,
+                cache: None,
+            })
+        });
+        let (view, depth) = (color.target(layer, 0), depth.map(|depth| depth.target(0, 0)));
+        let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
+            color_attachments: &[Some(RenderPassColorAttachment {
+                view: &view,
+                depth_slice: color.slice(layer),
+                resolve_target: None,
+                ops: Operations { load: LoadOp::Load, store: StoreOp::Store },
+            })],
+            depth_stencil_attachment: depth.as_ref().map(|view| RenderPassDepthStencilAttachment {
+                view,
+                depth_ops: Some(Operations { load: LoadOp::Load, store: StoreOp::Store }),
+                stencil_ops: None,
+            }),
+            ..Default::default()
+        });
+        let [r, g, b, a] = background.map(f64::from);
+        pass.set_pipeline(pipeline);
+        pass.set_blend_constant(Color { r, g, b, a });
+        pass.set_scissor_rect(rect.x, rect.y, rect.width, rect.height);
+        pass.draw(0..3, 0..1);
     }
 }

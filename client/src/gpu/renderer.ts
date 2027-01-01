@@ -1,0 +1,456 @@
+import { Color, Matrix4, SRGBColorSpace, Vector3 } from 'three';
+import { createBuffers } from './buffers.ts';
+import { createContext, readGpuName } from './context.ts';
+import { createImages } from './images.ts';
+import { COPY, CommandList, DRAW, FILL, MIPMAPS, NumberList, PASS, PRESENT, RESOLVE_DEPTH } from './lists.ts';
+import { createPrograms } from './programs.ts';
+import { collectItems } from './scene.ts';
+import { stateKey } from './states.ts';
+import { describeValue, writeValue } from './values.ts';
+import type { BufferGeometry, Camera, ColorRepresentation, InstancedBufferGeometry, Material, Mesh, Object3D, Texture, WebGLRenderTarget, WebGLRenderer } from 'three';
+import type { Engine, EngineAbout, Field } from './engine.ts';
+import type { Item, OpaqueSort } from './scene.ts';
+import type { Program } from './programs.ts';
+import type { StandIn } from './context.ts';
+import type { StoredBuffer } from './buffers.ts';
+import type { StoredImage, StoredTarget } from './images.ts';
+
+interface Uniforms {
+  [name: string]: { value: unknown };
+}
+
+type ShaderMaterial = Material & { vertexShader: string; fragmentShader: string; uniforms: Uniforms };
+
+/** Материал, приготовленный к одному проходу: конвейер, картинки и числа. */
+interface Use {
+  program: Program;
+  /** проход, для которого это верно */
+  pass: number;
+  turn: number;
+  pipeline: number;
+  mirrored: number;
+  state: string;
+  classes: string;
+  images: StoredImage[];
+  textures: string;
+  bindings: number;
+  /** числа материала в буфере, -1 пока не записаны */
+  own: number;
+  shared: number;
+  matrix: Field | null;
+  overrides: Field[];
+}
+
+interface Rect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+interface Ready {
+  use: Use;
+  item: Item;
+  buffers: StoredBuffer[];
+  offsets: number[];
+  index: StoredBuffer | null;
+  isWide: boolean;
+  first: number;
+  count: number;
+  instances: number;
+}
+
+const cut = ({ x, y, z, w }: { x: number; y: number; z: number; w: number }, { width, height }: StoredTarget): Rect => {
+  const left = Math.max(0, Math.min(width, Math.floor(x)));
+  const top = Math.max(0, Math.min(height, Math.floor(y)));
+  return { x: left, y: top, width: Math.min(width - left, Math.floor(z)), height: Math.min(height - top, Math.floor(w)) };
+};
+
+const isWhole = ({ x, y, width, height }: Rect, to: StoredTarget) => !x && !y && width === to.width && height === to.height;
+
+const isSameRect = (a: Rect, b: Rect) => a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
+
+/** Рисует то же, что WebGLRenderer из three, но командами нашему движку. Умеет ровно то, что нужно игре. */
+export const createGpuRenderer = (engine: Engine, canvas: HTMLCanvasElement, sharedUniforms: Uniforms) => {
+  const { features, alignment } = JSON.parse(engine.about) as EngineAbout;
+  const commands = new CommandList();
+  const list = new NumberList(alignment);
+  const standIn: StandIn = { uploading: null, forgetColor: () => void (at.isForgotten = true) };
+  const context = createContext(readGpuName(), standIn);
+  const info = { render: { calls: 0, triangles: 0, points: 0, frame: 0 }, memory: { geometries: 0, textures: 0 }, programs: [], autoReset: true, reset: () => {} };
+  const properties = new WeakMap<object, object>();
+  const uses = new WeakMap<Material, Map<string, Use>>();
+  const clearColor = new Color(0);
+  let clearAlpha = 0;
+  let turn = 0;
+  let pass = 0;
+  let isFlushPlanned = false;
+  let isScreenDrawn = false;
+  let opaqueSort: OpaqueSort | null = null;
+  const discardedBuffers: number[] = [];
+  const discardedImages: number[] = [];
+
+  const flush = () => {
+    leave();
+    if (isScreenDrawn) {
+      commands.push(PRESENT, screen.color);
+      isScreenDrawn = false;
+    }
+    if (commands.length) engine.run(commands.words, list.used);
+    commands.length = list.length = 0;
+    sharedAt = -1;
+    turn++;
+    for (const id of discardedBuffers.splice(0)) engine.free_buffer(id);
+    for (const id of discardedImages.splice(0)) engine.free_image(id);
+  };
+
+  /** Кадр игра рисует одним куском, поэтому он уходит в видеокарту, как только она закончит. */
+  const planFlush = () => {
+    if (isFlushPlanned) return;
+    isFlushPlanned = true;
+    queueMicrotask(() => {
+      isFlushPlanned = false;
+      flush();
+    });
+  };
+
+  const shrink = (id: number) => {
+    leave();
+    commands.push(MIPMAPS, id);
+    planFlush();
+  };
+
+  const shared = {
+    engine,
+    /** Посреди кадра показывать его рано. */
+    flush: () => {
+      const wasDrawn = isScreenDrawn;
+      isScreenDrawn = false;
+      flush();
+      isScreenDrawn = wasDrawn;
+    },
+    turn: () => turn,
+  };
+  const buffers = createBuffers({ ...shared, standIn, discard: (id) => discardedBuffers.push(id) });
+  const images = createImages({ ...shared, features, shrink, discard: (id) => discardedImages.push(id) });
+  const programs = createPrograms(engine);
+  const nothing = engine.buffer(16, false);
+  engine.write_buffer(nothing, 0, new Uint8Array(new Float32Array([0, 0, 0, 1]).buffer));
+  const zero: StoredBuffer = { id: nothing, version: 0, bytes: 16, usedIn: -1, rows: Infinity, size: 4, places: 4, isNormalized: false };
+
+  let screen = images.createScreen(canvas.width, canvas.height);
+  const whole = (to: StoredTarget): Rect => ({ x: 0, y: 0, width: to.width, height: to.height });
+  const at = {
+    target: null as WebGLRenderTarget | null,
+    to: screen,
+    layer: 0,
+    viewport: whole(screen),
+    scissor: whole(screen),
+    isClearing: false,
+    clearsDepth: false,
+    isForgotten: false,
+    background: [0, 0, 0, 0],
+    /** проход уже открыт, и команды рисования идут в него */
+    isOpen: false,
+    openViewport: whole(screen),
+    openScissor: whole(screen),
+    /** в картинку рисовали с тех пор, как в неё зашли */
+    isDirty: false,
+  };
+
+  const open = () => {
+    const { to, viewport, scissor } = at;
+    if (at.isOpen && !at.isClearing && !at.clearsDepth && isSameRect(viewport, at.openViewport) && isSameRect(scissor, at.openScissor)) return;
+    const clears = (at.isClearing || at.isForgotten ? 1 : 0) | (at.clearsDepth ? 2 : 0);
+    commands.push(PASS, to.draft || to.color, to.draft ? 0 : at.layer, to.draft ? to.color : 0, to.depth, clears);
+    commands.pushFloats(at.background[0], at.background[1], at.background[2], at.background[3]);
+    commands.push(viewport.x, viewport.y, viewport.width, viewport.height, scissor.x, scissor.y, scissor.width, scissor.height);
+    at.isClearing = at.clearsDepth = at.isForgotten = false;
+    at.isOpen = at.isDirty = true;
+    at.openViewport = viewport;
+    at.openScissor = scissor;
+    if (to === screen) isScreenDrawn = true;
+    planFlush();
+  };
+
+  /** Уходит из картинки: недоделанная очистка, глубина для шейдеров, уменьшенные копии. */
+  const leave = () => {
+    if (at.isClearing || at.clearsDepth) open();
+    if (at.isDirty) {
+      if (at.to.readDepth) commands.push(RESOLVE_DEPTH, at.to.depth, at.to.readDepth);
+      if (at.to.hasMips) commands.push(MIPMAPS, at.to.color);
+    }
+    at.isOpen = at.isDirty = at.isForgotten = false;
+  };
+
+  const setRenderTarget = (target: WebGLRenderTarget | null, layer = 0) => {
+    const to = target ? images.targetOf(target) : screen;
+    if (to !== at.to || layer !== at.layer) {
+      leave();
+      at.to = to;
+      at.layer = layer;
+    }
+    at.target = target;
+    at.viewport = target ? cut(target.viewport, to) : whole(to);
+    at.scissor = target?.scissorTest ? cut(target.scissor, to) : whole(to);
+  };
+
+  const clear = (isColor = true, isDepth = true) => {
+    const { to } = at;
+    const space = at.target ? undefined : SRGBColorSpace;
+    const { r, g, b } = clearColor.getRGB({ r: 0, g: 0, b: 0 }, space);
+    const background = [r * clearAlpha, g * clearAlpha, b * clearAlpha, clearAlpha];
+    const clearsDepth = isDepth && !!to.depth;
+    if (isWhole(at.scissor, to)) {
+      leave();
+      at.background = background;
+      at.isClearing = isColor;
+      at.clearsDepth = clearsDepth;
+      return;
+    }
+    leave();
+    commands.push(FILL, to.color, at.layer, clearsDepth ? to.depth : 0);
+    commands.pushFloats(...background);
+    commands.push(at.scissor.x, at.scissor.y, at.scissor.width, at.scissor.height);
+    at.isDirty = true;
+    planFlush();
+  };
+
+  const sharedValues = Object.entries(sharedUniforms).flatMap(([name, { value }]) => describeValue(name, value) ?? []);
+  const sharedFields = JSON.parse(engine.share(JSON.stringify(sharedValues))) as Field[];
+  const sharedSize = Math.max(...sharedFields.map(({ offset, kind, count }) => offset + (kind === 'mat4' ? 16 : 4) * (count || 1)));
+  const gameFields = sharedFields.filter(({ name }) => name in sharedUniforms);
+  const passField = (name: string) => sharedFields.find((field) => field.name === name)!;
+  const [projection, view, eye, viewport] = ['projectionMatrix', 'viewMatrix', 'cameraPosition', 'viewportSize'].map(passField);
+  const eyePlace = new Vector3();
+  let sharedAt = -1;
+  let camera: Camera;
+
+  const writeShared = () => {
+    const start = list.take(sharedSize);
+    for (const field of gameFields) writeValue(list.numbers, start, field, sharedUniforms[field.name].value);
+    writeValue(list.numbers, start, projection, camera.projectionMatrix);
+    writeValue(list.numbers, start, view, camera.matrixWorldInverse);
+    writeValue(list.numbers, start, eye, eyePlace.setFromMatrixPosition(camera.matrixWorld));
+    list.numbers.floats[start + viewport.offset] = at.viewport.width;
+    list.numbers.floats[start + viewport.offset + 1] = at.viewport.height;
+    return start;
+  };
+
+  /** Общие числа; если материал подменил часть из них своими, у него будет своя копия. */
+  const sharedFor = ({ overrides }: Use, uniforms: Uniforms) => {
+    if (sharedAt < 0) sharedAt = writeShared();
+    if (!overrides.length) return sharedAt;
+    const from = sharedAt;
+    const start = list.take(sharedSize);
+    list.numbers.floats.copyWithin(start, from, from + sharedSize);
+    for (const field of overrides) writeValue(list.numbers, start, field, uniforms[field.name].value);
+    return start;
+  };
+
+  const createUse = (material: ShaderMaterial, program: Program): Use => ({
+    program, pass: -1, turn: -1, pipeline: 0, mirrored: 0, state: '', classes: '', images: [], textures: '', bindings: 0, own: -1, shared: 0,
+    matrix: program.own.find(({ name }) => name === 'modelMatrix') ?? null,
+    overrides: program.uses_shared ? gameFields.filter(({ name }) => material.uniforms[name] && material.uniforms[name] !== sharedUniforms[name] && !program.own.some((field) => field.name === name)) : [],
+  });
+
+  const refreshUse = (use: Use, material: ShaderMaterial) => {
+    use.pass = pass;
+    use.own = -1;
+    const { program } = use;
+    const bound = program.textures.map(({ name, kind }) => {
+      const texture = material.uniforms[name]?.value as Texture | null | undefined;
+      const image = images.store(texture, kind, at.to);
+      const letter = images.classOf(image, kind);
+      return { image, letter, sampler: images.sampler(texture, letter) };
+    });
+    use.images = bound.map(({ image }) => image);
+    use.classes = bound.map(({ letter }) => letter).join('');
+    const textures = bound.map(({ image, sampler }) => `${image.id}:${sampler}`).join();
+    if (textures !== use.textures || !use.bindings) {
+      use.textures = textures;
+      use.bindings = engine.bindings(
+        program.id,
+        use.classes,
+        Uint32Array.from(bound, ({ image }) => image.id),
+        Uint32Array.from(bound, ({ sampler }) => sampler),
+      );
+    }
+    use.state = stateKey(material);
+    use.pipeline = programs.pipelineFor(program, material, use.state, use.classes, at.to, false);
+    use.mirrored = 0;
+  };
+
+  const useOf = (material: ShaderMaterial, geometry: BufferGeometry) => {
+    const layout = buffers.layoutOf(geometry);
+    let known = uses.get(material);
+    if (!known) uses.set(material, (known = new Map()));
+    const isSoft = material.alphaToCoverage && at.to.samples > 1;
+    const key = `${material.version}|${isSoft ? 1 : 0}|${layout.key}`;
+    let use = known.get(key);
+    if (!use) {
+      const program = programs.programFor(material, layout, isSoft);
+      if (!program) return null;
+      known.set(key, (use = createUse(material, program)));
+    }
+    if (use.pass !== pass) refreshUse(use, material);
+    return use;
+  };
+
+  /** Всё, что может отправить накопленное раньше времени, делается до первой команды прохода. */
+  const prepare = (item: Item): Ready | null => {
+    const { geometry, group } = item;
+    const material = item.material as ShaderMaterial;
+    const isInstanced = (geometry as InstancedBufferGeometry).isInstancedBufferGeometry;
+    let instances = isInstanced ? (geometry as InstancedBufferGeometry).instanceCount : 1;
+    if (!(instances > 0)) return null;
+    const use = useOf(material, geometry);
+    if (!use) return null;
+    const { columns } = buffers.layoutOf(geometry);
+    const stored: StoredBuffer[] = [];
+    const offsets: number[] = [];
+    let vertices = Infinity;
+    for (const name of use.program.rowNames) {
+      if (name === null) {
+        stored.push(zero);
+      } else {
+        const { source, isInstanced: isPerInstance } = columns[name];
+        const attribute = geometry.attributes[name];
+        const buffer = buffers.store(source, false, attribute.itemSize, attribute.normalized);
+        stored.push(buffer);
+        if (isPerInstance) instances = Math.min(instances, buffer.rows);
+        else vertices = Math.min(vertices, buffer.rows);
+      }
+      offsets.push(0);
+    }
+    const index = geometry.index ? buffers.store(geometry.index, true, 1, false) : null;
+    const limit = geometry.index ? geometry.index.count : Math.min(vertices, geometry.attributes.position?.count ?? Infinity);
+    const { drawRange } = geometry;
+    const first = Math.max(0, drawRange.start, group?.start ?? 0);
+    const end = Math.min(drawRange.start + drawRange.count, limit, group ? group.start + group.count : Infinity);
+    const count = end - first;
+    if (!(count > 0) || count === Infinity || !(instances > 0)) return null;
+    return { use, item, buffers: stored, offsets, index, isWide: geometry.index?.array instanceof Uint32Array, first, count, instances };
+  };
+
+  const ownFor = (use: Use, { material, object }: Item) => {
+    const { program, matrix } = use;
+    if (!program.own_size) return 0;
+    if (use.own < 0) {
+      use.own = list.take(program.own_size);
+      const { uniforms } = material as ShaderMaterial;
+      for (const field of program.own) if (field !== matrix) writeValue(list.numbers, use.own, field, uniforms[field.name]?.value);
+      if (!matrix) return use.own;
+      list.numbers.floats.set(object.matrixWorld.elements, use.own + matrix.offset);
+      return use.own;
+    }
+    if (!matrix) return use.own;
+    const start = list.take(program.own_size);
+    list.numbers.floats.copyWithin(start, use.own, use.own + program.own_size);
+    list.numbers.floats.set(object.matrixWorld.elements, start + matrix.offset);
+    return start;
+  };
+
+  const emit = ({ use, item, buffers: stored, offsets, index, isWide, first, count, instances }: Ready) => {
+    const { object, material } = item;
+    if (use.turn !== turn || use.own < 0) {
+      use.turn = turn;
+      use.own = -1;
+      use.shared = use.program.uses_shared ? sharedFor(use, (material as ShaderMaterial).uniforms) : 0;
+      for (const image of use.images) image.usedIn = turn;
+    }
+    const probe = object.userData.occlusionProbe as { begin(): void; end(): void } | undefined;
+    probe?.begin();
+    probe?.end();
+    let { pipeline } = use;
+    if (object.isMesh && object.matrixWorld.determinant() < 0)
+      pipeline = use.mirrored ||= programs.pipelineFor(use.program, material, use.state, use.classes, at.to, true);
+    const own = ownFor(use, item);
+    const isPoints = use.program.is_points;
+    commands.push(DRAW, pipeline, use.bindings, use.shared * 4, own * 4);
+    commands.push(index?.id ?? 0, isWide ? 4 : 2, isPoints ? 0 : first, isPoints ? 4 : count, isPoints ? count : instances, stored.length);
+    for (let i = 0; i < stored.length; i++) {
+      stored[i].usedIn = turn;
+      commands.push(stored[i].id, offsets[i]);
+    }
+    if (index) index.usedIn = turn;
+    info.render.calls++;
+    if (isPoints) info.render.points += count * instances;
+    else info.render.triangles += (count / 3) * instances;
+  };
+
+  const render = (scene: Object3D, from: Camera) => {
+    if (scene.matrixWorldAutoUpdate) scene.updateMatrixWorld();
+    if (!from.parent && from.matrixWorldAutoUpdate) from.updateMatrixWorld();
+    camera = from;
+    pass++;
+    const ready: Ready[] = [];
+    for (const item of collectItems(scene, camera, renderer.sortObjects, opaqueSort)) {
+      const made = prepare(item);
+      if (made) ready.push(made);
+    }
+    sharedAt = -1;
+    if (!ready.length) return;
+    open();
+    for (const made of ready) emit(made);
+  };
+
+  const renderer = {
+    isGpu: true,
+    domElement: canvas,
+    autoClear: false,
+    sortObjects: true,
+    info,
+    engineStats: programs.stats,
+    debug: { checkShaderErrors: true, onShaderError: null },
+    capabilities: { getMaxAnisotropy: () => 16, isWebGL2: true, maxSamples: 4 },
+    properties: {
+      get: (key: object) => {
+        let value = properties.get(key);
+        if (!value) properties.set(key, (value = { currentProgram: { id: 0, isReady: () => true, getUniforms: () => ({ map: {} }), getAttributes: () => ({}) } }));
+        return value;
+      },
+    },
+    state: { setScissorTest: () => {} },
+    getContext: () => context,
+    setOpaqueSort: (sort: OpaqueSort) => void (opaqueSort = sort),
+    setPixelRatio: () => {},
+    setSize: (width: number, height: number) => {
+      if (width === screen.width && height === screen.height) return;
+      const wasScreen = at.to === screen;
+      shared.flush();
+      isScreenDrawn = false;
+      discardedImages.push(screen.color, screen.depth);
+      canvas.width = width;
+      canvas.height = height;
+      engine.resize(width, height);
+      screen = images.createScreen(width, height);
+      if (wasScreen) {
+        at.to = screen;
+        at.viewport = at.scissor = whole(screen);
+      }
+    },
+    setRenderTarget,
+    getRenderTarget: () => at.target,
+    setClearColor: (color: ColorRepresentation, alpha = 1) => {
+      clearColor.set(color);
+      clearAlpha = alpha;
+    },
+    getClearColor: (to: Color) => to.copy(clearColor),
+    getClearAlpha: () => clearAlpha,
+    clear,
+    resetState: () => {},
+    render,
+    compile: () => new Set(),
+    compileAsync: () => Promise.resolve(),
+    initTexture: (texture: Texture) => void images.store(texture, 'sampler2D'),
+    initRenderTarget: (target: WebGLRenderTarget) => void images.targetOf(target),
+    copyTextureToTexture: (from: Texture, to: Texture) => {
+      leave();
+      commands.push(COPY, images.store(from, 'sampler2D').id, images.store(to, 'sampler2D').id);
+      planFlush();
+    },
+    readRenderTargetPixels: () => {},
+  };
+  return renderer as unknown as WebGLRenderer;
+};

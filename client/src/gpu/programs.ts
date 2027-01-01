@@ -1,0 +1,109 @@
+import { describeBlend, describeCull, describeDepth } from './states.ts';
+import type { Material } from 'three';
+import type { Engine, ProgramAbout } from './engine.ts';
+import type { Column, Layout } from './buffers.ts';
+import type { StoredTarget } from './images.ts';
+
+export interface Program extends ProgramAbout {
+  id: number;
+  /** в каком порядке подключать буферы: столбец, по которому его найти, или null у постоянного нуля */
+  rowNames: (string | null)[];
+  rowsText: string;
+}
+
+interface Row {
+  stride: number;
+  step: string;
+  attributes: { format: string; offset: number; shaderLocation: number }[];
+}
+
+/** Собирает строки вершин: столбцы из одного массива идут одним буфером. Чего у сетки нет, читается нулём. */
+export const arrangeRows = (attributes: ProgramAbout['attributes'], columns: Layout['columns']) => {
+  const rows: Row[] = [];
+  const names: (string | null)[] = [];
+  for (const { name, location } of attributes) {
+    const column = columns[name] as Column | undefined;
+    const same = column ? names.findIndex((known) => known !== null && columns[known].source === column.source) : names.indexOf(null);
+    const attribute = { format: column?.format ?? 'float32x4', offset: column?.offset ?? 0, shaderLocation: location };
+    if (same >= 0) {
+      rows[same].attributes.push(attribute);
+      continue;
+    }
+    rows.push({ stride: column?.stride ?? 0, step: column?.isInstanced ? 'instance' : 'vertex', attributes: [attribute] });
+    names.push(column ? name : null);
+  }
+  return { rows, names };
+};
+
+const ids = new Map<string, number>();
+
+/** Тексты длинные, в ключах вместо них номера. */
+const idOf = (text: string) => {
+  let id = ids.get(text);
+  if (!id) ids.set(text, (id = ids.size + 1));
+  return id;
+};
+
+/** Программы и конвейеры: один раз собранное больше не собирается. */
+export const createPrograms = (engine: Engine) => {
+  const programs = new Map<string, Program | null>();
+  const pipelines = new Map<string, number>();
+  const stats = { programs: 0, pipelines: 0, programMs: 0, pipelineMs: 0 };
+
+  const build = (vertex: string, fragment: string, integers: string, isSoft: boolean, { columns }: Layout): Program | null => {
+    const startedAt = performance.now();
+    try {
+      const id = engine.program(vertex, fragment, integers, isSoft);
+      const about = JSON.parse(engine.describe(id)) as ProgramAbout;
+      const { rows, names } = arrangeRows(about.attributes, columns);
+      stats.programs++;
+      return { ...about, id, rowNames: names, rowsText: JSON.stringify(rows) };
+    } catch (error) {
+      console.error(`Шейдер не перевёлся: ${error}`);
+      return null;
+    } finally {
+      stats.programMs += performance.now() - startedAt;
+    }
+  };
+
+  return {
+    stats,
+    programFor: (material: Material & { vertexShader: string; fragmentShader: string }, layout: Layout, isSoft: boolean) => {
+      const { vertexShader: vertex, fragmentShader: fragment } = material;
+      const integers: { [name: string]: string } = {};
+      for (const name in layout.columns) {
+        if (!vertex.includes(name)) continue;
+        const { integer } = layout.columns[name];
+        if (integer) integers[name] = integer;
+      }
+      const key = `${idOf(vertex)}|${idOf(fragment)}|${isSoft ? 1 : 0}|${layout.key}`;
+      let program = programs.get(key);
+      if (program === undefined) programs.set(key, (program = build(vertex, fragment, JSON.stringify(integers), isSoft, layout)));
+      return program;
+    },
+    pipelineFor: (program: Program, material: Material, state: string, classes: string, to: StoredTarget, isMirrored: boolean) => {
+      const key = `${program.id}|${state}|${classes}|${to.format}|${to.depthFormat}|${to.samples}|${isMirrored ? 1 : 0}`;
+      let id = pipelines.get(key);
+      if (id === undefined) {
+        const startedAt = performance.now();
+        const blend = describeBlend(material);
+        const description = {
+          program: program.id,
+          textures: classes,
+          color: to.format,
+          blend: to.format.endsWith('32float') ? null : blend,
+          writesColor: material.colorWrite,
+          depth: to.depthFormat ? describeDepth(material, to.depthFormat) : null,
+          samples: to.samples,
+          cull: describeCull(material),
+          mirrored: isMirrored,
+        };
+        id = engine.pipeline(`{"rows":${program.rowsText},${JSON.stringify(description).slice(1)}`);
+        pipelines.set(key, id);
+        stats.pipelines++;
+        stats.pipelineMs += performance.now() - startedAt;
+      }
+      return id;
+    },
+  };
+};

@@ -39,6 +39,8 @@ pub struct State {
     depth: Option<Depth>,
     samples: u32,
     cull: Option<Face>,
+    /// сетка вывернута матрицей наизнанку
+    mirrored: bool,
 }
 
 pub struct Layouts {
@@ -126,7 +128,7 @@ impl Layouts {
             layout: Some(&layout),
             vertex: VertexState { module: &program.vertex, entry_point: None, compilation_options: Default::default(), buffers: &buffers },
             // картинка в памяти перевёрнута, поэтому лицом к нам обход по часовой стрелке
-            primitive: PrimitiveState { topology, front_face: FrontFace::Cw, cull_mode: state.cull, ..Default::default() },
+            primitive: PrimitiveState { topology, front_face: if state.mirrored { FrontFace::Ccw } else { FrontFace::Cw }, cull_mode: state.cull, ..Default::default() },
             depth_stencil: state.depth.as_ref().map(|depth| DepthStencilState {
                 format: depth.format,
                 depth_write_enabled: Some(depth.write),

@@ -90,12 +90,22 @@ impl Gpu {
         self.last
     }
 
+    /// Договаривается о раскладке общих значений, до первой программы.
+    pub fn share(&mut self, shared: Shared) {
+        self.shared = shared;
+        let size = translate::block::size(self.shared.fields()) as u64 * 4;
+        self.shared_group = numbers_group(&self.device, &self.layouts.shared, &self.numbers, size);
+    }
+
     pub fn shared(&self) -> &Shared {
         &self.shared
     }
 
-    pub fn program(&mut self, vertex: &str, fragment: &str, integers: &Integers) -> Result<Id, String> {
-        let about = translate(vertex, fragment, &self.shared, integers)?;
+    pub fn program(&mut self, vertex: &str, fragment: &str, integers: &Integers, is_soft: bool) -> Result<Id, String> {
+        let mut about = translate(vertex, fragment, &self.shared, integers)?;
+        if is_soft {
+            about.soften();
+        }
         let module = |text: &str| {
             self.device.create_shader_module(ShaderModuleDescriptor { label: None, source: ShaderSource::Wgsl(text.to_owned().into()) })
         };
@@ -240,6 +250,10 @@ impl Gpu {
                 Command::ResolveDepth { from, to } => {
                     self.tools.resolve_depth(&self.device, &mut encoder, self.images.get(from), self.images.get(to));
                 }
+                Command::Fill { color, layer, depth, background, rect } => {
+                    let depth = (depth != 0).then(|| self.images.get(depth));
+                    self.tools.fill(&self.device, &mut encoder, self.images.get(color), layer, depth, background, rect);
+                }
                 Command::Present { texture } => {
                     let Some(screen) = &self.screen else { continue };
                     let (CurrentSurfaceTexture::Success(frame) | CurrentSurfaceTexture::Suboptimal(frame)) = screen.surface.get_current_texture()
@@ -263,9 +277,10 @@ impl Gpu {
         let resolve = (pass.resolve != 0).then(|| self.images.get(pass.resolve).target(0, 0));
         let depth = (pass.depth != 0).then(|| self.images.get(pass.depth).target(0, 0));
         let [r, g, b, a] = pass.background.map(f64::from);
+        let depth_slice = if pass.color != 0 { self.images.get(pass.color).slice(pass.layer) } else { None };
         let color = color.as_ref().map(|view| RenderPassColorAttachment {
             view,
-            depth_slice: None,
+            depth_slice,
             resolve_target: resolve.as_ref(),
             ops: Operations {
                 load: if pass.clears_color { LoadOp::Clear(Color { r, g, b, a }) } else { LoadOp::Load },

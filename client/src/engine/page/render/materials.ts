@@ -17,6 +17,8 @@ import wallVertex from '../shaders/wall.vert.glsl';
 import genericFragment from '../shaders/surface/generic.frag.glsl';
 import genericVertex from '../shaders/surface/generic.vert.glsl';
 import instancedFragment from '../shaders/surface/instanced.frag.glsl';
+import { createGpuMaterialBaker } from '../../../gpu/material-baker.ts';
+import { gpuEngine } from '../../../gpu/engine.ts';
 import { createMaterialBaker } from './material-bake.ts';
 import { gs } from '../ui/graphics-settings.ts';
 import { rewriteShaderIntegerInputs } from './d3d-attributes.ts';
@@ -298,7 +300,11 @@ export function startMaterials() {
     placeholder.needsUpdate = true;
     sharedUniforms.uMt.value = placeholder;
   }
-  materialBaker = createMaterialBaker(gl, {
+  materialBaker = gpuEngine()
+    ? createGpuMaterialBaker(renderer, (bakedTexture) => {
+        sharedUniforms.uMt.value = bakedTexture;
+      })
+    : createMaterialBaker(gl, {
     gpuFences,
     isReducedSet: () => isMobile && !qualityLevel,
     done: (bakedTexture) => {
