@@ -59,7 +59,14 @@ impl Tools {
         self.pipelines.entry((entry, format)).or_insert_with(create).clone()
     }
 
-    fn cover(device: &Device, encoder: &mut CommandEncoder, pipeline: &RenderPipeline, from: &[BindingResource], to: &TextureView, is_depth: bool) {
+    fn cover(
+        device: &Device,
+        encoder: &mut CommandEncoder,
+        pipeline: &RenderPipeline,
+        from: &[BindingResource],
+        to: &TextureView,
+        is_depth: bool,
+    ) {
         let entries: Vec<BindGroupEntry> =
             from.iter().enumerate().map(|(i, resource)| BindGroupEntry { binding: i as u32, resource: resource.clone() }).collect();
         let bindings =
@@ -121,7 +128,11 @@ impl Tools {
         let module = &self.color;
         let pipeline = self.fills.entry(formats).or_insert_with(|| {
             let blend = BlendComponent { src_factor: BlendFactor::Constant, dst_factor: BlendFactor::Zero, operation: BlendOperation::Add };
-            let target = ColorTargetState { format: formats.0, blend: Some(BlendState { color: blend, alpha: blend }), write_mask: ColorWrites::ALL };
+            let target = ColorTargetState {
+                format: formats.0,
+                blend: Some(BlendState { color: blend, alpha: blend }),
+                write_mask: ColorWrites::ALL,
+            };
             device.create_render_pipeline(&RenderPipelineDescriptor {
                 label: Some("fill"),
                 layout: None,

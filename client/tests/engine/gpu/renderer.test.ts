@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { NumberList } from '../../src/gpu/lists.ts';
-import { Numbers, writeValue } from '../../src/gpu/values.ts';
+import { NumberList } from '../../../src/engine/page/gpu/lists.ts';
+import { Numbers, writeValue } from '../../../src/engine/page/gpu/values.ts';
 
 test('Take_ReusedMemory_IsZeroed', () => {
   // Arrange

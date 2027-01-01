@@ -1,4 +1,4 @@
-import type { BatchStats, EngineMesh } from '../engine/page/render/draw-batching.ts';
+import type { BatchStats, EngineMesh } from '../render/draw-batching.ts';
 
 /** Пачки нужны WebGL, чтобы реже обращаться к видеокарте. Здесь весь проход и так уходит одним списком. */
 export const createPlainBatcher = () => ({

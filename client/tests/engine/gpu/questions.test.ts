@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createQuestions } from '../../src/gpu/questions.ts';
+import { createQuestions } from '../../../src/engine/page/gpu/questions.ts';
 
 const createCase = () => {
   const state = { turn: 5, answers: [] as number[] };

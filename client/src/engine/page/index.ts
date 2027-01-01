@@ -237,8 +237,8 @@ import './places/river-festival.ts';
 import './boot/startup.ts';
 import { startEngine } from './boot/start-engine.ts';
 import { showNoGpuMessage } from './render/webgl-renderer.ts';
-import { loadEngine } from '../../gpu/engine.ts';
-import { isGpu } from '../../gpu/mode.ts';
+import { loadEngine } from './gpu/engine.ts';
+import { isGpu } from './gpu/mode.ts';
 
 if (isGpu(location)) {
   loadEngine(document.querySelector<HTMLCanvasElement>('#c')!).then(startEngine, (error: unknown) => {

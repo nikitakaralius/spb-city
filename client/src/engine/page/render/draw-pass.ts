@@ -1,6 +1,6 @@
 import { createHorizonOcclusion } from './occlusion.ts';
-import { createPlainBatcher } from '../../../gpu/batcher.ts';
-import { gpuEngine } from '../../../gpu/engine.ts';
+import { createPlainBatcher } from '../gpu/batcher.ts';
+import { gpuEngine } from '../gpu/engine.ts';
 import { createDrawBatcher } from './draw-batching.ts';
 import { sharedUniforms } from './shared-uniforms.ts';
 import { renderer } from './webgl-renderer.ts';

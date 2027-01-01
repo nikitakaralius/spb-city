@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BufferAttribute } from 'three';
-import { arrangeRows } from '../../src/gpu/programs.ts';
+import { arrangeRows } from '../../../src/engine/page/gpu/programs.ts';
 
 const source = new BufferAttribute(new Float32Array(6), 3);
 const other = new BufferAttribute(new Float32Array(8), 4);

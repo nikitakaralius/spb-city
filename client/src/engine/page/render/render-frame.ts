@@ -1,4 +1,4 @@
-import { gpuEngine } from '../../../gpu/engine.ts';
+import { gpuEngine } from '../gpu/engine.ts';
 import { PerspectiveCamera } from 'three';
 import { reportStage } from '../boot/telemetry.ts';
 import { TopDownAmbientMap } from './ambient-map.ts';

@@ -26,7 +26,12 @@ impl Questions {
         Self {
             times: device.features().contains(Features::TIMESTAMP_QUERY).then(|| set(QueryType::Timestamp, 2)),
             seen: set(QueryType::Occlusion, 1),
-            gathered: device.create_buffer(&BufferDescriptor { label: Some("questions"), size: STEP * 2, usage, mapped_at_creation: false }),
+            gathered: device.create_buffer(&BufferDescriptor {
+                label: Some("questions"),
+                size: STEP * 2,
+                usage,
+                mapped_at_creation: false,
+            }),
             answers: Arc::default(),
             period: queue.get_timestamp_period().into(),
         }

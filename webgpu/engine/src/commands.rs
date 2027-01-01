@@ -59,12 +59,28 @@ pub enum Command<'a> {
     /// между ними рисуют то, о чём спросят, видно ли его
     ProbeBegin,
     ProbeEnd,
-    Copy { from: Id, to: Id },
-    Mipmaps { texture: Id },
-    ResolveDepth { from: Id, to: Id },
-    Present { texture: Id },
+    Copy {
+        from: Id,
+        to: Id,
+    },
+    Mipmaps {
+        texture: Id,
+    },
+    ResolveDepth {
+        from: Id,
+        to: Id,
+    },
+    Present {
+        texture: Id,
+    },
     /// заливает прямоугольник цветом, а глубину делает самой дальней
-    Fill { color: Id, layer: u32, depth: Id, background: [f32; 4], rect: Rect },
+    Fill {
+        color: Id,
+        layer: u32,
+        depth: Id,
+        background: [f32; 4],
+        rect: Rect,
+    },
 }
 
 /// Читает команды одну за другой.

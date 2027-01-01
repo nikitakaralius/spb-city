@@ -1,6 +1,6 @@
 import { BufferGeometry, Camera, Color, GLSL3, LinearFilter, LinearMipmapLinearFilter, Mesh, NearestFilter, NoBlending, RawShaderMaterial, RepeatWrapping, Scene, UnsignedByteType, Vector2, Vector4, WebGLArrayRenderTarget, WebGLRenderTarget } from 'three';
-import { bakeShaders, layerCount, layerNumbers } from '../engine/page/render/material-bake.ts';
-import type { MaterialBaker } from '../engine/page/render/material-bake.ts';
+import { bakeShaders, layerCount, layerNumbers } from '../render/material-bake.ts';
+import type { MaterialBaker } from '../render/material-bake.ts';
 import type { Texture, WebGLRenderer } from 'three';
 
 const FLAT_LAYER = 13;

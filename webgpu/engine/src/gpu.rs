@@ -289,7 +289,8 @@ impl Gpu {
                 }
                 Command::Present { texture } => {
                     let Some(screen) = &self.screen else { continue };
-                    let (CurrentSurfaceTexture::Success(frame) | CurrentSurfaceTexture::Suboptimal(frame)) = screen.surface.get_current_texture()
+                    let (CurrentSurfaceTexture::Success(frame) | CurrentSurfaceTexture::Suboptimal(frame)) =
+                        screen.surface.get_current_texture()
                     else {
                         continue;
                     };

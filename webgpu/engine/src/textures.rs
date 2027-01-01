@@ -58,7 +58,11 @@ impl Image {
     /// Один слой одного уровня: в него рисуют.
     pub fn target(&self, layer: u32, mip: u32) -> TextureView {
         if self.texture.dimension() == TextureDimension::D3 {
-            return self.texture.create_view(&TextureViewDescriptor { base_mip_level: mip, mip_level_count: Some(1), ..Default::default() });
+            return self.texture.create_view(&TextureViewDescriptor {
+                base_mip_level: mip,
+                mip_level_count: Some(1),
+                ..Default::default()
+            });
         }
         self.texture.create_view(&TextureViewDescriptor {
             dimension: Some(TextureViewDimension::D2),
