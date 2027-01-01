@@ -10,24 +10,46 @@ export interface GunModel {
 export type MeshParts = Record<string, number[]>;
 
 const TRIANGLE = 10;
-const CORNERS = [1, 4, 7];
+const VERTEX = 9;
 
-const decode = (packed: string) => new Int16Array(Uint8Array.from(atob(packed), (char) => char.charCodeAt(0)).buffer);
-
-const flatNormal = ([origin, second, third]: number[][]) => {
-  const [u, v] = [second, third].map((point) => point.map((value: number, axis: number) => value - origin[axis]));
-  const normal = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-  const length = Math.hypot(...normal) || 1;
-  return normal.map((value) => value / length);
+const decode = (packed: string) => {
+  const text = atob(packed);
+  const bytes = new Uint8Array(text.length);
+  for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
+  return new Int16Array(bytes.buffer);
 };
 
+/** Треугольников в модели десятки тысяч, а распаковка идёт посреди игры: временных массивов здесь нет. */
 const unpackPart = (packed: string, scale: number, palette: number[][]) => {
   const values = decode(packed);
-  const data: number[] = [];
+  const data = new Array<number>((values.length / TRIANGLE) * 3 * VERTEX);
+  let to = 0;
   for (let i = 0; i < values.length; i += TRIANGLE) {
-    const points = CORNERS.map((corner) => [0, 1, 2].map((axis) => values[i + corner + axis] / scale));
-    const normal = flatNormal(points);
-    for (const point of points) data.push(...point, ...normal, ...palette[values[i]]);
+    const x = values[i + 1] / scale;
+    const y = values[i + 2] / scale;
+    const z = values[i + 3] / scale;
+    const ux = values[i + 4] / scale - x;
+    const uy = values[i + 5] / scale - y;
+    const uz = values[i + 6] / scale - z;
+    const vx = values[i + 7] / scale - x;
+    const vy = values[i + 8] / scale - y;
+    const vz = values[i + 9] / scale - z;
+    const nx = uy * vz - uz * vy;
+    const ny = uz * vx - ux * vz;
+    const nz = ux * vy - uy * vx;
+    const length = Math.hypot(nx, ny, nz) || 1;
+    const [red, green, blue] = palette[values[i]];
+    for (let corner = i + 1; corner < i + TRIANGLE; corner += 3) {
+      data[to++] = values[corner] / scale;
+      data[to++] = values[corner + 1] / scale;
+      data[to++] = values[corner + 2] / scale;
+      data[to++] = nx / length;
+      data[to++] = ny / length;
+      data[to++] = nz / length;
+      data[to++] = red;
+      data[to++] = green;
+      data[to++] = blue;
+    }
   }
   return data;
 };

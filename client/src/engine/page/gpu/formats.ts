@@ -82,25 +82,26 @@ export const describeSampling = (texture: Texture & { wrapR?: number }, kind: st
   });
 };
 
+const fifth = (value: number) => Math.round(((value & 31) * 255) / 31);
+
+const expandFifths = (dot: number) => [fifth(dot >> 11), fifth(dot >> 6), fifth(dot >> 1), (dot & 1) * 255];
+const expandFourths = (dot: number) => [12, 8, 4, 0].map((shift) => ((dot >> shift) & 15) * 17);
+
+/** Ответ для каждой из 65536 точек. Числа собираются через байты: порядок в памяти выходит нужный. */
+const createTable = (expand: (dot: number) => number[]) => {
+  const bytes = new Uint8Array(65536 * 4);
+  for (let dot = 0; dot < 65536; dot++) bytes.set(expand(dot), dot * 4);
+  return new Uint32Array(bytes.buffer);
+};
+
+const tables: { [type: number]: Uint32Array } = {};
+
 /** Точка в двух байтах: пять бит на цвет и бит прозрачности либо по четыре бита на всё. */
 export const expandShorts = (source: Uint16Array, type: number) => {
-  const bytes = new Uint8Array(source.length * 4);
-  const isFifths = type === UnsignedShort5551Type;
-  for (let i = 0, at = 0; i < source.length; i++, at += 4) {
-    const dot = source[i];
-    if (isFifths) {
-      bytes[at] = Math.round(((dot >> 11) * 255) / 31);
-      bytes[at + 1] = Math.round((((dot >> 6) & 31) * 255) / 31);
-      bytes[at + 2] = Math.round((((dot >> 1) & 31) * 255) / 31);
-      bytes[at + 3] = (dot & 1) * 255;
-    } else {
-      bytes[at] = (dot >> 12) * 17;
-      bytes[at + 1] = ((dot >> 8) & 15) * 17;
-      bytes[at + 2] = ((dot >> 4) & 15) * 17;
-      bytes[at + 3] = (dot & 15) * 17;
-    }
-  }
-  return bytes;
+  const table = (tables[type] ??= createTable(type === UnsignedShort5551Type ? expandFifths : expandFourths));
+  const dots = new Uint32Array(source.length);
+  for (let i = 0; i < source.length; i++) dots[i] = table[source[i]];
+  return new Uint8Array(dots.buffer);
 };
 
 /** Вид столбца вершины. Один и три коротких числа видеокарта не читает: места дополняются до двух и четырёх. */

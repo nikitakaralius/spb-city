@@ -30,7 +30,7 @@ export const isPacked = (crate: Crate): crate is PackedCrate => 'pack' in crate;
 export const createCrates = (game: Game, meshes: Record<string, () => number[]>, { battle = false } = {}) => {
   const { grid, around, visible, glow } = RULES[battle ? 'battle' : 'city'];
   const limit = (around * 2 + 1) ** 2;
-  const layers = Object.entries(meshes).map(([weapon, createMesh]) => ({ weapon, show: createLayer(createMesh, limit) }));
+  const layers = Object.entries(meshes).map(([weapon, createMesh]) => ({ weapon, ...createLayer(createMesh, limit) }));
   const showGlow = glow && createGlow(limit);
   const known = new Map<string, Crate | null>();
   const emptyUntil = new Map<string, number>();
@@ -121,8 +121,9 @@ export const createCrates = (game: Game, meshes: Record<string, () => number[]>,
       stocks.clear();
       settle();
     },
-    /** shown false: ящиков пока нет, например идёт сбор. usefulIn: что в ящике нужно игроку, таким цветом он и светится. */
+    /** shown false: ящиков пока нет, например идёт сбор, и их сетки готовятся по одной за кадр, чтобы полёт не дёргался. usefulIn: что в ящике нужно игроку, таким цветом он и светится. */
     draw(kit: DrawKit, { shown = true, usefulIn = ({ weapon }) => weapon }: { shown?: boolean; usefulIn?: (crate: Crate) => CrateKind | null } = {}) {
+      if (battle && !shown) layers.some(({ prepare }) => prepare(kit));
       const seen = shown ? near : [];
       const sized = seen.filter((crate) => distance(crate) < visible).map((crate) => ({ ...crate, size: sizeOf(crate) }));
       for (const { weapon, show } of layers) show(kit, sized.filter((crate) => crate.weapon === weapon));

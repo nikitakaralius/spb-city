@@ -57,6 +57,25 @@ test('Step_PlayerWalksFar_KeepsCratesNearby', () => {
   assert.equal(crates.all().length, 121);
 });
 
+test('Draw_Gathering_PreparesOneHiddenMeshPerFrame', () => {
+  // Arrange
+  const { crates } = setUp();
+  const kit = createKit();
+  const kinds = Object.keys(MESHES).length;
+
+  // Act
+  const added = Array.from({ length: kinds + 2 }, () => {
+    const before = kit.meshes.length;
+    crates.draw(kit, { shown: false });
+    return kit.meshes.length - before;
+  });
+
+  // Assert
+  assert.equal(Math.max(...added.slice(1)), 1);
+  assert.equal(added.slice(kinds).reduce((sum, value) => sum + value, 0), 0);
+  assert.ok(kit.meshes.every((mesh) => !instancesOf(mesh).length));
+});
+
 test('Draw_BattleCrates_FarOnesAreOnlyGlow', () => {
   // Arrange
   const { crates, wait } = setUp();

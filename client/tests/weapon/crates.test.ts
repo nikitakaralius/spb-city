@@ -124,7 +124,7 @@ test('DrawCrates_SomeOutOfSight_ShowsOnlyVisibleAndReturnsThemLater', () => {
   // Arrange
   const kit = createKit();
   let border = Infinity;
-  const show = createLayer(() => [1, 0, 0, 0, 1, 0, 1, 1, 1], 4);
+  const { show } = createLayer(() => [1, 0, 0, 0, 1, 0, 1, 1, 1], 4);
   const crates = [5, 15, 25].map((x) => ({ x, y: 0, height: 0, yaw: 0, size: 1 }));
   show({ ...kit, isInSight: (_pass: string, x: number) => x < border }, crates);
   const [mesh] = kit.meshes;

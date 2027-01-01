@@ -22,8 +22,8 @@ const TURN = 2.4;
 /** Рюкзаки погибших, в которых ещё что-то есть. */
 export const createBags = () => {
   const lying = new Map<number, LyingBag>();
-  const showClosed = createLayer(() => buildBag(), LIMIT);
-  const showOpen = createLayer(() => buildBag({ open: true }), 1);
+  const { show: showClosed } = createLayer(() => buildBag(), LIMIT);
+  const { show: showOpen } = createLayer(() => buildBag({ open: true }), 1);
   const showGlow = createGlow(LIMIT);
   return {
     all: () => [...lying.values()],

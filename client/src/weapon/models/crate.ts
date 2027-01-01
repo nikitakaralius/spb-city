@@ -23,23 +23,30 @@ export const buildCrate = () => {
   return data;
 };
 
+/** Края модели по каждой оси. */
+const edgesOf = (mesh: number[]) => {
+  const low = [Infinity, Infinity, Infinity];
+  const high = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < mesh.length; i += VERTEX) for (let axis = 0; axis < 3; axis++) {
+    low[axis] = Math.min(low[axis], mesh[i + axis]);
+    high[axis] = Math.max(high[axis], mesh[i + axis]);
+  }
+  return [low, high];
+};
+
 /** Кладёт оружие боком на крышку, все виды примерно одной длины, чтобы их было видно издалека. */
 export const layOnCrate = (mesh: number[]) => {
-  const along = (axis: number) => mesh.filter((_, i) => i % VERTEX === axis);
-  const [low, high] = [0, 1, 2].map(along).reduce(([lows, highs], values) => [
-    [...lows, values.reduce((a, b) => Math.min(a, b), Infinity)],
-    [...highs, values.reduce((a, b) => Math.max(a, b), -Infinity)],
-  ], [[], []] as number[][]);
+  const [low, high] = edgesOf(mesh);
   const scale = Math.min(2, LENGTH / (high[2] - low[2]));
-  const lay = (x: number, y: number, z: number) => [
-    ((low[1] + high[1]) / 2 - y) * scale,
-    LID_TOP + (x - low[0]) * scale,
-    (z - (low[2] + high[2]) / 2) * scale,
-  ];
-  const laid: number[] = [];
+  const middleY = (low[1] + high[1]) / 2;
+  const middleZ = (low[2] + high[2]) / 2;
+  const laid = mesh.slice();
   for (let i = 0; i < mesh.length; i += VERTEX) {
-    const [x, y, z, nx, ny, nz, ...color] = mesh.slice(i, i + VERTEX);
-    laid.push(...lay(x, y, z), -ny, nx, nz, ...color);
+    laid[i] = (middleY - mesh[i + 1]) * scale;
+    laid[i + 1] = LID_TOP + (mesh[i] - low[0]) * scale;
+    laid[i + 2] = (mesh[i + 2] - middleZ) * scale;
+    laid[i + 3] = -mesh[i + 4];
+    laid[i + 4] = mesh[i + 3];
   }
   return laid;
 };
