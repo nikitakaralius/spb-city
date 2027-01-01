@@ -128,6 +128,10 @@ impl Gpu {
         id
     }
 
+    pub fn free_pipeline(&mut self, id: Id) {
+        self.pipelines.0.remove(&id);
+    }
+
     /// Размер в байтах кратен четырём.
     pub fn buffer(&mut self, size: u32, is_index: bool) -> Id {
         let usage = if is_index { BufferUsages::INDEX } else { BufferUsages::VERTEX } | BufferUsages::COPY_DST;

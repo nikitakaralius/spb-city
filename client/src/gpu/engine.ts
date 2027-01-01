@@ -6,6 +6,7 @@ export interface Engine {
   program(vertex: string, fragment: string, integers: string, isSoft: boolean): number;
   describe(program: number): string;
   pipeline(state: string): number;
+  free_pipeline(id: number): void;
   buffer(size: number, isIndex: boolean): number;
   write_buffer(id: number, offset: number, data: Uint8Array): void;
   free_buffer(id: number): void;

@@ -1,6 +1,7 @@
 import { describeBlend, describeCull, describeDepth } from './states.ts';
 import type { Material } from 'three';
 import type { Engine, ProgramAbout } from './engine.ts';
+import type { PipelineBuilder } from './pipeline-builder.ts';
 import type { Column, Layout } from './buffers.ts';
 import type { StoredTarget } from './images.ts';
 
@@ -49,7 +50,7 @@ const idOf = (text: string) => {
 };
 
 /** Программы и конвейеры: один раз собранное больше не собирается. */
-export const createPrograms = (engine: Engine) => {
+export const createPrograms = (engine: Engine, builder: PipelineBuilder) => {
   const programs = new Map<string, Program | null>();
   const pipelines = new Map<string, number>();
   const stats = { programs: 0, pipelines: 0, programMs: 0, pipelineMs: 0 };
@@ -85,10 +86,11 @@ export const createPrograms = (engine: Engine) => {
       if (program === undefined) programs.set(key, (program = build(vertex, fragment, JSON.stringify(integers), isSoft, layout)));
       return program;
     },
-    pipelineFor: (program: Program, material: Material, state: string, classes: string, to: StoredTarget, isMirrored: boolean) => {
+    /** Номер конвейера. 0: ещё собирается в фоне, а ждать этот проход не велел. */
+    pipelineFor: (program: Program, material: Material, state: string, classes: string, to: StoredTarget, isMirrored: boolean, canWait: boolean) => {
       const key = `${program.id}|${state}|${classes}|${to.format}|${to.depthFormat}|${to.samples}|${isMirrored ? 1 : 0}`;
       let id = pipelines.get(key);
-      if (id === undefined) {
+      if (id === undefined || (!id && !canWait)) {
         const startedAt = performance.now();
         const blend = describeBlend(material);
         const description = {
@@ -102,7 +104,11 @@ export const createPrograms = (engine: Engine) => {
           cull: describeCull(material),
           mirrored: isMirrored,
         };
-        id = engine.pipeline(`{"rows":${program.rowsText},${JSON.stringify(description).slice(1)}`);
+        const text = `{"rows":${program.rowsText},${JSON.stringify(description).slice(1)}`;
+        const build = () => engine.pipeline(text);
+        id = 0;
+        if (canWait) builder.start(build, engine.free_pipeline.bind(engine), (ready) => pipelines.get(key) || pipelines.set(key, ready));
+        else id = build();
         pipelines.set(key, id);
         stats.pipelines++;
         stats.pipelineMs += performance.now() - startedAt;

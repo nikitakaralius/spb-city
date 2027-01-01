@@ -5,6 +5,7 @@
 const RENDERER_NAME = 37446;
 const VERTEX_BINDING = 34964;
 const INDEX_BINDING = 34965;
+const UNSIGNALED = 37144;
 const SIGNALED = 37145;
 
 /** Настоящее имя видеокарты WebGPU скрывает, его знает запасной холст WebGL. */
@@ -19,6 +20,8 @@ export const readGpuName = () => {
 export interface StandIn {
   /** массив, который прямо сейчас уходит в видеокарту */
   uploading: ArrayBufferView | null;
+  /** что-то ещё собирается в фоне */
+  isBusy(): boolean;
   /** содержимое картинки, в которую рисуют, больше не нужно */
   forgetColor(): void;
 }
@@ -65,7 +68,7 @@ export const createContext = (name: string, standIn: StandIn) => {
     getQueryParameter: () => true,
     fenceSync: () => ({}),
     deleteSync: () => {},
-    getSyncParameter: () => SIGNALED,
+    getSyncParameter: () => (standIn.isBusy() ? UNSIGNALED : SIGNALED),
     getProgramParameter: () => true,
     flush: () => {},
   };

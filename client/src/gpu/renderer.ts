@@ -2,6 +2,7 @@ import { Color, Matrix4, SRGBColorSpace, Vector3 } from 'three';
 import { createBuffers } from './buffers.ts';
 import { createContext, readGpuName } from './context.ts';
 import { createImages } from './images.ts';
+import { createPipelineBuilder } from './pipeline-builder.ts';
 import { COPY, CommandList, DRAW, FILL, MIPMAPS, NumberList, PASS, PRESENT, RESOLVE_DEPTH } from './lists.ts';
 import { createPrograms } from './programs.ts';
 import { collectItems } from './scene.ts';
@@ -77,7 +78,8 @@ export const createGpuRenderer = (engine: Engine, canvas: HTMLCanvasElement, sha
   const { features, alignment } = JSON.parse(engine.about) as EngineAbout;
   const commands = new CommandList();
   const list = new NumberList(alignment);
-  const standIn: StandIn = { uploading: null, forgetColor: () => void (at.isForgotten = true) };
+  const builder = createPipelineBuilder(GPUDevice.prototype);
+  const standIn: StandIn = { uploading: null, isBusy: () => builder.pending > 0, forgetColor: () => void (at.isForgotten = true) };
   const context = createContext(readGpuName(), standIn);
   const info = { render: { calls: 0, triangles: 0, points: 0, frame: 0 }, memory: { geometries: 0, textures: 0 }, programs: [], autoReset: true, reset: () => {} };
   const properties = new WeakMap<object, object>();
@@ -135,7 +137,7 @@ export const createGpuRenderer = (engine: Engine, canvas: HTMLCanvasElement, sha
   };
   const buffers = createBuffers({ ...shared, standIn, discard: (id) => discardedBuffers.push(id) });
   const images = createImages({ ...shared, features, shrink, discard: (id) => discardedImages.push(id) });
-  const programs = createPrograms(engine);
+  const programs = createPrograms(engine, builder);
   const nothing = engine.buffer(16, false);
   engine.write_buffer(nothing, 0, new Uint8Array(new Float32Array([0, 0, 0, 1]).buffer));
   const zero: StoredBuffer = { id: nothing, version: 0, bytes: 16, usedIn: -1, rows: Infinity, size: 4, places: 4, isNormalized: false };
@@ -279,7 +281,7 @@ export const createGpuRenderer = (engine: Engine, canvas: HTMLCanvasElement, sha
       );
     }
     use.state = stateKey(material);
-    use.pipeline = programs.pipelineFor(program, material, use.state, use.classes, at.to, false);
+    use.pipeline = programs.pipelineFor(program, material, use.state, use.classes, at.to, false, !renderer.sortObjects);
     use.mirrored = 0;
   };
 
@@ -307,7 +309,7 @@ export const createGpuRenderer = (engine: Engine, canvas: HTMLCanvasElement, sha
     let instances = isInstanced ? (geometry as InstancedBufferGeometry).instanceCount : 1;
     if (!(instances > 0)) return null;
     const use = useOf(material, geometry);
-    if (!use) return null;
+    if (!use?.pipeline) return null;
     const { columns } = buffers.layoutOf(geometry);
     const stored: StoredBuffer[] = [];
     const strides: number[] = [];
@@ -368,7 +370,8 @@ export const createGpuRenderer = (engine: Engine, canvas: HTMLCanvasElement, sha
     probe?.end();
     let { pipeline } = use;
     if (object.isMesh && object.matrixWorld.determinant() < 0)
-      pipeline = use.mirrored ||= programs.pipelineFor(use.program, material, use.state, use.classes, at.to, true);
+      pipeline = use.mirrored ||= programs.pipelineFor(use.program, material, use.state, use.classes, at.to, true, !renderer.sortObjects);
+    if (!pipeline) return;
     const own = ownFor(use, item);
     const isPoints = use.program.is_points;
     for (const buffer of stored) buffer.usedIn = turn;

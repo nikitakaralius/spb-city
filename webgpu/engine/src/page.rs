@@ -86,6 +86,10 @@ impl Engine {
         Ok(self.gpu.pipeline(&read(state)?))
     }
 
+    pub fn free_pipeline(&mut self, id: u32) {
+        self.gpu.free_pipeline(id);
+    }
+
     pub fn buffer(&mut self, size: u32, is_index: bool) -> u32 {
         self.gpu.buffer(size, is_index)
     }
