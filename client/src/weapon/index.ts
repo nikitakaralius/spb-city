@@ -40,6 +40,7 @@ import { createSearch } from './search.ts';
 import { createShells } from './shells.ts';
 import { createSmoke } from './smoke.ts';
 import { createSprint } from './sprint.ts';
+import { createSwing } from './swing.ts';
 import * as mechanics from './trigger.ts';
 import { createGunVoice } from './voice.ts';
 import { createVolley } from './volley.ts';
@@ -120,6 +121,7 @@ export const startWeapon = (game: Game, { people, gunModels, witness, onShot, as
   const stance = createStance();
   const heft = createHeft();
   const idle = createIdle();
+  const swing = createSwing();
   const kits = createKits();
   const bags = createBags();
   const lower = createFollower();
@@ -291,7 +293,8 @@ export const startWeapon = (game: Game, { people, gunModels, witness, onShot, as
       crouched: footwork.crouched,
       weight: heaviness(view.time),
     });
-    held = idle.place(heft.place(lowered(held, lower.value), aim.value));
+    swing.step(dt, game.player.yaw, heaviness(view.time));
+    held = idle.place(swing.place(heft.place(lowered(held, lower.value), aim.value), aim.value));
     smoke.step(dt, optics.point(held, weapon.muzzle), optics.barrel(held));
   };
 
