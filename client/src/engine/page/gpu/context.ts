@@ -32,6 +32,7 @@ export interface StandIn {
   isBusy(): boolean;
   /** содержимое картинки, в которую рисуют, больше не нужно */
   forgetColor(): void;
+  forgetDepth(): void;
 }
 
 export const createContext = (name: string, standIn: StandIn) => {
@@ -71,6 +72,7 @@ export const createContext = (name: string, standIn: StandIn) => {
     },
     invalidateFramebuffer: (_target: number, attachments: number[]) => {
       if (attachments.includes(36064)) standIn.forgetColor();
+      if (attachments.includes(36096)) standIn.forgetDepth();
     },
     isContextLost: () => false,
     getError: () => 0,

@@ -323,7 +323,7 @@ impl Gpu {
             resolve_target: resolve.as_ref(),
             ops: Operations {
                 load: if pass.clears_color { LoadOp::Clear(Color { r, g, b, a }) } else { LoadOp::Load },
-                store: StoreOp::Store,
+                store: if pass.drops_color { StoreOp::Discard } else { StoreOp::Store },
             },
         });
         let mut drawing = encoder
@@ -333,7 +333,7 @@ impl Gpu {
                     view,
                     depth_ops: Some(Operations {
                         load: if pass.clears_depth { LoadOp::Clear(1.) } else { LoadOp::Load },
-                        store: StoreOp::Store,
+                        store: if pass.drops_depth { StoreOp::Discard } else { StoreOp::Store },
                     }),
                     stencil_ops: None,
                 }),

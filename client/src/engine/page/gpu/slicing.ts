@@ -40,7 +40,10 @@ const SOURCES: [Kind, string][] = [
   ['grass', grassVertex],
 ];
 
-const mainOf = (source: string) => source.slice(source.indexOf('void main'));
+/** Начало шейдера игра дописывает и правит, а конец оставляет как есть. */
+const TAIL = 200;
+
+const tailOf = (source: string) => source.trim().slice(-TAIL);
 
 const arrayOf = (geometry: BufferGeometry, name: string) => geometry.attributes[name]?.array as ArrayLike<number> | undefined;
 
@@ -86,11 +89,11 @@ export const createSlicing = () => {
   const unit = new Vector3();
   /** соседние сетки обычно с одной плитки: плоскости обзора у них те же */
   const last = { pass: -1, matrix: null as Matrix4 | null, scale: 0, margin: 0, x: 0, y: 0, z: 0 };
-  const mains = SOURCES.map(([kind, source]) => [kind, mainOf(source)] as const);
+  const tails = SOURCES.map(([kind, source]) => [kind, tailOf(source)] as const);
 
   const kindOf = (vertex: string) => {
     let kind = kinds.get(vertex);
-    if (kind === undefined) kinds.set(vertex, (kind = mains.find(([, main]) => vertex.includes(main))?.[0] ?? null));
+    if (kind === undefined) kinds.set(vertex, (kind = tails.find(([, tail]) => vertex.includes(tail))?.[0] ?? null));
     return kind;
   };
 

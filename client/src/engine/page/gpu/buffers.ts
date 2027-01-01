@@ -32,6 +32,8 @@ export interface Column {
 
 /** Как лежат вершины сетки: одинаковые раскладки получают одно имя. */
 export interface Layout {
+  /** у одинаковых раскладок одно число */
+  id: number;
   key: string;
   columns: { [attribute: string]: Column };
   /** по чему видно, что столбцы сетки заменили */
@@ -66,6 +68,7 @@ interface Parts {
 export const createBuffers = ({ engine, standIn, flush, turn, discard }: Parts) => {
   const stored = new WeakMap<Source, StoredBuffer>();
   const layouts = new WeakMap<BufferGeometry, Layout>();
+  const ids = new Map<string, number>();
 
   const upload = (source: Source, buffer: StoredBuffer) => {
     const array = source.array as TypedArray;
@@ -148,7 +151,9 @@ export const createBuffers = ({ engine, standIn, flush, turn, discard }: Parts) 
       if (!shared.includes(source)) shared.push(source);
       key += `${name}:${format}@${offset}/${stride}${isInstanced ? 'i' : ''}#${shared.indexOf(source)};`;
     }
-    return { key, columns, attributes };
+    let id = ids.get(key);
+    if (!id) ids.set(key, (id = ids.size + 1));
+    return { id, key, columns, attributes };
   };
 
   const isSame = (layout: Layout, geometry: BufferGeometry) => {

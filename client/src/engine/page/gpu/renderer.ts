@@ -1,4 +1,4 @@
-import { Color, Matrix4, SRGBColorSpace, Vector3 } from 'three';
+import { AdditiveBlending, Color, CustomBlending, Matrix4, SRGBColorSpace, Vector3 } from 'three';
 import { createBuffers } from './buffers.ts';
 import { createContext, readGpuName } from './context.ts';
 import { createImages } from './images.ts';
@@ -73,6 +73,18 @@ interface Ready {
   ranges: number[] | null;
 }
 
+/** признаки прохода */
+const CLEAR_COLOR = 1;
+const CLEAR_DEPTH = 2;
+const DROP_COLOR = 4;
+const DROP_DEPTH = 8;
+
+const needsDepth = ({ material }: Item) => material.depthTest || material.depthWrite;
+
+/** Один непрозрачный треугольник во весь экран: так рисуются все проходы обработки. */
+const isCover = ({ geometry, material }: Item) =>
+  !material.depthTest && !material.transparent && material.blending !== CustomBlending && material.blending !== AdditiveBlending && geometry.attributes.position?.count === 3;
+
 const cut = ({ x, y, z, w }: { x: number; y: number; z: number; w: number }, { width, height }: StoredTarget): Rect => {
   const left = Math.max(0, Math.min(width, Math.floor(x)));
   const top = Math.max(0, Math.min(height, Math.floor(y)));
@@ -91,7 +103,7 @@ export const createGpuRenderer = (engine: Engine, canvas: HTMLCanvasElement, sha
   const builder = createPipelineBuilder(GPUDevice.prototype);
   const questions = createQuestions(engine, () => turn);
   const probe = (isBegun: boolean) => commands.push(isBegun ? PROBE_BEGIN : PROBE_END);
-  const standIn: StandIn = { questions, hasTimer: features.includes('TIMESTAMP_QUERY'), probe, uploading: null, isBusy: () => builder.pending > 0, forgetColor: () => void (at.isForgotten = true) };
+  const standIn: StandIn = { questions, hasTimer: features.includes('TIMESTAMP_QUERY'), probe, uploading: null, isBusy: () => builder.pending > 0, forgetColor: () => void (at.isForgotten = true), forgetDepth: () => forgetDepth() };
   const context = createContext(readGpuName(), standIn);
   const info = { render: { calls: 0, triangles: 0, points: 0, frame: 0 }, memory: { geometries: 0, textures: 0 }, programs: [], autoReset: true, reset: () => {} };
   const properties = new WeakMap<object, object>();
@@ -172,15 +184,22 @@ export const createGpuRenderer = (engine: Engine, canvas: HTMLCanvasElement, sha
     isOpen: false,
     openViewport: whole(screen),
     openScissor: whole(screen),
+    /** место признаков открытого прохода в списке команд */
+    flagsAt: 0,
+    /** проход открыт без глубины: она ему не нужна */
+    isFlat: false,
     /** в картинку рисовали с тех пор, как в неё зашли */
     isDirty: false,
   };
 
-  const open = () => {
+  /** isFlat: глубина этим рисованиям не нужна. covers: они закроют всю картинку, старое содержимое загружать незачем. */
+  const open = (isFlat = false, covers = false) => {
     const { to, viewport, scissor } = at;
-    if (at.isOpen && !at.isClearing && !at.clearsDepth && isSameRect(viewport, at.openViewport) && isSameRect(scissor, at.openScissor)) return;
-    const clears = (at.isClearing || at.isForgotten ? 1 : 0) | (at.clearsDepth ? 2 : 0);
-    commands.push(PASS, to.draft || to.color, to.draft ? 0 : at.layer, to.draft ? to.color : 0, to.depth, clears);
+    if (at.isOpen && at.isFlat === isFlat && !at.isClearing && !at.clearsDepth && isSameRect(viewport, at.openViewport) && isSameRect(scissor, at.openScissor)) return;
+    const clears = (at.isClearing || at.isForgotten || covers ? CLEAR_COLOR : 0) | (at.clearsDepth ? CLEAR_DEPTH : 0);
+    commands.push(PASS, to.draft || to.color, to.draft ? 0 : at.layer, to.draft ? to.color : 0, isFlat ? 0 : to.depth, clears);
+    at.flagsAt = commands.length - 1;
+    at.isFlat = isFlat;
     commands.pushFloats(at.background[0], at.background[1], at.background[2], at.background[3]);
     commands.push(viewport.x, viewport.y, viewport.width, viewport.height, scissor.x, scissor.y, scissor.width, scissor.height);
     at.isClearing = at.clearsDepth = at.isForgotten = false;
@@ -191,20 +210,26 @@ export const createGpuRenderer = (engine: Engine, canvas: HTMLCanvasElement, sha
     planFlush();
   };
 
-  /** Уходит из картинки: недоделанная очистка, глубина для шейдеров, уменьшенные копии. */
-  const leave = () => {
+  /** Закрывает проход: недоделанная очистка, глубина для шейдеров, уменьшенные копии. isGone: игра ушла из картинки. */
+  const leave = (isGone = false) => {
     if (at.isClearing || at.clearsDepth) open();
     if (at.isDirty) {
+      // крупный черновик уже сведён, three его тоже не хранит
+      if (at.to.draft && isGone) commands.mark(at.flagsAt, DROP_COLOR | (at.to.readDepth ? 0 : DROP_DEPTH));
       if (at.to.readDepth) commands.push(RESOLVE_DEPTH, at.to.depth, at.to.readDepth);
       if (at.to.hasMips) commands.push(MIPMAPS, at.to.color);
     }
     at.isOpen = at.isDirty = at.isForgotten = false;
   };
 
+  const forgetDepth = () => {
+    if (at.isOpen && !at.to.readDepth) commands.mark(at.flagsAt, DROP_DEPTH);
+  };
+
   const setRenderTarget = (target: WebGLRenderTarget | null, layer = 0) => {
     const to = target ? images.targetOf(target) : screen;
     if (to !== at.to || layer !== at.layer) {
-      leave();
+      leave(true);
       at.to = to;
       at.layer = layer;
     }
@@ -307,7 +332,7 @@ export const createGpuRenderer = (engine: Engine, canvas: HTMLCanvasElement, sha
     if (!known) uses.set(material, (known = []));
     const isSoft = material.alphaToCoverage && at.to.samples > 1;
     let use: Use | undefined;
-    for (const one of known) if (one.layout.key === layout.key && one.isSoft === isSoft && one.version === material.version) use = one;
+    for (const one of known) if (one.layout.id === layout.id && one.isSoft === isSoft && one.version === material.version) use = one;
     if (!use) {
       const program = programs.programFor(material, layout, isSoft);
       if (!program) return null;
@@ -413,6 +438,15 @@ export const createGpuRenderer = (engine: Engine, canvas: HTMLCanvasElement, sha
     else info.render.triangles += (count / 3) * instances;
   };
 
+  const flats = new WeakMap<StoredTarget, StoredTarget>();
+
+  /** Та же картинка без глубины. */
+  const flatOf = (to: StoredTarget) => {
+    let flat = flats.get(to);
+    if (!flat) flats.set(to, (flat = { ...to, depth: 0, depthFormat: '' }));
+    return flat;
+  };
+
   const render = (scene: Object3D, from: Camera) => {
     if (scene.matrixWorldAutoUpdate) scene.updateMatrixWorld();
     if (!from.parent && from.matrixWorldAutoUpdate) from.updateMatrixWorld();
@@ -420,14 +454,22 @@ export const createGpuRenderer = (engine: Engine, canvas: HTMLCanvasElement, sha
     toScreen.multiplyMatrices(from.projectionMatrix, from.matrixWorldInverse);
     pass++;
     const ready: Ready[] = [];
-    for (const item of collectItems(scene, camera, renderer.sortObjects, opaqueSort)) {
+    const items = collectItems(scene, camera, renderer.sortObjects, opaqueSort);
+    const isFlat = !at.clearsDepth && !!at.to.depth && !items.some(needsDepth);
+    const { to } = at;
+    if (isFlat) at.to = flatOf(to);
+    for (const item of items) {
       const made = prepare(item);
       if (made) ready.push(made);
     }
+    const drawn = at.to;
+    at.to = to;
     sharedAt = -1;
     if (!ready.length) return;
-    open();
+    open(isFlat, isCover(ready[0].item) && isWhole(at.viewport, to) && isWhole(at.scissor, to));
+    at.to = drawn;
     for (const made of ready) emit(made);
+    at.to = to;
   };
 
   const renderer = {

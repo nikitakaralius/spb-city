@@ -30,6 +30,9 @@ pub struct Pass {
     pub depth: Id,
     pub clears_color: bool,
     pub clears_depth: bool,
+    /// после прохода картинка не нужна, сохранять её незачем
+    pub drops_color: bool,
+    pub drops_depth: bool,
     pub background: [f32; 4],
     pub viewport: Rect,
     pub scissor: Rect,
@@ -112,6 +115,8 @@ impl<'a> Iterator for Commands<'a> {
                     depth,
                     clears_color: flags & 1 != 0,
                     clears_depth: flags & 2 != 0,
+                    drops_color: flags & 4 != 0,
+                    drops_depth: flags & 8 != 0,
                     background: self.take::<4>()?.map(f32::from_bits),
                     viewport: rect(self.take()?),
                     scissor: rect(self.take()?),

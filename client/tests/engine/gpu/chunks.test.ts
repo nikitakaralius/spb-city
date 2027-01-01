@@ -15,19 +15,19 @@ const planesFor = (place = new Matrix4()) => {
   return planes;
 };
 
-/** предметы в ряд: первые два перед камерой, следующие два за спиной, последние два снова впереди */
+/** предметы в ряд: минус это перед камерой, плюс за спиной */
 const things = (z: number[]) => z.flatMap((at) => [0, 0, at, 0]);
 const sizes = Array<number>(24).fill(1);
 
 test('FindSeen_ThingsAroundCamera_KeepsOnlyOnesAhead', () => {
   // Arrange
-  const chunks = sliceThings(things([-10, -12, 10, 12, -20, -22]), sizes, 6, 0.5, 2)!;
+  const chunks = sliceThings(things([-10, -12, 10, 12, 14, 16, -20, -22]), Array<number>(32).fill(1), 8, 0.5, 2)!;
 
   // Act
-  const ranges = findSeen(chunks, planesFor(), 0, 0, 6);
+  const ranges = findSeen(chunks, planesFor(), 0, 0, 8);
 
   // Assert
-  assert.deepEqual(ranges, [0, 2, 4, 2]);
+  assert.deepEqual(ranges, [0, 2, 6, 2]);
 });
 
 test('FindSeen_NeighboursSeen_AreGlued', () => {
@@ -39,6 +39,17 @@ test('FindSeen_NeighboursSeen_AreGlued', () => {
 
   // Assert
   assert.deepEqual(ranges, [1, 3]);
+});
+
+test('FindSeen_SmallGap_IsBridged', () => {
+  // Arrange: за спиной всего один кусок из трёх
+  const chunks = sliceThings(things([-10, -12, 10, 12, -20, -22]), sizes, 6, 0.5, 2)!;
+
+  // Act
+  const ranges = findSeen(chunks, planesFor(), 0, 0, 6);
+
+  // Assert
+  assert.deepEqual(ranges, [0, 6]);
 });
 
 test('FindSeen_MovedMesh_UsesItsPlace', () => {

@@ -32,6 +32,11 @@ export class CommandList {
     for (const value of values) this.#numbers.floats[this.length++] = value;
   }
 
+  /** Дописывает признаки в уже готовую команду. */
+  mark(at: number, flags: number) {
+    this.#numbers.integers[at] |= flags;
+  }
+
   get words() {
     return new Uint32Array(this.#numbers.floats.buffer, 0, this.length);
   }

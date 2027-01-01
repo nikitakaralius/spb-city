@@ -4,7 +4,7 @@ export interface Chunks {
   size: number;
   /** всего строк */
   rows: number;
-  /** по шесть чисел на кусок: x, y, z середины и половины сторон */
+  /** по шесть чисел на кусок: x, y, z середины и половины сторон; последняя коробка общая */
   boxes: Float32Array;
 }
 
@@ -28,6 +28,13 @@ class Box {
     if (z + reach > high[2]) high[2] = z + reach;
   }
 
+  join(box: Box) {
+    for (let axis = 0; axis < 3; axis++) {
+      this.#low[axis] = Math.min(this.#low[axis], box.#low[axis]);
+      this.#high[axis] = Math.max(this.#high[axis], box.#high[axis]);
+    }
+  }
+
   write(to: Float32Array, at: number) {
     for (let axis = 0; axis < 3; axis++) {
       to[at + axis] = (this.#low[axis] + this.#high[axis]) / 2;
@@ -39,13 +46,16 @@ class Box {
 const slice = (rows: number, size: number, measure: (box: Box, row: number) => void): Chunks | null => {
   const count = Math.ceil(rows / size);
   if (count < SMALLEST) return null;
-  const boxes = new Float32Array(count * 6);
+  const boxes = new Float32Array((count + 1) * 6);
+  const whole = new Box();
   for (let chunk = 0; chunk < count; chunk++) {
     const box = new Box();
     const end = Math.min(rows, (chunk + 1) * size);
     for (let row = chunk * size; row < end; row++) measure(box, row);
     box.write(boxes, chunk * 6);
+    whole.join(box);
   }
+  whole.write(boxes, count * 6);
   return { size, rows, boxes };
 };
 
@@ -98,32 +108,47 @@ export const writeLocalPlanes = (to: Float32Array, toScreen: Numbers, place: Num
   }
 };
 
-const isSeen = (boxes: Float32Array, at: number, planes: Float32Array, margin: number) => {
+const OUTSIDE = 0;
+const CROSSING = 1;
+const INSIDE = 2;
+
+/** Где коробка: снаружи обзора, на краю или целиком внутри. */
+const placeOf = (boxes: Float32Array, at: number, planes: Float32Array, margin: number) => {
+  let place = INSIDE;
   for (let p = 0; p < 24; p += 4) {
     const a = planes[p];
     const b = planes[p + 1];
     const c = planes[p + 2];
-    const far =
-      a * boxes[at] + b * boxes[at + 1] + c * boxes[at + 2] + planes[p + 3] +
-      Math.abs(a) * (boxes[at + 3] + margin) + Math.abs(b) * (boxes[at + 4] + margin) + Math.abs(c) * (boxes[at + 5] + margin);
-    if (far < 0) return false;
+    const middle = a * boxes[at] + b * boxes[at + 1] + c * boxes[at + 2] + planes[p + 3];
+    const reach = Math.abs(a) * (boxes[at + 3] + margin) + Math.abs(b) * (boxes[at + 4] + margin) + Math.abs(c) * (boxes[at + 5] + margin);
+    if (middle + reach < 0) return OUTSIDE;
+    if (middle - reach < 0) place = CROSSING;
   }
-  return true;
+  return place;
 };
+
+/** Лишний вызов дороже одного невидимого куска, поэтому через такой промежуток куски тоже склеиваются. */
+const BRIDGE = 1;
 
 /** Видимые участки строк от first до end, парами начало и длина. Соседние видимые куски склеены. */
 export const findSeen = ({ size, rows, boxes }: Chunks, planes: Float32Array, margin: number, first: number, end: number) => {
   const ranges: number[] = [];
   const last = Math.min(end, rows);
+  const whole = placeOf(boxes, boxes.length - 6, planes, margin);
+  if (whole === OUTSIDE || last <= first) return ranges;
+  if (whole === INSIDE) return [first, last - first];
   let from = -1;
+  let to = -1;
   for (let chunk = Math.floor(first / size); chunk * size < last; chunk++) {
-    if (isSeen(boxes, chunk * 6, planes, margin)) {
-      if (from < 0) from = Math.max(first, chunk * size);
-    } else if (from >= 0) {
-      ranges.push(from, chunk * size - from);
+    if (placeOf(boxes, chunk * 6, planes, margin) === OUTSIDE) continue;
+    const start = Math.max(first, chunk * size);
+    if (from >= 0 && start - to > BRIDGE * size) {
+      ranges.push(from, to - from);
       from = -1;
     }
+    if (from < 0) from = start;
+    to = Math.min(last, (chunk + 1) * size);
   }
-  if (from >= 0) ranges.push(from, last - from);
+  if (from >= 0) ranges.push(from, to - from);
   return ranges;
 };
