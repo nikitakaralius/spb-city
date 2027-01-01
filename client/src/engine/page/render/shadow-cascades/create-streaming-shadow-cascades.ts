@@ -37,7 +37,7 @@ export function createStreamingShadowCascades({
     const vertexCount = geometry.index ? geometry.index.count : geometry.attributes.position?.count || 0;
     return (
       (Math.min(vertexCount, geometry.drawRange.count) / 3) *
-      (geometry.isInstancedBufferGeometry ? Math.min(geometry.instanceCount!, geometry._maxInstanceCount || 1000000000) : 1)
+      (geometry.isInstancedBufferGeometry ? Math.min(geometry.instanceCount!, 1000000000) : 1)
     );
   };
   const placeCamera = (camera: OrthographicCamera, cascade: number, center: Vector3, halfSize: number, sunDirection: Vector3) => {
@@ -160,7 +160,6 @@ export function createStreamingShadowCascades({
     const state = cascades[cascade];
     setViewProjection(state.camera);
     renderer.initRenderTarget(state.r);
-    renderer.state.setScissorTest(false);
     renderer.copyTextureToTexture(staticTargets[cascade]!.depthTexture!, state.r.depthTexture!);
     shadows.casterFilter = 2;
     renderer.setRenderTarget(state.r);

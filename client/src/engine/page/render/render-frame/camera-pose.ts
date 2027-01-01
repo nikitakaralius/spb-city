@@ -3,7 +3,7 @@ import { Vector3 } from 'three';
 import { gs } from '../../ui/graphics-settings.ts';
 import { currentSky } from '../../weather/day-state.ts';
 import { sharedUniforms } from '../shared-uniforms.ts';
-import { renderHeight, renderWidth } from '../webgl-renderer.ts';
+import { renderHeight, renderWidth } from '../renderer.ts';
 import { placementState, player } from '../../player/placement.ts';
 import { currentGlider, placeGlideCamera } from '../../player/glide-mode.ts';
 import { rideState } from '../../player/ride-mode.ts';

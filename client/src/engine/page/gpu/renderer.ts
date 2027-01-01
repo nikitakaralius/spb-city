@@ -1,6 +1,6 @@
 import { AdditiveBlending, Color, CustomBlending, Matrix4, SRGBColorSpace, Vector3 } from 'three';
 import { createBuffers } from './buffers.ts';
-import { createContext, readGpuName } from './context.ts';
+import { readGpuName } from './gpu-name.ts';
 import { createImages } from './images.ts';
 import { createPipelineBuilder } from './pipeline-builder.ts';
 import { COPY, CommandList, DRAW, FILL, MIPMAPS, NumberList, PASS, PRESENT, PROBE_BEGIN, PROBE_END, RESOLVE_DEPTH } from './lists.ts';
@@ -11,11 +11,11 @@ import { collectItems } from './scene.ts';
 import { stateKey } from './states.ts';
 import { createTranslator } from './translator.ts';
 import { describeValue, writeValue } from './values.ts';
-import type { BufferGeometry, Camera, ColorRepresentation, InstancedBufferGeometry, Material, Mesh, Object3D, Texture, WebGLRenderTarget, WebGLRenderer } from 'three';
+import type { BufferGeometry, Camera, ColorRepresentation, InstancedBufferGeometry, Material, Mesh, Object3D, Texture, WebGLRenderTarget } from 'three';
 import type { Engine, EngineAbout, Field } from './engine.ts';
 import type { Item, OpaqueSort } from './scene.ts';
 import type { Program } from './programs.ts';
-import type { StandIn } from './context.ts';
+import type { Question } from './questions.ts';
 import type { Layout, StoredBuffer } from './buffers.ts';
 import type { Kind } from './slicing.ts';
 import type { StoredImage, StoredTarget } from './images.ts';
@@ -96,19 +96,15 @@ const isWhole = ({ x, y, width, height }: Rect, to: StoredTarget) => !x && !y &&
 
 const isSameRect = (a: Rect, b: Rect) => a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
 
-/** Рисует то же, что WebGLRenderer из three, но командами нашему движку. Умеет ровно то, что нужно игре. */
-export const createGpuRenderer = (engine: Engine, canvas: HTMLCanvasElement, sharedUniforms: Uniforms) => {
+/** Рисует сцену из классов three командами нашему движку. Умеет ровно то, что нужно игре. */
+export const createRenderer = (engine: Engine, canvas: HTMLCanvasElement, sharedUniforms: Uniforms) => {
   const { features, alignment } = JSON.parse(engine.about) as EngineAbout;
   const commands = new CommandList();
   const list = new NumberList(alignment);
   const builder = createPipelineBuilder(GPUDevice.prototype);
   const questions = createQuestions(engine, () => turn);
-  const probe = (isBegun: boolean) => commands.push(isBegun ? PROBE_BEGIN : PROBE_END);
   const translator = createTranslator();
-  const standIn: StandIn = { questions, hasTimer: features.includes('TIMESTAMP_QUERY'), probe, uploading: null, isBusy: () => builder.pending + translator.pending > 0, forgetColor: () => void (at.isForgotten = true), forgetDepth: () => forgetDepth() };
-  const context = createContext(readGpuName(), standIn);
-  const info = { render: { calls: 0, triangles: 0, points: 0, frame: 0 }, memory: { geometries: 0, textures: 0 }, programs: [], autoReset: true, reset: () => {} };
-  const properties = new WeakMap<object, object>();
+  const info = { render: { calls: 0, triangles: 0, points: 0, frame: 0 } };
   const uses = new WeakMap<Material, Use[]>();
   const clearColor = new Color(0);
   let clearAlpha = 0;
@@ -161,7 +157,7 @@ export const createGpuRenderer = (engine: Engine, canvas: HTMLCanvasElement, sha
     },
     turn: () => turn,
   };
-  const buffers = createBuffers({ ...shared, standIn, discard: (id) => discardedBuffers.push(id) });
+  const buffers = createBuffers({ ...shared, discard: (id) => discardedBuffers.push(id) });
   const images = createImages({ ...shared, features, shrink, discard: (id) => discardedImages.push(id) });
   const programs = createPrograms(engine, builder, translator);
   const slicing = createSlicing();
@@ -483,26 +479,44 @@ export const createGpuRenderer = (engine: Engine, canvas: HTMLCanvasElement, sha
     at.to = to;
   };
 
+  /** Спросить, видно ли то, что рисуют между begin и end. */
+  const sight = {
+    begin: (): Question => {
+      commands.push(PROBE_BEGIN);
+      return questions.askVisible();
+    },
+    end: () => commands.push(PROBE_END),
+    /** null: ответа ещё нет */
+    read: (question: Question) => {
+      const answer = questions.answer(question);
+      return answer === null ? null : answer > 0;
+    },
+  };
+
+  /** Время видеокарты в миллисекундах. */
+  const timer = { begin: questions.beginTime, end: questions.endTime, read: questions.answer };
+
   const renderer = {
-    isGpu: true,
+    gpuName: readGpuName(),
     domElement: canvas,
-    autoClear: false,
     sortObjects: true,
     info,
     engineStats: programs.stats,
-    debug: { checkShaderErrors: true, onShaderError: null },
-    capabilities: { getMaxAnisotropy: () => 16, isWebGL2: true, maxSamples: 4 },
-    properties: {
-      get: (key: object) => {
-        let value = properties.get(key);
-        if (!value) properties.set(key, (value = { currentProgram: { id: 0, isReady: () => true, getUniforms: () => ({ map: {} }), getAttributes: () => ({}) } }));
-        return value;
-      },
+    sight,
+    /** null: браузер время видеокарты не отдаёт */
+    timer: features.includes('TIMESTAMP_QUERY') ? timer : null,
+    maxAnisotropy: 16,
+    /** выполняется, когда видеокарта отвалилась */
+    lost: engine.lost(),
+    /** что-то ещё собирается в фоне */
+    isBusy: () => builder.pending + translator.pending > 0,
+    /** старый цвет картинки, в которую рисуют, не нужен */
+    forgetColor: () => {
+      at.isForgotten = true;
     },
-    state: { setScissorTest: () => {} },
-    getContext: () => context,
+    /** глубина картинки, в которую рисуют, больше не нужна */
+    forgetDepth,
     setOpaqueSort: (sort: OpaqueSort) => void (opaqueSort = sort),
-    setPixelRatio: () => {},
     setSize: (width: number, height: number) => {
       if (width === screen.width && height === screen.height) return;
       const wasScreen = at.to === screen;
@@ -527,9 +541,7 @@ export const createGpuRenderer = (engine: Engine, canvas: HTMLCanvasElement, sha
     getClearColor: (to: Color) => to.copy(clearColor),
     getClearAlpha: () => clearAlpha,
     clear,
-    resetState: () => {},
     render,
-    compile: () => new Set(),
     compileAsync: (scene: Object3D) => {
       scene.traverse((object) => {
         const { material } = object as Mesh;
@@ -544,7 +556,8 @@ export const createGpuRenderer = (engine: Engine, canvas: HTMLCanvasElement, sha
       commands.push(COPY, images.store(from, 'sampler2D').id, images.store(to, 'sampler2D').id);
       planFlush();
     },
-    readRenderTargetPixels: () => {},
   };
-  return renderer as unknown as WebGLRenderer;
+  return renderer;
 };
+
+export type Renderer = ReturnType<typeof createRenderer>;

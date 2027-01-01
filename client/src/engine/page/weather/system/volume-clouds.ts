@@ -8,7 +8,6 @@ import type { WeatherParts } from '../system.ts';
 export function createVolumeClouds({
   three,
   uniforms,
-  halfFloatType,
   pass,
   settings,
   qualityLevel,
@@ -36,7 +35,7 @@ export function createVolumeClouds({
   const resizeDomes = (wantedDomeSize: number) => {
     const makeDomeTarget = () =>
       new three.WebGLRenderTarget(wantedDomeSize, wantedDomeSize, {
-        type: halfFloatType,
+        type: three.HalfFloatType,
         minFilter: three.LinearFilter,
         magFilter: three.LinearFilter,
         depthBuffer: false,

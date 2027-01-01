@@ -7,6 +7,7 @@ import { transform } from 'esbuild';
 import { bytes as raceWasm } from './race-wasm.ts';
 import { writeRaceData } from './race-data.ts';
 import { bundlePage, bundleTranslator, bundleWorker } from './bundle.ts';
+import { buildEngine } from './engine.ts';
 import type { Loader } from 'esbuild';
 
 const root = new URL('../', import.meta.url);
@@ -49,10 +50,15 @@ const archives = {
   spb: describe('spb', pack(Buffer.concat([base, read('data/roads/routes.json')]))),
 };
 const list = Object.fromEntries(Object.entries(archives).map(([key, { bytes: _, ...about }]) => [key, about]));
+const engineFiles = { ...buildEngine(), 'translator.js': await bundleTranslator(root) };
+const engineHash = createHash('sha256');
+for (const bytes of Object.values(engineFiles)) engineHash.update(bytes);
+const engine = `engine-${engineHash.digest('hex').slice(0, 10)}`;
 const template = read('page/index.html').toString('utf8');
-const build = createHash('sha256').update(JSON.stringify([template, styles, loader, list])).digest('hex').slice(0, 10);
+const build = createHash('sha256').update(JSON.stringify([template, styles, loader, list, engine])).digest('hex').slice(0, 10);
 const html = fill(template, {
   build,
+  engine,
   styles,
   loader: fill(loader, { archives: JSON.stringify(list).replaceAll('"', '\\"') }),
 });
@@ -71,8 +77,8 @@ copyFileSync(new URL('../licenses/randomation-vehicle-physics.txt', root), new U
 for (const name of ['drift-gang', 'vehicles', 'roads'])
   copyFileSync(new URL('../licenses/' + name + '.txt', root), new URL(name + '.LICENSE.txt', dist));
 copyFileSync(new URL('data/facades/credits.json', root), new URL('facades.json', dist));
-mkdirSync(new URL('gpu/', dist));
-writeFileSync(new URL('gpu/translator.js', dist), await bundleTranslator(root));
+mkdirSync(new URL(`${engine}/`, dist));
+for (const [name, bytes] of Object.entries(engineFiles)) writeFileSync(new URL(`${engine}/${name}`, dist), bytes);
 writeRaceData(dist);
 writeFileSync(new URL('race.wasm', dist), raceWasm);
 

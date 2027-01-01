@@ -1,19 +1,14 @@
 import { race } from '../race/mode.ts';
 import { hooks } from '../../../game.ts';
 import { leaveQuietly } from './leaving.ts';
-import { reportStage } from './telemetry.ts';
 import { quality } from './quality.ts';
-import { initialResolutionScale } from './frame-governor.ts';
-import { createGpuSync } from './gpu-profile.ts';
-import { rememberSlowGpu } from './gl-context.ts';
 import { VIEWPOINTS } from '../city/viewpoints.ts';
 import { queryElement, resumeState } from './page-context.ts';
 import { dayStateState } from '../weather/day-state.ts';
-import { gl, isMobile, mustCompileInSequence, renderHeight, renderWidth, renderer, resizeRender } from '../render/webgl-renderer.ts';
-import { compileScheduler, shaderQueueState } from '../render/shader-queue.ts';
-import { frameCounters, gpuWeakness, qualityLevelState, updateScheduler } from './quality-level.ts';
+import { isMobile, renderHeight, renderWidth, renderer } from '../render/renderer.ts';
+import { compileScheduler } from '../render/shader-queue.ts';
+import { frameCounters, updateScheduler } from './quality-level.ts';
 import { detailTiles, tiles } from '../tiles/tile-streaming.ts';
-import { setLeanMode, visibilityState } from '../tiles/visibility.ts';
 import { jumpWhenReady, placePlayer, placementState, player } from '../player/placement.ts';
 import { isWaterAt } from '../city/ground-height.ts';
 import { isCarried } from '../player/air-modes.ts';
@@ -26,7 +21,6 @@ import type { TileJob } from '../tiles/tile-streaming.ts';
 import type { SavedPlace } from '../ui/controls/saved-walk.ts';
 
 interface EnterCityState {
-  secondsAfterVeil: number;
   isWorldReady: boolean;
   savedPlace: SavedPlace | null;
   armBackButton: (() => void) | null;
@@ -36,51 +30,12 @@ interface EnterCityState {
 }
 
 export const enterCityState: EnterCityState = {
-  secondsAfterVeil: 0,
   isWorldReady: false,
   savedPlace: null,
   armBackButton: null,
   startHideButtons: null,
   startTileJobs: [],
   hasLandmarkMarks: 0,
-};
-
-export let snapshotCanvasOptions: CanvasRenderingContext2DSettings;
-
-export function hideCanvasUntilReady() {
-  snapshotCanvasOptions = {
-    willReadFrequently: mustCompileInSequence,
-  };
-  mustCompileInSequence && (queryElement('#c').style.display = 'none');
-}
-
-export const hiddenFrameSamples: number[][] & { w?: () => number } = [];
-
-/** меряет кадр под заставкой, медленной видеокарте снижает нагрузку */
-export const sampleHiddenFrame = () => {
-  const syncGpu = (hiddenFrameSamples.w ||= createGpuSync(renderer));
-  syncGpu();
-  const startedAt = syncGpu();
-  renderFrame(0);
-  const cpuDuration = performance.now() - startedAt;
-  hiddenFrameSamples.push([syncGpu() - startedAt, cpuDuration]);
-  if (hiddenFrameSamples.length < 6) {
-    return;
-  }
-  const [frameDuration, cpuPart] = hiddenFrameSamples.sort((a, b) => a[0] - b[0])[1];
-  const isSlow = frameDuration > 60 && frameDuration - cpuPart > 40;
-  reportStage('hid-' + Math.round(frameDuration) + '-' + Math.round(cpuPart));
-  if (isSlow) {
-    gl.lowG = gl.slowG = true;
-    setLeanMode(true);
-    qualityLevelState.frameGovernor!.reset();
-    qualityLevelState.resolutionScale = initialResolutionScale(isMobile, 0, gpuWeakness());
-    visibilityState[3] = -1;
-    resizeRender();
-    rememberSlowGpu(1);
-  } else if (gl.lowG && frameDuration < 18) {
-    rememberSlowGpu(0);
-  }
 };
 
 export let isVeilUp = true;
@@ -91,10 +46,6 @@ export const liftVeil = () => {
   }
   isVeilUp = false;
   quality.go = true;
-  if (gl.lowG) {
-    qualityLevelState.frameGovernor?.reset();
-  }
-  enterCityState.secondsAfterVeil = 3;
   updateScheduler.fresh();
   renderFrameState.framesSinceReset = 0;
   renderFrameState.shouldSnapFov = 1;
@@ -107,7 +58,6 @@ export const liftVeil = () => {
       }
       setTimeout(() => {
         hero.remove();
-        shaderQueueState.nextSequentialCompileAt = performance.now() + 400;
       }, 1100);
     }),
   );
@@ -129,7 +79,7 @@ export function coverWithSnapshot(fadeMs = 900, frames = 3) {
     renderFrame(0);
     snapshot.width = renderWidth;
     snapshot.height = renderHeight;
-    snapshot.getContext('2d', snapshotCanvasOptions)!.drawImage(queryElement<HTMLCanvasElement>('#c'), 0, 0);
+    snapshot.getContext('2d')!.drawImage(queryElement<HTMLCanvasElement>('#c'), 0, 0);
     snapshot.style.transition = 'none';
     snapshot.style.opacity = 1 as unknown as string;
     snapshotFrames = frames;
@@ -145,7 +95,8 @@ export const stepSnapshot = () => {
   }
 };
 
-export let isContextLost = false;
+/** видеокарта отвалилась: рисовать больше нечем */
+export let isGpuLost = false;
 
 /** сохраняет место и режим на случай перезагрузки страницы */
 export const saveResumeState = () => {
@@ -171,8 +122,8 @@ export const saveResumeState = () => {
 };
 
 export function watchPageLifecycle() {
-  queryElement('#c').addEventListener('webglcontextlost', () => {
-    isContextLost = true;
+  void renderer.lost.then(() => {
+    isGpuLost = true;
     saveResumeState();
     if (citySound) {
       citySound.sleep();
@@ -198,7 +149,7 @@ export function watchPageLifecycle() {
     setTimeout(() => lostPanel.classList.add('on'), 2500);
   });
   addEventListener('pagehide', () => {
-    if (!isContextLost) {
+    if (!isGpuLost) {
       try {
         sessionStorage.removeItem('spbre');
       } catch {}
@@ -271,15 +222,13 @@ export const updateLoadingProgress = () => {
   const arrivedCount = enterCityState.startTileJobs.filter(([tileIndex, tileKind]) =>
     (tileKind ? detailTiles : tiles).has(tileIndex),
   ).length;
-  const programs = renderer.info.programs!.slice(0, mustCompileInSequence ? 0 : 11);
-  const readyProgramCount = programs.filter((program) => (program as unknown as { isReady(): boolean }).isReady()).length;
   const landmarkPart = landmarkStreamer || enterCityState.hasLandmarkMarks ? 1 : 0;
   showLoadingProgress(
-    0.55 + (0.43 * (arrivedCount + readyProgramCount + landmarkPart * 2)) / (neededCount + programs.length + 2),
+    0.55 + (0.43 * (arrivedCount + landmarkPart * 2)) / (neededCount + 2),
     arrivedCount < neededCount || !neededCount
       ? `\u0421\u0442\u0440\u043E\u044E \u043A\u0432\u0430\u0440\u0442\u0430\u043B\u044B: ${arrivedCount} \u0438\u0437 ${neededCount || '…'}`
       : landmarkPart
-        ? `\u0421\u0442\u0440\u043E\u044E \u043A\u0432\u0430\u0440\u0442\u0430\u043B\u044B: \u043A\u0440\u0430\u0441\u043A\u0438, ${readyProgramCount} \u0438\u0437 ${programs.length}`
+        ? 'Строю кварталы: краски'
         : 'Строю кварталы: дворцы',
   );
 };

@@ -8,11 +8,6 @@ import type { Frame } from './report.ts';
 /** Сколько ждать, пока город на месте старта достроится, мс. */
 const SETTLE = { least: 3000, most: 25_000 };
 
-const gpuOf = (gl: WebGL2RenderingContext | WebGLRenderingContext) => {
-  const info = gl.getExtension('WEBGL_debug_renderer_info');
-  return String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
-};
-
 const browserOf = ({ userAgent }: Navigator) => userAgent.match(/(YaBrowser|OPR|Edg|Firefox|Chrome|Version)\/[\d]+/g)?.at(-1) ?? userAgent;
 
 /** Зовёт done, когда браузер закончил кадр: вместе со стилями и отрисовкой страницы. */
@@ -48,7 +43,7 @@ export const startBench = (game: Game) => {
     step = () => {};
     screen.finish(createReport(frames, {
       build: document.documentElement.dataset.build ?? '',
-      gpu: gpuOf(game.renderer.getContext()),
+      gpu: game.renderer.gpuName,
       screen: `${innerWidth} на ${innerHeight}, плотность ${devicePixelRatio}`,
       browser: browserOf(navigator),
       quality: qual, sharpness: scale, loading,

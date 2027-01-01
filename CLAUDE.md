@@ -1,16 +1,16 @@
 # Петербург в браузере
 
-Игра: город 1:1, пешком, на машине и с оружием, общий мир и батл-рояль. `client/` это браузер (TypeScript, Three.js), `server/` это мультиплеер (Rust). Как всё устроено и куда добавлять новое: [ARCHITECTURE.md](ARCHITECTURE.md). Правила сервера: [server/README.md](server/README.md). Читай нужный раздел до правки.
+Игра: город 1:1, пешком, на машине и с оружием, общий мир и батл-рояль. `client/` это браузер (TypeScript, Three.js), `webgpu/` это движок отрисовки (Rust, WebGPU), `server/` это мультиплеер (Rust). Как всё устроено и куда добавлять новое: [ARCHITECTURE.md](ARCHITECTURE.md). Правила сервера: [server/README.md](server/README.md). Читай нужный раздел до правки.
 
 ## Команды
 
-Все из `client/`. Нужны Node.js 22 и Rust с целью `wasm32-unknown-unknown`. Если `cargo` не в PATH, команды ниже найдут его сами.
+Все из `client/`. Нужны Node.js 22, Rust с целью `wasm32-unknown-unknown` и `wasm-bindgen-cli` ([webgpu/README.md](webgpu/README.md)). Если `cargo` не в PATH, команды ниже найдут его сами.
 
 | Команда | Что делает |
 |---|---|
 | `npm start` | собирает игру и открывает на http://localhost:5188 |
 | `npm run play -- …` | играет сама: встаёт в точку, садится в машину, берёт оружие, снимает экран, ловит ошибки. Шаги: `npm run play -- --help` |
-| `npm run verify` | типы, все тесты, сервер и сборка. Одна команда перед отправкой |
+| `npm run verify` | типы, все тесты, сервер, движок и сборка. Одна команда перед отправкой |
 | `npm run check` | только типы |
 | `node --import ./scripts/glsl-hook.ts --test "tests/weapon/*.test.ts"` | тесты одной части |
 | `cargo run` в `server/` | местный сервер, игра на localhost найдёт его сама |

@@ -1,5 +1,4 @@
 import { discardSamples, pushLimited, sumOf } from './frame-samples.ts';
-import { repeatJump, retreatFromJump, settleJump } from './phone-jump.ts';
 import { isResolutionAuto, isWeakDevice, mayResize, setEco, setHalfRate, setStep } from './quality-control.ts';
 import { mobileResolutionSteps, MOBILE_START_STEP, pixelLoad } from './quality-steps.ts';
 import type { FrameWindow } from './frame-window.ts';
@@ -89,12 +88,6 @@ const adaptToSlowFrames = (governor: Governor, frameMs: number, gpuMs: number, c
     return;
   }
   frameMs = phone.averageSlow;
-  if (isResolutionAuto() && phone.jump && quality.step < phone.jump.low) {
-    if (samples.badWindows >= (isLoading ? 5 : 2)) {
-      retreatFromJump(governor);
-    }
-    return;
-  }
   if (isResolutionAuto() && phone.slowStep !== null && quality.step < phone.slowStep) {
     relapse(governor, isLoading);
     return;
@@ -142,19 +135,12 @@ const sharpenWhenSmooth = (governor: Governor, frameMs: number, gpuMs: number) =
   const { samples, quality, phone } = governor;
   const time = performance.now();
   samples.goodWindows++;
-  settleJump(governor);
   if (time - quality.changedAt > 30000 && (phone.slowStep === null || quality.step < phone.slowStep)) {
     phone.slowStep = quality.step;
   }
   if (quality.economyLevel) {
     if (samples.goodWindows > 10) {
       setEco(governor, quality.economyLevel - 1);
-    }
-    return;
-  }
-  if (isResolutionAuto() && phone.jump && quality.step > phone.jump.top) {
-    if (samples.goodWindows > 6 && frameMs < 17.3) {
-      repeatJump(governor);
     }
     return;
   }
@@ -213,8 +199,7 @@ export const adaptPhone = (governor: Governor, { mean, gpuMs, cpuMs, slowShare }
 /** добавляет или убирает чёткость, пока телефон подгружает город */
 export const adaptPhoneWhileLoading = (governor: Governor, frameMs: number) => {
   const { host, samples, quality, phone } = governor;
-  settleJump(governor);
-  if (phone.jump || phone.trial || quality.isHalfRate || quality.economyLevel || !isResolutionAuto() || host.qualityLevel()) {
+  if (phone.trial || quality.isHalfRate || quality.economyLevel || !isResolutionAuto() || host.qualityLevel()) {
     return;
   }
   pushLimited(phone.busySamples, frameMs, 200);

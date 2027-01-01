@@ -1,4 +1,4 @@
-import { gl, inlineGrade, isMobile } from '../../render/webgl-renderer.ts';
+import { isMobile } from '../../render/renderer.ts';
 import { BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Vector3 } from 'three';
 import { segmentBuilders, wallSegmentsByTile, yardSegmentsByTile } from '../../player/collision.ts';
 import { addMesh, meshes, withBoundingSphere } from '../../render/mesh-registry.ts';
@@ -25,15 +25,15 @@ import { placeParapetPosts } from '../../props/parapet-posts.ts';
 import { releaseBuffer } from '../../../shared/geometry/mesh-unpack.ts';
 import { streetLightsState } from '../../render/street-lights.ts';
 import type { BufferGeometry, TypedArray } from 'three';
-import type { RoofReadback, Tile, TilePayload } from './kit.ts';
+import type { RoofArray, RoofReadback, Tile, TilePayload } from './kit.ts';
 
-const rememberGlBuffer = (attribute: BufferAttribute, registry: RoofReadback, key: 'positions' | 'normals' | 'indices', bindingParameter: number) => {
+/** свою копию крыши геометрия отдаёт сразу после загрузки, а по крышам ещё ходят */
+const keepArray = (attribute: BufferAttribute, registry: RoofReadback, key: 'positions' | 'normals' | 'indices') => {
   const previousCallback = attribute.onUploadCallback;
   attribute.onUploadCallback = function (this: BufferAttribute) {
-    registry[key] = [gl.getParameter(bindingParameter), this.array.constructor as Int16ArrayConstructor, this.array.length];
+    registry[key] = this.array.slice() as RoofArray;
     previousCallback.call(this);
   };
-  return attribute;
 };
 
 const quadIndex = new BufferAttribute(new Uint16Array([0, 1, 2, 0, 2, 3]), 1);
@@ -101,7 +101,7 @@ export function addTile(payload: TilePayload) {
         },
       );
     }
-    if (inlineGrade || isIntegratedGpu) {
+    if (isIntegratedGpu) {
       tile.w.userData.farMaterial = acquireMaterial(
         farFacadeVertex,
         farFacadeFragment,
@@ -142,14 +142,13 @@ export function addTile(payload: TilePayload) {
         roofIndexCount: payload.roofIndexCount,
         roofIndexStart: payload.roofIndexStart,
       });
-      rememberGlBuffer(roofGeometry.attributes.aP as BufferAttribute, readback, 'positions', 34964);
-      rememberGlBuffer(roofGeometry.attributes.aN as BufferAttribute, readback, 'normals', 34964);
-      rememberGlBuffer(roofGeometry.index!, readback, 'indices', 34965);
+      keepArray(roofGeometry.attributes.aP as BufferAttribute, readback, 'positions');
+      keepArray(roofGeometry.attributes.aN as BufferAttribute, readback, 'normals');
+      keepArray(roofGeometry.index!, readback, 'indices');
     }
     tile.roof.userData.drawEnd = payload.fullRangeEnd;
     tile.roof.userData.midRangeStart = payload.startWithoutTiny;
     tile.roof.userData.farRangeStart = payload.startWithoutSmall;
-    tile.roof.userData.distantStart = payload.startWithoutMedium;
     tile.roof.userData.compactRange = (payload.roofCapRange && [payload.compactRangeStart, ...payload.roofCapRange]) as number[] | undefined;
   }
   tile.groundTexture = tileTexture(payload.groundImage, 256);
@@ -175,20 +174,20 @@ export function addTile(payload: TilePayload) {
       tile.roof.userData.alternateMaterial = acquireMaterial(genericVertex, genericFragment, texturedUniforms, {
         defines: '',
       });
-      if (inlineGrade || isIntegratedGpu) {
+      if (isIntegratedGpu) {
         tile.roof.userData.farMaterial = acquireMaterial(farDetailVertex, farDetailFragment, texturedUniforms, {
           defines: '',
         });
       }
     }
-    if (inlineGrade || isIntegratedGpu) {
+    if (isIntegratedGpu) {
       tile.land.userData.isGround = 1;
       tile.land.userData.farMaterial = acquireMaterial(farDetailVertex, farDetailFragment, texturedUniforms, {
         defines: '',
       });
     }
   }
-  if ((inlineGrade || isIntegratedGpu) && tile.roof && !tile.roof.userData.farMaterial) {
+  if (isIntegratedGpu && tile.roof && !tile.roof.userData.farMaterial) {
     tile.roof.userData.farMaterial = acquireMaterial(
       farDetailVertex,
       farDetailFragment,

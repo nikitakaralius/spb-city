@@ -65,16 +65,15 @@ export interface RoofGeometry {
   indices: Uint16Array | Uint32Array;
 }
 
-/** буфер видеокарты, вид массива и число элементов */
-type UploadedArray = [WebGLBuffer, Int16ArrayConstructor | Int8ArrayConstructor | Uint16ArrayConstructor | Uint32ArrayConstructor, number];
+export type RoofArray = Int16Array | Int8Array | Uint16Array | Uint32Array;
 
-/** Чем прочитать крышу обратно из видеокарты, когда копия в памяти уже отдана. */
+/** Крыша, по которой ходят: своя копия геометрии уже отдана. */
 export interface RoofReadback {
   roofIndexCount: number;
   roofIndexStart: number;
-  positions?: UploadedArray;
-  normals?: UploadedArray;
-  indices?: UploadedArray;
+  positions?: RoofArray;
+  normals?: RoofArray;
+  indices?: RoofArray;
 }
 
 /** Дальняя плитка: дома, крыши, земля, фонари и деревья. */

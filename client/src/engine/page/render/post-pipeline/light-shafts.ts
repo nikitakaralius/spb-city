@@ -19,7 +19,7 @@ export function createShaftsPass({
 }: PostParts) {
   return (camera: PerspectiveCamera, frameParams: GradeSettings) => {
     const isUnderground = frameParams.sub;
-    effects.useShafts = frame.isHalfFloat && !isUnderground && gs.shafts > 0 && !!frameParams.shOn;
+    effects.useShafts = !isUnderground && gs.shafts > 0 && !!frameParams.shOn;
     if (effects.useShafts) {
       const shaftMaterial = programs.lightShafts();
       const shaftBlur = programs.lightShaftsBlur();

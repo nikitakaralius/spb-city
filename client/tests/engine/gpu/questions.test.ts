@@ -11,8 +11,7 @@ const createCase = () => {
 test('Answer_TimeOverTwoTurns_SumsThem', () => {
   // Arrange
   const { state, questions } = createCase();
-  const question = questions.create();
-  questions.beginTime(question);
+  const question = questions.beginTime();
   questions.isTimed();
   state.turn = 6;
   questions.endTime();
@@ -24,14 +23,13 @@ test('Answer_TimeOverTwoTurns_SumsThem', () => {
   const answer = questions.answer(question);
 
   // Assert
-  assert.equal(answer, 3.5e6);
+  assert.equal(answer, 3.5);
 });
 
 test('Answer_NotArrivedYet_IsNull', () => {
   // Arrange
   const { state, questions } = createCase();
-  const question = questions.create();
-  questions.askVisible(question);
+  const question = questions.askVisible();
   state.turn = 6;
 
   // Act
@@ -46,7 +44,7 @@ test('Answer_NotArrivedYet_IsNull', () => {
 test('IsTimed_AfterEnd_StopsNextTurn', () => {
   // Arrange
   const { state, questions } = createCase();
-  questions.beginTime(questions.create());
+  questions.beginTime();
   questions.endTime();
 
   // Act

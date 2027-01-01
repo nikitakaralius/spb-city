@@ -905,10 +905,9 @@ const boutiqueWindows = [
 ];
 
 /** текстурный атлас: витрины и карты глубины лепнины */
-export const buildFacadeAtlas = (contextOptions = {}) => {
+export const buildFacadeAtlas = () => {
   const canvas = new OffscreenCanvas(1024, 1024);
   const ctx = canvas.getContext('2d', {
-    ...contextOptions,
     willReadFrequently: true,
   })!;
   ctx.lineCap = 'round';

@@ -38,7 +38,7 @@ test('BuildLandmarks_AroundCentre_MatchesGolden', async () => {
 
 test('DrawAtlases_ForDesktop_MatchesGolden', async () => {
   // Act
-  worker.send({ foliageAtlasSize: 2048, canvasOptions: { willReadFrequently: false } });
+  worker.send({ foliageAtlasSize: 2048 });
   const answers = await worker.settle((all) => all.length > 0);
 
   // Assert

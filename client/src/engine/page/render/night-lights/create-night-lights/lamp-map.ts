@@ -4,11 +4,12 @@ import { LAMP_MAP_SIZE } from '../../../../shared/render/night-lights.ts';
 import { additiveBlend, uniformOf } from './light-mesh.ts';
 import lampMapFragment from './shaders/lamp-map.frag.glsl';
 import lampMapVertex from './shaders/lamp-map.vert.glsl';
-import type { BufferGeometry, WebGLRenderer } from 'three';
+import type { BufferGeometry } from 'three';
 import type { SharedUniforms } from '../../shared-uniforms.ts';
+import type { Renderer } from '../../../gpu/renderer.ts';
 
 /** карта света фонарей вокруг игрока: по ней светлеют дома и улицы */
-export function createLampMap({ renderer, sharedUniforms }: { renderer: WebGLRenderer; sharedUniforms: SharedUniforms }) {
+export function createLampMap({ renderer, sharedUniforms }: { renderer: Renderer; sharedUniforms: SharedUniforms }) {
   let lampMapScene: Scene;
   let lampMapPoints: Points<BufferGeometry, RawShaderMaterial>;
   let lampMapCenter = [1000000000, 0];

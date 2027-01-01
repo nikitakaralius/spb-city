@@ -1,4 +1,4 @@
-import { BufferGeometry, Mesh, PerspectiveCamera, Scene } from 'three';
+import { BufferGeometry, Mesh, Scene } from 'three';
 import { litePeopleFragment } from '../shaders/lite.ts';
 import liteAtlasFragment from '../shaders/lite/lite-atlas.frag.glsl';
 import liteCloudDomeFragment from '../shaders/lite/lite-cloud-dome.frag.glsl';
@@ -14,8 +14,7 @@ import genericVertex from '../shaders/surface/generic.vert.glsl';
 import instancedFragment from '../shaders/surface/instanced.frag.glsl';
 import skyFragment from '../shaders/sky.frag.glsl';
 import farGroundFragment from '../shaders/far-ground.frag.glsl';
-import { createGpuFences } from './material-bake.ts';
-import { createCompileScheduler, createDrawGate, makeShaderClassifier } from './shader-compile.ts';
+import { createCompileScheduler, makeShaderClassifier } from './shader-compile.ts';
 import { farDetailFragment } from '../shaders/far-lite.ts';
 import farFacadeFragment from '../shaders/far-lite/far-facade.frag.glsl';
 import personFragment from '../people/shaders/person.frag.glsl';
@@ -26,8 +25,7 @@ import { createShaderWarmup } from './shader-warmup.ts';
 import treeFragment from '../props/shaders/tree.frag.glsl';
 import treeImpostorFragment from '../props/shaders/tree-impostor.frag.glsl';
 import lightDotFragment from './night-lights/create-night-lights/shaders/light-dot.frag.glsl';
-import { urlParams } from '../boot/page-context.ts';
-import { gl, isMobile, mustCompileInSequence, renderer } from './webgl-renderer.ts';
+import { isMobile, renderer } from './renderer.ts';
 import { createMaterial, liteFragmentFor, liteFragments, shaderIdOf } from './materials.ts';
 import { coverBriefly, enterCityState, isVeilUp } from '../boot/enter-city.ts';
 import { frameStats, qualityLevel } from '../boot/quality-level.ts';
@@ -35,44 +33,22 @@ import { shadowMaps, useSimpleShadows } from './shadow-maps.ts';
 import { meshes, scene } from './mesh-registry.ts';
 import { detailTiles, tileStreamingState, tiles } from '../tiles/tile-streaming.ts';
 import { visibilityStateVisibility } from '../tiles/visibility.ts';
-import { placementState, player } from '../player/placement.ts';
+import { player } from '../player/placement.ts';
 import { camera } from './render-frame.ts';
 import { postPipeline } from './post-processing.ts';
-import type { CompileScheduler, DrawGate, ShaderClassifier } from './shader-compile.ts';
+import type { CompileScheduler, ShaderClassifier } from './shader-compile.ts';
 import type { EngineMaterial } from './materials.ts';
 import type { EngineMesh } from './draw-batching.ts';
-import type { GpuFence, GpuFences } from './material-bake.ts';
-import type { Material } from 'three';
-import type { MaterialProps, ThreeProgram } from './three-internals.ts';
 import type { ShaderWarmup } from './shader-warmup.ts';
 
 export const shaderQueueState = {
   isBootCompile: true,
-  nextSequentialCompileAt: 0,
-  wallUpgradeWaitStart: 0,
-  fullShadersNotBefore: 0,
   shaderPumpQuietUntil: 0,
   shaderRequestStart: 0,
   requestedShaderCount: 0,
 };
 
 export const shaderTickets = new Map<string, ShaderTicket>();
-
-export const sequentialTickets: ShaderTicket[] = [];
-
-export let gpuFences: GpuFences | false;
-
-export let sequentialJob: SequentialJob | null = null;
-
-export let calmFrames = 0;
-
-let stillPlayerX = 0;
-
-let stillPlayerY = 0;
-
-let stillPlayerYaw = 0;
-
-export let lastPlayerMoveAt = 0;
 
 /** Вершинный шейдер, фрагментный шейдер и строки #define перед ними. */
 export type ShaderArgs = [vertex: string, fragment: string, defines: string];
@@ -82,13 +58,6 @@ export interface ShaderGroup {
   pendingCount: number;
   revealStartedAt: number;
   tickets: ShaderTicket[];
-}
-
-interface SequentialJob {
-  ticket: ShaderTicket;
-  isCheap: boolean;
-  startedAt: number;
-  y: GpuFence;
 }
 
 /** Заявка на сборку одного шейдера; одна на все материалы с этим шейдером. */
@@ -106,11 +75,8 @@ export class ShaderTicket {
   declare usesSimpleShadows?: boolean;
   declare compileStartedAt?: number;
   declare material?: EngineMaterial;
-  declare createMaterial?: () => Material;
   declare onReady?: () => void;
-  /** 1: годится для отражения, -1: слишком дорог */
-  declare panoramaVerdict?: number;
-  declare program?: ThreeProgram;
+  declare isCompiled?: boolean;
   declare programNumber?: number;
 
   constructor(shaderArgs: ShaderArgs, isCheap: boolean) {
@@ -194,8 +160,6 @@ let schedulerPlayerY = 0;
 
 let schedulerPlayerYaw = 0;
 
-export let drawGate: DrawGate | null;
-
 export const pendingTickets: ShaderTicket[] = [];
 
 export let compilingCount = 0;
@@ -224,40 +188,13 @@ export const requestShader = (vertex: string, fragment: string, defines: string)
       )),
     );
     ticket.usesSimpleShadows = useSimpleShadows();
-    if (mustCompileInSequence) {
-      sequentialTickets.push(ticket);
-    } else if (shaderQueueState.isBootCompile) {
+    if (shaderQueueState.isBootCompile) {
       ticket.isReady = 1;
     } else {
       pendingTickets.push(ticket);
     }
   }
   return ticket;
-};
-
-let primedProgramIndex = 0;
-
-const primeProgram = (program: ThreeProgram | undefined) => {
-  if (!program || program.u_) {
-    return;
-  }
-  program.u_ = 1;
-  const gl = renderer.getContext();
-  if (gl.getProgramParameter(program.program, gl.LINK_STATUS) === false && !gl.isContextLost()) {
-    console.error('программа не собралась', program.name, gl.getProgramInfoLog(program.program));
-  }
-  program.getUniforms();
-  program.getAttributes();
-};
-
-export const primeNextProgram = () => {
-  const programs = renderer.info.programs as unknown as ThreeProgram[];
-  for (; primedProgramIndex < programs.length && programs[primedProgramIndex].u_;) {
-    primedProgramIndex++;
-  }
-  if (primedProgramIndex < programs.length && programs[primedProgramIndex].isReady()) {
-    primeProgram(programs[primedProgramIndex++]);
-  }
 };
 
 /** начинает параллельную сборку заявки */
@@ -289,7 +226,7 @@ const startCompile = (ticketIndex: number, urgency: number) => {
     ),
   );
   const startedAt = performance.now();
-  const compilation = renderer.compileAsync(compileScene, new PerspectiveCamera());
+  const compilation = renderer.compileAsync(compileScene);
   if (compileScheduler) {
     compileScheduler.link(performance.now() - startedAt);
   }
@@ -299,12 +236,6 @@ const startCompile = (ticketIndex: number, urgency: number) => {
   compilation.then(() => {
     if (frameStats) {
       frameStats.note(classifyShader(ticket.a)[0]);
-    }
-    if (drawGate) {
-      drawGate.next();
-    }
-    if (isMobile) {
-      primeProgram((renderer.properties.get(ticket.material!) as MaterialProps).currentProgram);
     }
     if (ticket.g) {
       shaderWarmupShaderQueue!.own(ticket.material!);
@@ -333,9 +264,6 @@ const startCompile = (ticketIndex: number, urgency: number) => {
 
 /** выбирает следующую заявку и начинает сборку */
 export const pumpShaderQueue = (minPriority = 0, ignoreTileQueue?: boolean | number) => {
-  if (enterCityState.isWorldReady && !isVeilUp && drawGate && drawGate.hold()) {
-    return;
-  }
   if (
     compileScheduler &&
     !enterCityState.isWorldReady &&
@@ -398,10 +326,7 @@ export const urgentShadersLeft = () =>
     ? compileScheduler.left(pendingTickets)
     : pendingTickets.filter((ticket) => ticket.w > 1 && !(compileScheduler && compileScheduler.late(ticket))).length);
 
-let fullShaderParam: string | null;
-
 export function startShaderQueue() {
-  gpuFences = mustCompileInSequence && createGpuFences(gl);
   classifyShader = makeShaderClassifier([
     [genericFragment, 'ground', 1490],
     [wallFragment, 'wall', 2370],
@@ -419,7 +344,7 @@ export function startShaderQueue() {
     [carLightsFragment, 'fx', 190],
   ]);
   compileScheduler =
-    isMobile && !mustCompileInSequence
+    isMobile
       ? createCompileScheduler({
           getCostWeight: (shaderArgs) => classifyShader(shaderArgs)[1],
           low: () => !qualityLevel,
@@ -434,140 +359,7 @@ export function startShaderQueue() {
             (shaderArgs[2].includes('DECAL') && shaderArgs[1] === genericFragment),
         })
       : null;
-  drawGate =
-    compileScheduler &&
-    createDrawGate({
-      prog: classifyShader,
-      busy: () => compilingCount > 0,
-      rest: () => compileScheduler!.rest(),
-      took: (programName: string) => {
-        compileScheduler!.pause();
-        if (frameStats) {
-          frameStats.note('pano.' + programName);
-        }
-      },
-    });
-  fullShaderParam = urlParams.get('ff');
 }
-
-const liteShaderOfTicket = (ticket: ShaderTicket) => liteFragmentFor(ticket.a[1], ticket.a[2]);
-
-const canStayLite = (ticket: ShaderTicket) =>
-  !qualityLevel &&
-  fullShaderParam != 'full' &&
-  (ticket.a[1] !== genericFragment || !ticket.a[2].includes('LM')) &&
-  ticket.a[1] !== waterFragment;
-
-export const sequentialPriority = (ticket: ShaderTicket, now: number) =>
-  ticket.createMaterial && ticket.w < 2
-    ? now - lastPlayerMoveAt > 1500
-      ? 6
-      : 0
-    : !ticket.w || fullShaderParam == 'full' || !liteShaderOfTicket(ticket)
-      ? ticket.w
-      : fullShaderParam == 'easy' || canStayLite(ticket)
-        ? 0
-        : enterCityState.isWorldReady
-          ? isVeilUp ||
-            (now - lastPlayerMoveAt > 1500 && now > shaderQueueState.fullShadersNotBefore && placementState.playerMode == 'walk')
-            ? ticket.w
-            : 0
-          : ticket.w;
-
-export const hasSequentialWork = () => {
-  if (sequentialJob) {
-    return true;
-  }
-  const now = performance.now();
-  return sequentialTickets.some((ticket) => sequentialPriority(ticket, now) > 0);
-};
-
-/** завершает текущую сборку или начинает следующую */
-export const pumpSequentialQueue = () => {
-  const now = performance.now();
-  if (
-    enterCityState.isWorldReady &&
-    !isVeilUp &&
-    Math.abs(player.x - stillPlayerX) + Math.abs(player.y - stillPlayerY) + Math.abs(player.yaw - stillPlayerYaw) * 9 > 0.02
-  ) {
-    stillPlayerX = player.x;
-    stillPlayerY = player.y;
-    stillPlayerYaw = player.yaw;
-    lastPlayerMoveAt = now;
-  }
-  if (isVeilUp) {
-    shaderQueueState.fullShadersNotBefore = now + 5000;
-  }
-  if (sequentialJob) {
-    if (!(gpuFences as GpuFences).done(sequentialJob.y)) {
-      return;
-    }
-    const ticket = sequentialJob.ticket;
-    const program = (renderer.properties.get(ticket.material!) as MaterialProps).currentProgram;
-    program.getUniforms();
-    program.getAttributes();
-    ticket.isReady = 1;
-    if (ticket.onReady) {
-      ticket.onReady();
-    }
-    const compileDuration = now - sequentialJob.startedAt;
-    sequentialJob = null;
-    shaderQueueState.nextSequentialCompileAt =
-      !enterCityState.isWorldReady || isVeilUp
-        ? 0
-        : now + Math.min(4000, Math.max(700, compileDuration * (now - lastPlayerMoveAt < 900 ? 4 : 2)));
-    if (liteShaderOfTicket(ticket)) {
-      shaderQueueState.fullShadersNotBefore = now + 9000;
-    }
-    return;
-  }
-  if (!sequentialTickets.length || now < shaderQueueState.nextSequentialCompileAt) {
-    calmFrames = 0;
-    return;
-  }
-  let bestIndex = 0;
-  const priorityOf = (ticket: ShaderTicket) => sequentialPriority(ticket, now);
-  if (!shaderQueueState.isBootCompile) {
-    for (let i = 1; i < sequentialTickets.length; i++) {
-      if (priorityOf(sequentialTickets[i]) > priorityOf(sequentialTickets[bestIndex])) {
-        bestIndex = i;
-      }
-    }
-  }
-  const ticket = sequentialTickets[bestIndex];
-  if (!shaderQueueState.isBootCompile && !priorityOf(ticket)) {
-    calmFrames = 0;
-    return;
-  }
-  if (!shaderQueueState.isBootCompile && !ticket.isCheap && ++calmFrames < 4) {
-    return;
-  }
-  calmFrames = 0;
-  sequentialTickets.splice(bestIndex, 1);
-  const compileScene = new Scene();
-  compileScene.add(
-    new Mesh(
-      new BufferGeometry(),
-      (ticket.material = ticket.createMaterial
-        ? (ticket.createMaterial() as EngineMaterial)
-        : createMaterial(
-            ticket.a[0],
-            ticket.a[1],
-            {},
-            {
-              defines: ticket.a[2],
-            },
-          )),
-    ),
-  );
-  renderer.compile(compileScene, new PerspectiveCamera());
-  sequentialJob = {
-    ticket,
-    isCheap: ticket.isCheap,
-    startedAt: now,
-    y: (gpuFences as GpuFences).mark(),
-  };
-};
 
 export const shaderRevealQueue: ShaderGroup[] = [];
 
@@ -615,7 +407,7 @@ export let shaderWarmupShaderQueue: ShaderWarmup | null;
 
 export function startShaderWarmup() {
   shaderWarmupShaderQueue =
-    mustCompileInSequence || isMobile
+    isMobile
       ? null
       : createShaderWarmup({
           renderer,

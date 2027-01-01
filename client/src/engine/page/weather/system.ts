@@ -20,13 +20,14 @@ import type { Flag } from '../../shared/math/scalar.ts';
 import type { GraphicsSettings } from '../ui/graphics-settings.ts';
 import type { Player } from '../player/placement.ts';
 import type { PrecipitationMeshes } from './system/precipitation-meshes.ts';
-import type { Scene, TextureDataType, Vector3, WebGLRenderTarget, WebGLRenderer } from 'three';
+import type { Scene, Vector3, WebGLRenderTarget } from 'three';
 import type { SharedUniforms } from '../render/shared-uniforms.ts';
 import type { Sky } from '../render/time-of-day.ts';
 import type { ThreeLibrary } from '../player/car-cockpit/cockpit-mesh.ts';
 import type { WeatherKind } from './sky.ts';
 import type { WeatherMaterials } from './system/weather-materials.ts';
 import type { CloudUniforms } from './system/cloud-state.ts';
+import type { Renderer } from '../gpu/renderer.ts';
 
 /** погода: облака, дождь, снег, гроза, капли, обновление света */
 export interface WeatherOptions {
@@ -35,8 +36,7 @@ export interface WeatherOptions {
   three: ThreeLibrary;
   createMaterial: CreateMaterial;
   sharedUniforms: SharedUniforms;
-  colorBufferType: TextureDataType;
-  renderer: WebGLRenderer;
+  renderer: Renderer;
   /** нарисовать весь экран материалом; без материала залить чёрным */
   pass: (material: EngineMaterial | null, target: WebGLRenderTarget | WebGL3DRenderTarget, layer?: number) => void;
   fullscreenVertex: string;
@@ -103,7 +103,6 @@ export interface WeatherParts extends CloudState {
   makeMaterial: CreateMaterial;
   compileFirst: WeatherOptions['first'];
   uniforms: SharedUniforms;
-  halfFloatType: TextureDataType;
   pass: WeatherOptions['pass'];
   fullscreenVertex: string;
   noDepth: MaterialOptions;
@@ -123,7 +122,6 @@ export function createWeather({
   three,
   createMaterial: makeMaterial,
   sharedUniforms: uniforms,
-  colorBufferType: halfFloatType,
   renderer,
   pass,
   fullscreenVertex,
@@ -239,7 +237,6 @@ export function createWeather({
     makeMaterial,
     compileFirst,
     uniforms,
-    halfFloatType,
     pass,
     fullscreenVertex,
     noDepth,

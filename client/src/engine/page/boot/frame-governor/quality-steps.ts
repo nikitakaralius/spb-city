@@ -29,8 +29,8 @@ export const initialResolutionScale = (isMobile: boolean, hasUserResolution: num
     : 1;
 
 /** выше какого уровня подниматься нельзя */
-export const effectiveLimit = ({ host, isMobile, quality }: Governor) =>
-  Math.min(quality.levelLimit, isMobile || host.compilesInSequence ? 0 : quality.isOnBattery ? 1 : 3);
+export const effectiveLimit = ({ isMobile, quality }: Governor) =>
+  Math.min(quality.levelLimit, isMobile ? 0 : quality.isOnBattery ? 1 : 3);
 
 export const gpuBudget = ({ isMobile, quality }: Governor) => (isMobile ? 6 : quality.isOnBattery ? 8 : 12.5);
 

@@ -1,6 +1,6 @@
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { movingCars, standingCars, streetTrafficState } from '../../traffic/street-traffic.ts';
-import { isMobile } from '../../render/webgl-renderer.ts';
+import { isMobile } from '../../render/renderer.ts';
 import { showToast } from '../../ui/hud.ts';
 import { currentSky, weather } from '../../weather/day-state.ts';
 import { boatModeState } from '../boat-mode.ts';

@@ -3,15 +3,15 @@ import { gs } from '../../ui/graphics-settings.ts';
 import { applyObliqueClipPlane, clipState } from '../reflection.ts';
 import { currentSky, weather } from '../../weather/day-state.ts';
 import { sharedUniforms } from '../shared-uniforms.ts';
-import { gl, inlineGrade, isAppleDesktop, isMobile, renderHeight, renderer } from '../webgl-renderer.ts';
+import { isAppleDesktop, isMobile, renderHeight, renderer } from '../renderer.ts';
 import { isLightDesktop, qualityLevel } from '../../boot/quality-level.ts';
 import { tileStreamingState } from '../../tiles/tile-streaming.ts';
 import { placementState, player } from '../../player/placement.ts';
 import { floodState } from '../../water/flood.ts';
 import { postPipeline } from '../post-processing.ts';
-import { drawMobilePanorama, drawPanorama, drawPass } from '../draw-pass.ts';
+import { drawPanorama, drawPass } from '../draw-pass.ts';
 import { landmarkEntries, setLandmarkLevel } from '../../landmarks/landmark-lod.ts';
-import { renderFrameState, camera, reflectionCamera, waterProbe, gpuProfiler } from '../render-frame.ts';
+import { renderFrameState, camera, reflectionCamera, waterProbe } from '../render-frame.ts';
 import type { CameraPose } from './camera-pose.ts';
 
 const isWaterNearPlayer = () => {
@@ -38,7 +38,7 @@ const drawMirror = (pose: CameraPose, mirrorHeight: number, isPuddleReflection: 
   sharedUniforms.uIVP.value.copy(sharedUniforms.uVP.value).invert();
   sharedUniforms.uCam.value.copy(reflectionCamera.position);
   sharedUniforms.uClip.value = 9 + mirrorHeight + (isPuddleReflection ? 0.1 : 0.15);
-  if (inlineGrade || isAppleDesktop) {
+  if (isAppleDesktop) {
     applyObliqueClipPlane(sharedUniforms.uVP.value, reflectionCamera, mirrorHeight + (isPuddleReflection ? 0.1 : 0.15));
   }
   weather.show!(false);
@@ -46,20 +46,14 @@ const drawMirror = (pose: CameraPose, mirrorHeight: number, isPuddleReflection: 
   for (const landmark of nearLandmarks) {
     setLandmarkLevel(landmark, 1);
   }
-  if (gpuProfiler) {
-    gpuProfiler.a('r');
-  }
   renderer.setRenderTarget(postPipeline.reflectionTarget);
   renderer.clear();
   drawPass('r', reflectionCamera);
-  gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH_ATTACHMENT]);
+  renderer.forgetDepth();
   for (const landmark of nearLandmarks) {
     setLandmarkLevel(landmark, 0);
   }
   postPipeline.unjR(reflectionCamera);
-  if (gpuProfiler) {
-    gpuProfiler.z('r');
-  }
   sharedUniforms.uClip.value = 0;
   clipState.on = 0;
   sharedUniforms.uCam.value.copy(cameraPosition);
@@ -107,19 +101,13 @@ export function stepReflection(pose: CameraPose) {
       renderFrameState.waterEffects.uniforms.uMVP.value.set(0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1);
     }
   } else if (renderFrameState.waterEffects.isReady) {
-    if (gpuProfiler) {
-      gpuProfiler.a('o');
-    }
     renderFrameState.waterEffects.pano(
       cameraPosition,
       floodState.waterLevel,
-      !qualityLevel && (isMobile || isLightDesktop()) ? (isMobile ? drawMobilePanorama : drawPanorama) : drawPass,
+      !qualityLevel && !isMobile && isLightDesktop() ? drawPanorama : drawPass,
       renderFrameState.framesSinceReset,
       renderHeight,
       currentSky,
     );
-    if (gpuProfiler) {
-      gpuProfiler.z('o');
-    }
   }
 }

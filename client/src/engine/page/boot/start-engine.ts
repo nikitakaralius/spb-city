@@ -1,8 +1,7 @@
 import { readPageContext } from './page-context.ts';
 import { startDayState } from '../weather/day-state.ts';
 import { startSharedUniforms } from '../render/shared-uniforms.ts';
-import { startRenderer } from '../render/webgl-renderer.ts';
-import { hideCanvasUntilReady } from './enter-city.ts';
+import { startRenderer } from '../render/renderer.ts';
 import { startShaderQueue } from '../render/shader-queue.ts';
 import { readShadowMode } from '../render/shadow-maps.ts';
 import { startScene } from '../render/mesh-registry.ts';
@@ -29,14 +28,14 @@ import { startWeather } from '../weather/day-state.ts';
 import { watchPageLifecycle } from './enter-city.ts';
 import { startLandmarkLod } from '../landmarks/landmark-lod.ts';
 import { launchGame } from './startup.ts';
+import type { Engine } from '../gpu/engine.ts';
 
 /** Запуск движка. Порядок важен: каждый шаг опирается на предыдущие. */
-export function startEngine() {
+export function startEngine(engine: Engine) {
   readPageContext();
   startDayState();
   startSharedUniforms();
-  startRenderer();
-  hideCanvasUntilReady();
+  startRenderer(engine);
   startShaderQueue();
   readShadowMode();
   startScene();

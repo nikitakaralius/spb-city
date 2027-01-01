@@ -4,15 +4,14 @@ import treeFragment from '../../props/shaders/tree.frag.glsl';
 import treeImpostorFragment from '../../props/shaders/tree-impostor.frag.glsl';
 import treeImpostorVertex from '../../props/shaders/tree-impostor.vert.glsl';
 import treeVertex from '../../props/shaders/tree.vert.glsl';
-import { LITE_DEFINE, WET_GROUND_DEFINE, liteDecalShader, liteFragments } from '../../render/materials.ts';
-import { pumpSequentialQueue, requestShader, shaderQueueState, shaderRevealQueue } from '../../render/shader-queue.ts';
+import { LITE_DEFINE, WET_GROUND_DEFINE, liteFragments } from '../../render/materials.ts';
+import { requestShader, shaderQueueState, shaderRevealQueue } from '../../render/shader-queue.ts';
 import farCityVertex from '../../shaders/far-city.vert.glsl';
 import farGroundFragment from '../../shaders/far-ground.frag.glsl';
 import fireworkFragment from '../../shaders/firework.frag.glsl';
 import fireworkVertex from '../../shaders/firework.vert.glsl';
 import { litePeopleFragment } from '../../shaders/lite.ts';
 import basicDecalFragment from '../../shaders/lite/basic-decal.frag.glsl';
-import liteCorniceFragment from '../../shaders/lite/lite-cornice.frag.glsl';
 import liteGenericFragment from '../../shaders/lite/lite-generic.frag.glsl';
 import liteInstancedFragment from '../../shaders/lite/lite-instanced.frag.glsl';
 import liteVehicleFragment from '../../shaders/lite/lite-vehicle.frag.glsl';
@@ -21,8 +20,6 @@ import genericFragment from '../../shaders/surface/generic.frag.glsl';
 import genericVertex from '../../shaders/surface/generic.vert.glsl';
 import instancedFragment from '../../shaders/surface/instanced.frag.glsl';
 import instancedVertex from '../../shaders/surface/instanced.vert.glsl';
-import skyVertex from '../../shaders/sky.vert.glsl';
-import skyFragment from '../../shaders/sky.frag.glsl';
 import wallFragment from '../../shaders/wall.frag.glsl';
 import wallVertex from '../../shaders/wall.vert.glsl';
 import { carFragment } from '../../traffic/car-rendering.ts';
@@ -35,44 +32,6 @@ export const LANDMARK_DEFINE = '#define LM\n';
 export const CORNICE_DEFINE = '#define CORN\n';
 export const BAKE_DEFINE = '#define BAKE\n';
 const DECAL_DEFINE = '#define DECAL\n';
-
-/** вся очередь шейдеров по важности для драйверов, где они собираются строго по одному */
-export function requestSequentialShaders() {
-  for (const [vertexShader, fragmentShader, defines, priority] of [
-    [wallVertex, wallFragment, LITE_DEFINE, 9],
-    [genericVertex, genericFragment, WET_GROUND_DEFINE, 8.9],
-    [skyVertex, skyFragment, '', 8.8],
-    [farCityVertex, farGroundFragment, '', 8.7],
-    [genericVertex, liteGenericFragment, LANDMARK_DEFINE, 8.6],
-    [genericVertex, liteGenericFragment, '', 8.6],
-    [instancedVertex, liteInstancedFragment, '', 8.5],
-    [treeVertex, (liteFragments as Map<string, string>).get(treeFragment)!, '', 8.4],
-    [crowdVertex, litePeopleFragment, '', 8.3],
-    [carVertex, liteVehicleFragment, '', 8.2],
-    [genericVertex, liteDecalShader, DECAL_DEFINE, 3.96],
-    [wallVertex, liteCorniceFragment, CORNICE_DEFINE, 3.95],
-    [waterVertex, liteWaterFragment, '', 3.97],
-    [genericVertex, genericFragment, '', 3.7],
-    [genericVertex, genericFragment, LANDMARK_DEFINE + '#define LMF\n', 3.6],
-    [waterVertex, waterFragment, '', 3.5],
-    [genericVertex, genericFragment, DEPTH_DEFINE, 3.4],
-    [genericVertex, genericFragment, LANDMARK_DEFINE + DEPTH_DEFINE, 3.4],
-    [wallVertex, wallFragment, LITE_DEFINE + DEPTH_DEFINE, 3.4],
-    [treeVertex, treeFragment, BAKE_DEFINE, 3.35],
-    [treeImpostorVertex, treeImpostorFragment, '', 3.35],
-    [instancedVertex, instancedFragment, '', 3.3],
-    [crowdVertex, crowdFragment, '', 3.55],
-    [treeVertex, treeFragment, '', 3.1],
-    [treeVertex, treeFragment, DEPTH_DEFINE, 3.1],
-    [instancedVertex, instancedFragment, DEPTH_DEFINE, 3.1],
-    [crowdVertex, crowdFragment, DEPTH_DEFINE, 3.1],
-    [carVertex, carFragment, LITE_DEFINE, 3],
-    [carVertex, carFragment, LITE_DEFINE + DEPTH_DEFINE, 2.9],
-  ] as ShaderSpec[]) {
-    requestShader(vertexShader, fragmentShader, defines).want(priority);
-  }
-  pumpSequentialQueue();
-}
 
 /** заявка на набор шейдеров; группа показывается на экране только целиком */
 type ShaderSpec = [vertexShader: string, fragmentShader: string, defines: string, priority: number, withDepth?: number];

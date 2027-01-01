@@ -19,7 +19,7 @@ import { addMesh } from '../../render/mesh-registry.ts';
 import { postPipeline } from '../../render/post-processing.ts';
 import { camera } from '../../render/render-frame.ts';
 import { makeUniform, sharedUniforms } from '../../render/shared-uniforms.ts';
-import { isMobile } from '../../render/webgl-renderer.ts';
+import { isMobile } from '../../render/renderer.ts';
 import { detailTiles, isWeakAndLow, tiles } from '../../tiles/tile-streaming.ts';
 import { instancedGeometry } from '../../tiles/visibility.ts';
 import { hudState, showToast } from '../../ui/hud.ts';

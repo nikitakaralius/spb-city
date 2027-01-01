@@ -14,10 +14,6 @@ export const makeUniform = <Value>(initial: Value): Uniform<Value> => ({
 export type SharedUniforms = {
   uFa: Uniform<Texture | null>;
   /** эти четыре добавляет inline-grade: цвет кадра прямо в шейдерах города */
-  uPhX: Uniform<Vector4>;
-  uPhV: Uniform<Vector4>;
-  uGhi: Uniform<Vector3>;
-  uGsh: Uniform<Vector3>;
   uSun: Uniform<Vector3>;
   uSunC: Uniform<Vector3>;
   uAmbT: Uniform<Vector3>;

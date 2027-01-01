@@ -1,21 +1,19 @@
 import { isUserChanged } from '../../ui/graphics-settings.ts';
 import { discardSamples, median } from './frame-samples.ts';
-import { mobileResolutionSteps, MOBILE_SLOW_STEP, MOBILE_START_STEP } from './quality-steps.ts';
+import { MOBILE_SLOW_STEP, MOBILE_START_STEP } from './quality-steps.ts';
 import type { Governor, GovernorHost } from './governor-state.ts';
 
 /** чёткость выбирает регулятор, а не игрок */
 export const isResolutionAuto = () => !isUserChanged('res');
 
-export const isWeakDevice = (host: GovernorHost) => !!host.slow?.() || !!host.low?.();
+export const isWeakDevice = (host: GovernorHost) => !!host.slow?.();
 
 /** ступень чёткости, с которой начинает устройство */
 export const startStep = ({ host, isMobile }: Governor) =>
   isMobile && !host.qualityLevel() && !isUserChanged('res')
-    ? host.low?.()
-      ? mobileResolutionSteps.length - 1
-      : host.slow?.()
-        ? MOBILE_SLOW_STEP
-        : MOBILE_START_STEP
+    ? host.slow?.()
+      ? MOBILE_SLOW_STEP
+      : MOBILE_START_STEP
     : 0;
 
 export const applyResolution = ({ host, resolutionSteps, quality }: Governor) => host.size(resolutionSteps[host.qualityLevel()][quality.step] ?? 1);

@@ -15,7 +15,7 @@ import { releaseBuffer } from '../../../shared/geometry/mesh-unpack.ts';
 import { addLodInstances, instancedGeometry, visibilityStateVisibility } from '../visibility.ts';
 import { propGeometries, propGeometry } from '../../props/prop-geometries.ts';
 import { facadeTrimLodDistances } from '../../geometry/facade-trim.ts';
-import { isMobile, renderer } from '../../render/webgl-renderer.ts';
+import { isMobile, renderer } from '../../render/renderer.ts';
 import { detailTiles } from '../tile-streaming.ts';
 import type { DetailTile, DetailTilePayload, TileMeshData } from './kit.ts';
 

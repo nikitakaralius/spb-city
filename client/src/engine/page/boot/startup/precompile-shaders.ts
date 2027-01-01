@@ -1,11 +1,11 @@
-import { BufferGeometry, Mesh, PerspectiveCamera, Scene } from 'three';
+import { BufferGeometry, Mesh, Scene } from 'three';
 import treeFragment from '../../props/shaders/tree.frag.glsl';
 import treeImpostorFragment from '../../props/shaders/tree-impostor.frag.glsl';
 import treeImpostorVertex from '../../props/shaders/tree-impostor.vert.glsl';
 import treeVertex from '../../props/shaders/tree.vert.glsl';
 import { LITE_DEFINE, WET_GROUND_DEFINE, createMaterial } from '../../render/materials.ts';
 import { shaderWarmupShaderQueue } from '../../render/shader-queue.ts';
-import { isMobile, mustCompileInSequence, renderer } from '../../render/webgl-renderer.ts';
+import { isMobile, renderer } from '../../render/renderer.ts';
 import farCityVertex from '../../shaders/far-city.vert.glsl';
 import farGroundFragment from '../../shaders/far-ground.frag.glsl';
 import fireworkFragment from '../../shaders/firework.frag.glsl';
@@ -22,7 +22,7 @@ import { carFragment } from '../../traffic/car-rendering.ts';
 import carVertex from '../../traffic/shaders/car.vert.glsl';
 import { waterFragment, waterVertex } from '../../water/shaders.ts';
 import { gpuString } from '../quality-level.ts';
-import { BAKE_DEFINE, CORNICE_DEFINE, DEPTH_DEFINE, LANDMARK_DEFINE, requestSequentialShaders } from './shader-requests.ts';
+import { BAKE_DEFINE, CORNICE_DEFINE, DEPTH_DEFINE, LANDMARK_DEFINE } from './shader-requests.ts';
 import type { EngineMaterial } from '../../render/materials.ts';
 
 type PrecompileSpec = [vertexShader: string, fragmentShader: string, defineVariants: string[], withDepth?: number];
@@ -64,18 +64,13 @@ const direct3DShaders = (): PrecompileSpec[] => [
 
 /** первые шейдеры уходят на сборку до распаковки города */
 export function precompileShaders() {
-  if (mustCompileInSequence) {
-    requestSequentialShaders();
-  }
   const precompileScene = new Scene();
   const emptyGeometry = new BufferGeometry();
   const isDirect3D = /Direct3D/.test(gpuString);
-  if (!mustCompileInSequence) {
-    for (const shaderSpec of isMobile || !isDirect3D ? firstShaders() : direct3DShaders()) {
-      addPrecompileMeshes(precompileScene, emptyGeometry, shaderSpec);
-    }
+  for (const shaderSpec of isMobile || !isDirect3D ? firstShaders() : direct3DShaders()) {
+    addPrecompileMeshes(precompileScene, emptyGeometry, shaderSpec);
   }
-  const precompilePromise = mustCompileInSequence ? null : renderer.compileAsync(precompileScene, new PerspectiveCamera());
+  const precompilePromise = renderer.compileAsync(precompileScene);
   if (shaderWarmupShaderQueue) {
     for (const mesh of precompileScene.children) {
       shaderWarmupShaderQueue.own((mesh as Mesh).material as EngineMaterial);

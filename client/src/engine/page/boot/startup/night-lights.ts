@@ -1,7 +1,7 @@
 import lampGlowVertex from './shaders/lamp-glow.vert.glsl';
 import lampGlowFragment from './shaders/lamp-glow.frag.glsl';
 import { withDefines } from '../../../shared/glsl.ts';
-import { AdditiveBlending, BufferGeometry, Camera, GLSL3, Points, RawShaderMaterial, Scene, WebGLRenderTarget } from 'three';
+import { AdditiveBlending, BufferGeometry, Camera, GLSL3, HalfFloatType, Points, RawShaderMaterial, Scene, WebGLRenderTarget } from 'three';
 import * as THREE from 'three';
 import { groundHeightAt } from '../../city/ground-height.ts';
 import { createLocalDetails } from '../../landmarks/local-details.ts';
@@ -13,7 +13,7 @@ import { createNewYearLights } from '../../render/new-year-lights.ts';
 import { createNightLights } from '../../render/night-lights/create-night-lights.ts';
 import { makeUniform, sharedUniforms } from '../../render/shared-uniforms.ts';
 import { streetLightsState } from '../../render/street-lights.ts';
-import { colorBufferType, isMobile, renderer } from '../../render/webgl-renderer.ts';
+import { isMobile, renderer } from '../../render/renderer.ts';
 import { shaderSources } from '../../shaders/index.ts';
 import { releaseAfterUpload } from '../../tiles/tile-assembly/kit.ts';
 import { isWeakAndLow, tileStreamingState } from '../../tiles/tile-streaming.ts';
@@ -23,7 +23,7 @@ import { hudState } from '../../ui/hud.ts';
 export function setUpLampMap() {
   streetLightsState.lampMapTarget = new WebGLRenderTarget(isMobile ? 1024 : 2048, isMobile ? 1024 : 2048, {
     depthBuffer: false,
-    type: colorBufferType,
+    type: HalfFloatType,
   });
   sharedUniforms.uLamp.value = streetLightsState.lampMapTarget.texture;
   streetLightsState.lampMapScene = new Scene();

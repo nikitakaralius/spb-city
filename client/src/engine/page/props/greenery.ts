@@ -17,14 +17,15 @@ import type { addMesh, withBoundingSphere } from '../render/mesh-registry.ts';
 import type { SharedUniforms, Uniform } from '../render/shared-uniforms.ts';
 import type { DetailTile, Tile } from '../tiles/tile-assembly/kit.ts';
 import type { instancedGeometry } from '../tiles/visibility.ts';
-import type { BufferGeometry, Texture, WebGLRenderer } from 'three';
+import type { BufferGeometry, Texture } from 'three';
+import type { Renderer } from '../gpu/renderer.ts';
 
 export interface GreeneryParts {
   add: typeof addMesh;
   createMaterial: CreateMaterial;
   sphere: typeof withBoundingSphere;
   inst: typeof instancedGeometry;
-  renderer: WebGLRenderer;
+  renderer: Renderer;
   sharedUniforms: SharedUniforms;
   player: Player;
   tiles: Map<number, Tile>;

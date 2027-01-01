@@ -12,7 +12,7 @@ import {
 import { deviceModeFlags, gs } from '../../ui/graphics-settings.ts';
 import type { Flag } from '../../../shared/math/scalar.ts';
 import type { PostUniforms } from './uniforms.ts';
-import type { RenderTargetOptions, TextureDataType } from 'three';
+import type { RenderTargetOptions } from 'three';
 import type { SharedUniforms } from '../shared-uniforms.ts';
 
 type OptionalTarget = WebGLRenderTarget | null;
@@ -43,15 +43,12 @@ export type PostTargets = ReturnType<typeof createTargets>;
 export type PostFrame = PostTargets['frame'];
 
 interface PostTargetsParts {
-  hdrType: TextureDataType;
-  maxSamples: number;
   uniforms: PostUniforms;
   sharedUniforms: SharedUniforms;
 }
 
-export function createTargets({ hdrType, maxSamples, uniforms, sharedUniforms }: PostTargetsParts) {
+export function createTargets({ uniforms, sharedUniforms }: PostTargetsParts) {
   const frame = {
-    isHalfFloat: hdrType == HalfFloatType,
     outputWidth: 2,
     outputHeight: 2,
     renderWidth: 2,
@@ -66,23 +63,14 @@ export function createTargets({ hdrType, maxSamples, uniforms, sharedUniforms }:
   const targets = createEmptyTargets();
   const createTarget = (width: number, height: number, options: RenderTargetOptions = {}) =>
     new WebGLRenderTarget(Math.max(2, width | 0), Math.max(2, height | 0), {
-      type: hdrType,
+      type: HalfFloatType,
       minFilter: LinearFilter,
       magFilter: LinearFilter,
       depthBuffer: false,
       ...options,
     });
-  const hdrFormat: RenderTargetOptions = frame.isHalfFloat
-    ? {
-        format: RGBFormat,
-        type: UnsignedInt101111Type,
-      }
-    : {};
-  const aoFormat: RenderTargetOptions = frame.isHalfFloat
-    ? {
-        format: RGFormat,
-      }
-    : {};
+  const hdrFormat: RenderTargetOptions = { format: RGBFormat, type: UnsignedInt101111Type };
+  const aoFormat: RenderTargetOptions = { format: RGFormat };
   const allTargets = () => [
     targets.scene,
     targets.reflection,
@@ -102,9 +90,7 @@ export function createTargets({ hdrType, maxSamples, uniforms, sharedUniforms }:
     ...targets.bloom,
   ];
   const sampleCount = () =>
-    frame.lowMode || (gs.aa != 1 && (frame.useTaa || !gs.aa))
-      ? 0
-      : Math.min(maxSamples, [2, deviceModeFlags.mid() ? 4 : 2, 4][frame.qualityTier]);
+    frame.lowMode || (gs.aa != 1 && (frame.useTaa || !gs.aa)) ? 0 : [2, deviceModeFlags.mid() ? 4 : 2, 4][frame.qualityTier];
   const createSceneTarget = (width: number, height: number, samples: number) => {
     const target = createTarget(width, height, {
       depthBuffer: true,
@@ -139,7 +125,7 @@ export function createTargets({ hdrType, maxSamples, uniforms, sharedUniforms }:
     frame.outputHeight = height;
     frame.qualityTier = tier;
     frame.lowMode = low;
-    frame.useTaa = gs.aa > 1 && frame.isHalfFloat;
+    frame.useTaa = gs.aa > 1;
     const renderScale = frame.useTaa ? Math.max(0.5, gs.ups * upscale) : 1;
     frame.renderWidth = Math.max(2, Math.round(frame.outputWidth * renderScale));
     frame.renderHeight = Math.max(2, Math.round(frame.outputHeight * renderScale));

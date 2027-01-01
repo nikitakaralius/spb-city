@@ -7,16 +7,12 @@ import { player } from '../../player/placement.ts';
 import { renderFrame, renderFrameState } from '../../render/render-frame.ts';
 import { compileScheduler } from '../../render/shader-queue.ts';
 import { sharedUniforms } from '../../render/shared-uniforms.ts';
-import { gl } from '../../render/webgl-renderer.ts';
 import { tileStreamingState } from '../../tiles/tile-streaming.ts';
 import { trafficLightState } from '../../traffic/signals.ts';
 import { stepStreet, streetTrafficState } from '../../traffic/street-traffic.ts';
 import { drawMinimap } from '../../ui/city-map.ts';
-import { isUserChanged } from '../../ui/graphics-settings.ts';
 import { hudState } from '../../ui/hud.ts';
-import { hiddenFrameSamples, sampleHiddenFrame } from '../enter-city.ts';
 import { createWarmupRunner } from '../frame-scheduler.ts';
-import { qualityLevel } from '../quality-level.ts';
 import { quality } from '../quality.ts';
 import type { LoopState } from './frame-loop.ts';
 
@@ -59,16 +55,6 @@ export function createVeilWarmup(startSpot: LoopState['startSpot']) {
 
   return () => {
     veilFrameCount++;
-    if (
-      gl.hidG &&
-      hiddenFrameSamples.length < 6 &&
-      veilFrameCount > 4 &&
-      veilFrameCount % 3 == 2 &&
-      !qualityLevel &&
-      !isUserChanged('res')
-    ) {
-      sampleHiddenFrame();
-    }
     if (compileScheduler && isAndroid && androidVeilFrames < 70 && veilFrameCount % 2 && !compileScheduler.tapped) {
       androidVeilFrames++;
       renderFrame(0);

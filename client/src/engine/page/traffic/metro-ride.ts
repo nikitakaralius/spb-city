@@ -17,16 +17,16 @@ import { createStationSwitch } from './metro-ride/station.ts';
 import { createStationStyle } from './metro-ride/station-style.ts';
 import { createTrainDriver, createTrains } from './metro-ride/trains.ts';
 import { createMetroView } from './metro-ride/view.ts';
-import type { WebGLRenderer } from 'three';
 import type { CitySound } from '../audio/city-sound.ts';
 import type { CrowdOptions } from '../people/crowd/create-crowd.ts';
 import type { MetroStation } from '../player/metro-mode.ts';
 import type { Player } from '../player/placement.ts';
 import type { makeUniform, sharedUniforms } from '../render/shared-uniforms.ts';
 import type { Transfer } from './metro-ride/route.ts';
-import type { QueueCompile, ShaderWarmup } from './metro-ride/shader-warmup.ts';
+import type { ShaderWarmup } from './metro-ride/shader-warmup.ts';
 import type { SetStation } from './metro-ride/station.ts';
 import type { MetroTrain } from './metro-ride/trains.ts';
+import type { Renderer } from '../gpu/renderer.ts';
 
 /** Где игрок в метро: станция, ветка, место в зале или в вагоне. */
 export interface MetroPlace {
@@ -64,14 +64,12 @@ export interface MetroPlace {
 /** чем метро пользуется в остальной игре */
 export interface MetroContext {
   sharedUniforms: typeof sharedUniforms;
-  renderer: WebGLRenderer;
+  renderer: Renderer;
   player: Player;
   citySound: CitySound;
   toast: (text: string) => void;
   makeUniform: typeof makeUniform;
   findEntrance: (stationName: string) => MetroStation | undefined;
-  /** очередь сборки шейдеров на слабых машинах */
-  slow: false | QueueCompile;
   fade: (action: () => void) => void;
   out: () => void;
   winter?: CrowdOptions['winter'];
@@ -98,11 +96,11 @@ export function createMetro(context: MetroContext) {
     ready: false,
   } as MetroPlace;
   const stage = createMetroStage(context);
-  const materials = createMetroMaterials({ context, metro, stage });
+  const materials = createMetroMaterials(stage);
   const crowdShaders = createCrowdShaders();
   const passengers = createPassengers(metro);
   const { crowd, spawnCrowd, updateCrowd } = passengers;
-  const crowdDrawing = createCrowdDrawing({ context, metro, stage, materials, crowdShaders, crowd });
+  const crowdDrawing = createCrowdDrawing({ context, metro, stage, crowdShaders, crowd });
   let setStation: SetStation;
 
   /** сцена строится при первом спуске, а не при запуске игры */
@@ -173,24 +171,20 @@ export function createMetro(context: MetroContext) {
     setStation: (lineIndex, stationIndex) => setStation(lineIndex, stationIndex),
     spawnCrowd,
   });
-  return Object.assign(
-    metro,
-    createShaderWarmup({ context, metro, stage, build, addShaderSample: crowdDrawing.addShaderSample, crowdShaders }),
-    {
-      crowd,
-      enter,
-      move: createMovement({ context, metro, updateTrain, updateCrowd }),
-      act: () => actionLabel(metro),
-      key: useAction,
-      label: () => hudText(metro),
-      draw: createMetroView({ renderer, player, metro, stage, animatePeople: crowdDrawing.animatePeople }),
-      has: (query: string) => metroLines.some((lineNames) => lineNames.includes(query)),
-      lines: metroLines,
-      set: (x: number, z: number) => {
-        metro.x = x;
-        metro.z = z;
-        metro.in = 0;
-      },
+  return Object.assign(metro, createShaderWarmup({ renderer, metro, stage, build, addShaderSample: crowdDrawing.addShaderSample }), {
+    crowd,
+    enter,
+    move: createMovement({ context, metro, updateTrain, updateCrowd }),
+    act: () => actionLabel(metro),
+    key: useAction,
+    label: () => hudText(metro),
+    draw: createMetroView({ renderer, player, metro, stage, animatePeople: crowdDrawing.animatePeople }),
+    has: (query: string) => metroLines.some((lineNames) => lineNames.includes(query)),
+    lines: metroLines,
+    set: (x: number, z: number) => {
+      metro.x = x;
+      metro.z = z;
+      metro.in = 0;
     },
-  );
+  });
 }

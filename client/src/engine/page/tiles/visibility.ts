@@ -7,7 +7,7 @@ import { gs } from '../ui/graphics-settings.ts';
 import { updateNearCornices } from '../render/near-cornices.ts';
 import { currentSky } from '../weather/day-state.ts';
 import { sharedUniforms } from '../render/shared-uniforms.ts';
-import { isMobile } from '../render/webgl-renderer.ts';
+import { isMobile } from '../render/renderer.ts';
 import { isVeilUp } from '../boot/enter-city.ts';
 import { frameStats, isLightDesktop, qualityLevel, requestedQuality } from '../boot/quality-level.ts';
 import { addMesh, dropMesh, meshes, withBoundingSphere } from '../render/mesh-registry.ts';

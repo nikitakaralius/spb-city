@@ -2,32 +2,17 @@ import { quality } from '../../boot/quality.ts';
 import { gs } from '../../ui/graphics-settings.ts';
 import { currentSky } from '../../weather/day-state.ts';
 import { sharedUniforms } from '../shared-uniforms.ts';
-import { canUseInlineGrade, inlineGrade, isMobile, renderHeight, renderWidth, resizeRender } from '../webgl-renderer.ts';
-import { urgentShadersLeft } from '../shader-queue.ts';
-import { enterCityState, isVeilUp } from '../../boot/enter-city.ts';
 import { frameStats, isLightDesktop, qualityLevel } from '../../boot/quality-level.ts';
 import { loadedDistance, tileStreamingState, tiles } from '../../tiles/tile-streaming.ts';
 import { leanMode, setLeanMode, updateVisibility, visibilityStateVisibility } from '../../tiles/visibility.ts';
 import { placementState, player } from '../../player/placement.ts';
 import { hudState } from '../../ui/hud.ts';
 import { redrawLampMap, streetLightsState, updateNearestLamps } from '../street-lights.ts';
-import { postPipeline, postProcessingState } from '../post-processing.ts';
 import { farShaderDistances } from '../draw-pass.ts';
-import { renderFrameState, gpuProfiler } from '../render-frame.ts';
+import { renderFrameState } from '../render-frame.ts';
 
-/** выбирает, где считать цвет: сразу в материалах или постобработкой, и как далеко идут простые шейдеры */
-export const chooseInlineGrade = (dt: number) => {
-  const canInline = canUseInlineGrade();
-  if (canInline != postProcessingState.usesInlineGrade) {
-    postProcessingState.usesInlineGrade = canInline;
-    if (!canInline) {
-      inlineGrade!.off();
-    }
-    resizeRender();
-  }
-  if (canInline && (!(enterCityState.secondsAfterVeil > 0) || (enterCityState.secondsAfterVeil -= dt) <= 0 || !urgentShadersLeft())) {
-    inlineGrade!.poll();
-  }
+/** упрощает сцену на слабом устройстве и решает, как далеко идут полные шейдеры земли */
+export const chooseDetail = () => {
   if (leanMode.on ? qualityLevel : !qualityLevel && quality.weak) {
     setLeanMode(!leanMode.on);
   }
@@ -39,19 +24,6 @@ export const chooseInlineGrade = (dt: number) => {
         : farShaderDistances.buildings < 0
           ? 60
           : 1000000000;
-};
-
-/** сообщает замеру видеокарты размер кадра и можно ли мерить */
-export const stepGpuProfiler = () => {
-  if (gpuProfiler && (postProcessingState.usesInlineGrade || !isMobile)) {
-    gpuProfiler.step(
-      enterCityState.isWorldReady && placementState.playerMode != 'intro' && !isVeilUp && !placementState.pendingJump,
-      player.eyeHeight,
-      postProcessingState.usesInlineGrade ? renderWidth : postPipeline.w,
-      postProcessingState.usesInlineGrade ? renderHeight : postPipeline.h,
-      postProcessingState.usesInlineGrade ? 4 : postPipeline.sceneTarget!.samples,
-    );
-  }
 };
 
 /** видимость плиток, деревья, фонари и огни вокруг игрока */

@@ -8,7 +8,7 @@ import { createFrameStats } from './frame-stats.ts';
 import { createUpdateScheduler } from './frame-scheduler.ts';
 import { urlParams } from './page-context.ts';
 import { sharedUniforms } from '../render/shared-uniforms.ts';
-import { gl, isMobile, renderer, resizeRender } from '../render/webgl-renderer.ts';
+import { isMobile, renderer, resizeRender } from '../render/renderer.ts';
 import { compileQuietUntil, compilingCount } from '../render/shader-queue.ts';
 import { enterCityState } from './enter-city.ts';
 import { createShadowMap, shadowMapSize, shadowMaps, updateShadowTexel } from '../render/shadow-maps.ts';
@@ -70,7 +70,7 @@ export let qualityLevel: number;
 
 export let requestedQuality: number;
 
-export const gpuWeakness = () => (gl.lowG ? 2 : quality.weak ? 1 : 0);
+export const gpuWeakness = () => (quality.weak ? 1 : 0);
 
 export function startQuality() {
   updateScheduler = createUpdateScheduler(
@@ -85,7 +85,6 @@ export function startQuality() {
   frameStats = self.__bt
     ? createFrameStats({
         send: (report) => reportStage('jank', report),
-        gl: renderer.getContext() as WebGL2RenderingContext,
         busy: () => compilingCount > 0 || performance.now() < compileQuietUntil - 1300,
       })
     : null;
@@ -174,18 +173,10 @@ export let isIntegratedGpu: boolean;
 
 export const isLightDesktop = () => !isMobile && qualityLevel < 2 && (isIntegratedGpu || qualityLevelState.economyLevel > 0);
 
-let isLitePreset: () => boolean;
-
-let isMidPreset: () => boolean;
-
 export let frameCounters: FrameCounters;
 
 export function detectGpu() {
-  gpuString = (() => {
-    const gl = renderer.getContext();
-    const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
-    return String(debugInfo ? gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
-  })();
+  gpuString = renderer.gpuName;
   gpuModel = gpuString
     .replace(/^ANGLE \((.*)\)$/, '$1')
     .replace(/^[^,]*, (ANGLE Metal Renderer: )?/, '')
@@ -195,8 +186,8 @@ export function detectGpu() {
     (/^Apple (M[12]$|GPU)/.test(gpuModel) ||
       /Intel.*(HD|Iris|Graphics)|Radeon(\(TM\))? (Graphics|Vega \d+ G)/.test(gpuModel) ||
       /[?&]weak=1/.test(location.search));
-  isLitePreset = deviceModeFlags.lite = () => isIntegratedGpu && !isMobile && qualityLevel < 2;
-  isMidPreset = deviceModeFlags.mid = () => qualityLevel == 1 && !isMobile && !isIntegratedGpu && !qualityLevelState.economyLevel;
+  deviceModeFlags.lite = () => isIntegratedGpu && !isMobile && qualityLevel < 2;
+  deviceModeFlags.mid = () => qualityLevel == 1 && !isMobile && !isIntegratedGpu && !qualityLevelState.economyLevel;
   frameCounters = {
     fps: 0,
     frameMs: 0,

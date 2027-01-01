@@ -1,15 +1,16 @@
 import { ESCALATOR_SPEED } from './movement.ts';
-import type { PerspectiveCamera, WebGLRenderTarget, WebGLRenderer } from 'three';
+import type { PerspectiveCamera, WebGLRenderTarget } from 'three';
 import type { Vec2 } from '../../../shared/math/vec3.ts';
 import type { Player } from '../../player/placement.ts';
 import type { PostPipeline } from '../../render/post-pipeline.ts';
 import type { MetroPlace } from '../metro-ride.ts';
 import type { MetroStage } from './stage.ts';
+import type { Renderer } from '../../gpu/renderer.ts';
 
 const smoothDoor = (openness: number) => openness * openness * (3 - 2 * openness);
 
 interface ViewParts {
-  renderer: WebGLRenderer;
+  renderer: Renderer;
   player: Player;
   metro: MetroPlace;
   stage: MetroStage;

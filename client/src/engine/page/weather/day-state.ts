@@ -7,9 +7,9 @@ import screenVertex from '../shaders/postprocess/screen.vert.glsl';
 import { gs } from '../ui/graphics-settings.ts';
 import { queryElement, resumeState, urlParams } from '../boot/page-context.ts';
 import { sharedUniforms } from '../render/shared-uniforms.ts';
-import { colorBufferType, renderer } from '../render/webgl-renderer.ts';
+import { renderer } from '../render/renderer.ts';
 import { createMaterial, materialBaker } from '../render/materials.ts';
-import { pendingTickets, sequentialTickets } from '../render/shader-queue.ts';
+import { pendingTickets } from '../render/shader-queue.ts';
 import { requestedQuality } from '../boot/quality-level.ts';
 import { shadowMapsState, upgradeSimpleShadows, useSimpleShadows } from '../render/shadow-maps.ts';
 import { scene } from '../render/mesh-registry.ts';
@@ -127,7 +127,7 @@ export function startWeather() {
     first: (weatherMeshes: EngineMaterial[]) => {
       const queuedTickets = weatherMeshes
         .map((mesh: EngineMaterial) => mesh.userData.ok)
-        .filter((ticket) => pendingTickets.includes(ticket) || sequentialTickets.includes(ticket));
+        .filter((ticket) => pendingTickets.includes(ticket));
       for (const ticket of queuedTickets) {
         ticket.want(4);
       }
@@ -135,7 +135,6 @@ export function startWeather() {
     three: THREE,
     createMaterial,
     sharedUniforms,
-    colorBufferType,
     renderer,
     fullscreenVertex: screenVertex,
     graphicsSettings: gs,

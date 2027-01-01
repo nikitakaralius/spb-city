@@ -31,34 +31,22 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm test
-      - run: npm run build
-      - name: Готовый движок на WebGPU
-        id: webgpu
+      - name: Собранные зависимости движка
         uses: actions/cache@v4
         with:
-          path: webgpu/dist
-          key: webgpu-${{ hashFiles('webgpu/**', 'client/webgpu/**', 'client/src/bench/route.ts', 'client/package-lock.json') }}
-      - name: Собрать движок на WebGPU
-        if: steps.webgpu.outputs.cache-hit != 'true'
-        continue-on-error: true
+          path: webgpu/target
+          key: engine-${{ hashFiles('webgpu/**') }}
+          restore-keys: engine-
+      - name: Поставить wasm-bindgen
         env:
           TOOL: wasm-bindgen-0.2.132-x86_64-unknown-linux-musl
           SHA256: b541dbefbab6f8aa68dd86bc0f52a3877bd5ef042bc851639616536ead9bc630
         run: |
-          curl --fail --silent --show-error --location --output "$RUNNER_TEMP/tool.tar.gz" "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.132/$TOOL.tar.gz"
+          curl --fail --silent --show-error --location --retry 3 --output "$RUNNER_TEMP/tool.tar.gz" "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.132/$TOOL.tar.gz"
           echo "$SHA256  $RUNNER_TEMP/tool.tar.gz" | sha256sum --check
           tar --extract --gzip --file "$RUNNER_TEMP/tool.tar.gz" --directory "$RUNNER_TEMP"
-          export PATH="$RUNNER_TEMP/$TOOL:$PATH"
-          ../webgpu/build.sh ../webgpu/ready
-          ../webgpu/build-engine.sh ../webgpu/ready/engine
-          mv ../webgpu/ready ../webgpu/dist
-      - name: Положить движок рядом с игрой
-        run: |
-          if [ -d ../webgpu/dist ]; then
-            cp -r ../webgpu/dist dist/webgpu
-            mv dist/webgpu/engine/* dist/gpu/
-            rmdir dist/webgpu/engine
-          fi
+          echo "$RUNNER_TEMP/$TOOL" >> "$GITHUB_PATH"
+      - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:
           path: client/dist

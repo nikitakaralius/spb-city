@@ -1,7 +1,6 @@
 import type { BufferGeometry, Vector3 } from 'three';
 import type { EngineMaterial, LazyMaterial } from '../materials.ts';
 import type { Uniform } from '../shared-uniforms.ts';
-import type { VertexArray } from './vertex-arrays.ts';
 import type { EngineMesh } from '../draw-batching.ts';
 
 /** Одна группа треугольников геометрии three. */
@@ -19,7 +18,6 @@ export class BatchState {
   declare farMaterial: EngineMaterial | null | undefined;
   declare alternateMaterial: EngineMaterial | null | undefined;
   declare weakMaterial: LazyMaterial | undefined;
-  declare reflectionMaterial: LazyMaterial | undefined;
   /** начало координат сетки, uniform uO */
   declare uO: Vector3 | undefined;
   declare originUniform: Uniform<Vector3>;
@@ -39,7 +37,6 @@ export class BatchState {
   declare drawEnd: number | undefined;
   declare midRangeStart: number;
   declare farRangeStart: number;
-  declare distantStart: number | undefined;
   declare compactRange: number[] | undefined;
   declare isMaterialSwapped: boolean | number | undefined;
   declare blockStarts: ArrayLike<number> | undefined;
@@ -60,7 +57,6 @@ export class BatchState {
   declare occlusionProbe: { begin(): void; end(): void } | undefined;
   declare isMergedBatch: boolean | number | undefined;
   declare isGround: boolean | number | undefined;
-  declare needsFullShader: boolean | undefined;
   declare skipsFarReflection: boolean | number | undefined;
   /** сколько экземпляров помещается и сколько из них видно */
   declare cap: number;
@@ -69,14 +65,6 @@ export class BatchState {
   declare casterKind: number | undefined;
   declare shadowJobId: number | undefined;
   declare shadowJobPart: number;
-  declare vertexArrays: { [programId: number]: VertexArray } | undefined;
-  declare forgetVertexArrays: (() => void) | undefined;
-  declare lastVertexArray: VertexArray | null;
-  declare previousVertexArray: VertexArray | null;
-  declare lastProgramId: number;
-  declare previousProgramId: number;
-  declare batchStart: number;
-  declare batchEnd: number;
 
   constructor(fields: Partial<BatchState>) {
     this.on = true;
@@ -113,18 +101,12 @@ export class BatchState {
       this.live =
       this.prepassMesh =
       this.occlusionProbe =
-      this.distantStart =
       this.compactRange =
       this.isMergedBatch =
       this.farMaterial =
       this.isGround =
       this.weakMaterial =
-      this.needsFullShader =
-      this.reflectionMaterial =
         undefined!;
-    this.lastVertexArray = this.previousVertexArray = null;
-    this.lastProgramId = this.previousProgramId = -1;
-    this.batchStart = this.batchEnd = 0;
     Object.assign(this, fields);
   }
 }

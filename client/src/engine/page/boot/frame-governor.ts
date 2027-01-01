@@ -7,13 +7,10 @@ import { createGpuTimer } from './frame-governor/gpu-timer.ts';
 import { adaptLevel, retryWhenStuck } from './frame-governor/level-adapt.ts';
 import { adaptPhone30 } from './frame-governor/phone-30.ts';
 import { adaptPhone, adaptPhoneWhileLoading } from './frame-governor/phone-adapt.ts';
-import { watchJumpWhileLoading } from './frame-governor/phone-jump.ts';
 import { applyPlannedStart, planStartWithoutTimer, probeStartLevel } from './frame-governor/planned-start.ts';
 import { isResolutionAuto, isWeakDevice, setHalfRate, setStep, startStep } from './frame-governor/quality-control.ts';
 import { MOBILE_SLOW_STEP } from './frame-governor/quality-steps.ts';
-import { beginSubmitProbe, endSubmitProbe } from './frame-governor/submit-probe.ts';
 import type { Governor, GovernorHost } from './frame-governor/governor-state.ts';
-import type { TimerQueryExtension } from './frame-governor/gpu-timer.ts';
 
 export { initialResolutionScale } from './frame-governor/quality-steps.ts';
 
@@ -31,9 +28,9 @@ const watchBattery = (quality: Governor['quality']) => {
 };
 
 /** на экране 90 Гц кадр через один длится 22 мс: если работы на нём мало, это не перегрузка */
-const ignoreSkippedRefresh = ({ host, samples, probe }: Governor, frameMs: number) => {
+const ignoreSkippedRefresh = ({ host, samples }: Governor, frameMs: number) => {
   if (frameMs > 19 && frameMs < 25.5 && host.hz90?.()) {
-    const gpuMs = gpuMedian(samples) || probe.state;
+    const gpuMs = gpuMedian(samples);
     if (gpuMs && Math.max(gpuMs, median(samples.cpu)) < 15) {
       return 16.7;
     }
@@ -60,7 +57,6 @@ const handlePhoneFrame = (governor: Governor, frameMs: number, isLoading: boolea
   const isHandled30 = adaptPhone30(governor, frameMs, isLoading);
   if (isLoading) {
     if (!isHandled30) {
-      watchJumpWhileLoading(governor, frameMs);
       adaptPhoneWhileLoading(governor, frameMs);
     }
     clearWindow(samples);
@@ -164,11 +160,9 @@ const resetGovernor = (governor: Governor) => {
 export type FrameGovernor = ReturnType<typeof createFrameGovernor>;
 
 export function createFrameGovernor(host: GovernorHost) {
-  const gl = host.renderer.getContext() as WebGL2RenderingContext;
-  const timerExt = gl.getExtension('EXT_disjoint_timer_query_webgl2') as TimerQueryExtension | null;
-  const governor = createGovernorState(host, !!timerExt);
+  const governor = createGovernorState(host);
   const { cadence, isMobile, probe, quality, samples } = governor;
-  const gpuTimer = timerExt && createGpuTimer(gl, timerExt, samples.gpu);
+  const gpuTimer = host.timer && createGpuTimer(host.timer, samples.gpu);
   planStartWithoutTimer(governor);
   watchBattery(quality);
   return {
@@ -190,8 +184,6 @@ export function createFrameGovernor(host: GovernorHost) {
         cpu: median(samples.cpu),
         lastMedianMs: samples.lastMedianMs,
         probeState: probe.state,
-        probeFrames: probe.frames.map((frame) => frame.map((ms: number) => +ms.toFixed(1))),
-        isProbeDone: probe.isDone,
         recentMedianMs: median(samples.recent),
       };
     },
@@ -207,16 +199,13 @@ export function createFrameGovernor(host: GovernorHost) {
     },
     reset: () => resetGovernor(governor),
     begin(isForced?: boolean) {
-      beginSubmitProbe(governor);
       probe.beginAt = performance.now();
       if (gpuTimer && (!isFixedQuality || isForced)) {
         gpuTimer.begin();
       }
     },
     end() {
-      const endAt = performance.now();
-      pushLimited(samples.submit, endAt - probe.beginAt, 24);
-      endSubmitProbe(governor, endAt);
+      pushLimited(samples.submit, performance.now() - probe.beginAt, 24);
       if (gpuTimer) {
         gpuTimer.end();
       }

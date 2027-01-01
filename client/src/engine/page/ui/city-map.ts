@@ -4,8 +4,7 @@ import { vectorLength } from '../../shared/math/vector-length.ts';
 import { CITY_MIN_X, CITY_MIN_Y, TILE_COLUMNS, TILE_ROWS, TILE_SIZE } from '../../shared/city/grid.ts';
 import { VIEWPOINTS } from '../city/viewpoints.ts';
 import { queryElement } from '../boot/page-context.ts';
-import { isMobile } from '../render/webgl-renderer.ts';
-import { snapshotCanvasOptions } from '../boot/enter-city.ts';
+import { isMobile } from '../render/renderer.ts';
 import { frameStats } from '../boot/quality-level.ts';
 import { tileStreamingState } from '../tiles/tile-streaming.ts';
 import { placementState, player } from '../player/placement.ts';
@@ -45,7 +44,7 @@ const MAP_WIDTH = 4096;
 export const mapPixelsPerMeter = MAP_WIDTH / (TILE_COLUMNS * TILE_SIZE);
 
 const prepareMapContext = (pixelsPerMeter: number) => {
-  const context = cityMapCanvas!.getContext('2d', snapshotCanvasOptions)!;
+  const context = cityMapCanvas!.getContext('2d')!;
   context.fillStyle = '#23262a';
   context.fillRect(0, 0, cityMapCanvas!.width, cityMapCanvas!.height);
   context.setTransform(
@@ -199,7 +198,7 @@ export function drawCityMap() {
   const mapCanvas = queryElement<HTMLCanvasElement>('#mapc');
   const canvasWidth = (mapCanvas.width = innerWidth * devicePixelRatio);
   const canvasHeight = (mapCanvas.height = innerHeight * devicePixelRatio);
-  const context = mapCanvas.getContext('2d', snapshotCanvasOptions)!;
+  const context = mapCanvas.getContext('2d')!;
   context.fillStyle = '#1b1d20';
   context.fillRect(0, 0, canvasWidth, canvasHeight);
   context.imageSmoothingQuality = 'high';
@@ -448,9 +447,9 @@ const drawNorth = (context: MapContext, [x, y]: number[]) => {
 
 /** миникарта: город, вода, находки, полиция, стрелка игрока */
 export function drawMinimap() {
-  if (race.enabled) return race.map?.mini(paintMapTiles, snapshotCanvasOptions);
+  if (race.enabled) return race.map?.mini(paintMapTiles);
   const miniCanvas = queryElement<HTMLCanvasElement>('#mini');
-  const context = miniCanvas.getContext('2d', snapshotCanvasOptions)!;
+  const context = miniCanvas.getContext('2d')!;
   const { battle } = hooks;
   if (battle && miniCanvas.clientWidth && miniCanvas.width != minimapSize(miniCanvas.clientWidth)) {
     miniCanvas.width = miniCanvas.height = minimapSize(miniCanvas.clientWidth);
@@ -476,7 +475,7 @@ export function drawMinimap() {
     if (minimapBackCanvas.width != minimapBackSize) {
       minimapBackCanvas.width = minimapBackCanvas.height = minimapBackSize;
     }
-    const backContext = minimapBackCanvas.getContext('2d', snapshotCanvasOptions)!;
+    const backContext = minimapBackCanvas.getContext('2d')!;
     backContext.setTransform(1, 0, 0, 1, 0, 0);
     backContext.fillStyle = palette.ground;
     backContext.fillRect(0, 0, minimapBackSize, minimapBackSize);

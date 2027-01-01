@@ -1,7 +1,7 @@
 import { placementState, player } from '../../player/placement.ts';
 import { LITE_DEFINE, WET_GROUND_DEFINE, swapShaderDefines } from '../../render/materials.ts';
 import { requestShader, shaderQueueState } from '../../render/shader-queue.ts';
-import { isMobile, mustCompileInSequence } from '../../render/webgl-renderer.ts';
+import { isMobile } from '../../render/renderer.ts';
 import genericFragment from '../../shaders/surface/generic.frag.glsl';
 import genericVertex from '../../shaders/surface/generic.vert.glsl';
 import wallFragment from '../../shaders/wall.frag.glsl';
@@ -51,7 +51,7 @@ export function allowWallUpgrades() {
     tileAssemblyState.onWallUpgradeDrawn!();
   };
   shaderQueueState.isBootCompile = false;
-  if (qualityLevel || (!mustCompileInSequence && !isMobile)) {
+  if (qualityLevel || !isMobile) {
     tileAssemblyState.pendingWallUpgrade!();
   }
 }

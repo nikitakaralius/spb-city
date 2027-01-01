@@ -5,11 +5,12 @@ import { sea } from '../waves.ts';
 import type { CreateColorTarget } from '../surface-effects.ts';
 import type { PassCamera } from '../../render/draw-pass.ts';
 import type { Player } from '../../player/placement.ts';
-import type { RawShaderMaterial, Vector3, WebGLRenderTarget, WebGLRenderer } from 'three';
+import type { RawShaderMaterial, Vector3, WebGLRenderTarget } from 'three';
 import type { ScreenPass } from '../../render/exposure.ts';
 import type { SharedUniforms } from '../../render/shared-uniforms.ts';
 import type { Sky } from '../../render/time-of-day.ts';
 import type { WaterUniforms } from './water-uniforms.ts';
+import type { Renderer } from '../../gpu/renderer.ts';
 
 const FACE_WIDTH = 512;
 const FACE_HEIGHT = 256;
@@ -31,7 +32,7 @@ interface PanoramaParts {
   isMobile: boolean;
   useObliqueClip: boolean;
   getPanoInterval: () => number;
-  renderer: WebGLRenderer;
+  renderer: Renderer;
   globalUniforms: SharedUniforms;
   uniforms: WaterUniforms;
   makeTarget: CreateColorTarget;

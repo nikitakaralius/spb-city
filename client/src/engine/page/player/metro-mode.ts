@@ -2,8 +2,6 @@ import { race } from '../race/mode.ts';
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { queryElement } from '../boot/page-context.ts';
 import { currentSky } from '../weather/day-state.ts';
-import { mustCompileInSequence } from '../render/webgl-renderer.ts';
-import { shaderQueueState } from '../render/shader-queue.ts';
 import { enterCity } from '../boot/enter-city.ts';
 import { frameStats, qualityLevel } from '../boot/quality-level.ts';
 import { cancelJump, jumpWhenReady, placePlayer, placementState, player, setPlayerMode, stepAwayFromWalls } from './placement.ts';
@@ -23,7 +21,6 @@ export const metroModeState = {
   /** название станции, у входа которой стоит игрок */
   metroNearby: null as string | null,
   metro: undefined! as ReturnType<typeof createMetro>,
-  preparedStation: '',
 };
 
 export const fadeThrough = (action: () => void) => {
@@ -57,13 +54,13 @@ export function enterMetro(stationName: string): void {
     return station && rideToStation(station);
   }
   cancelJump();
-  if (!metroModeState.metro.isStationReady(stationName)) {
+  if (!metroModeState.metro.ready) {
     const startX = player.x;
     const startY = player.y;
     const startMode = placementState.playerMode;
     const descentToken = (pendingDescent = {});
     showToast('Спускаемся в метро. Эскалатор уже едет', 12000);
-    metroModeState.metro.prep(stationName).then(() => {
+    metroModeState.metro.prep().then(() => {
       if (
         descentToken === pendingDescent &&
         placementState.playerMode == startMode &&
@@ -101,9 +98,6 @@ export function leaveMetro(nextMode?: PlayerMode) {
       }
       const station = metroModeState.metroStations.find((candidate) => candidate[0] == metroModeState.metro.name);
       placementState.playerMode = 'walk';
-      if (mustCompileInSequence) {
-        shaderQueueState.fullShadersNotBefore = performance.now() + 12000;
-      }
       placePlayer(station![1], station![2], 0);
       player.yaw = [...Array(16)]
         .map((unusedValue, directionIndex) => directionIndex * 0.3927)

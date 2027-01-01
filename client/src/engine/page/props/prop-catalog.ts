@@ -5,7 +5,7 @@ import { playgroundBuilders } from './structures.ts';
 import { facadeTrimBuilders } from '../../shared/geometry/facade-trim.ts';
 import { createGreenery } from './greenery.ts';
 import { sharedUniforms } from '../render/shared-uniforms.ts';
-import { isMobile, renderer } from '../render/webgl-renderer.ts';
+import { isMobile, renderer } from '../render/renderer.ts';
 import { createMaterial } from '../render/materials.ts';
 import { qualityLevel } from '../boot/quality-level.ts';
 import { addMesh, withBoundingSphere } from '../render/mesh-registry.ts';
@@ -13,7 +13,7 @@ import { detailTiles, tileStreamingState, tiles } from '../tiles/tile-streaming.
 import { instancedGeometry } from '../tiles/visibility.ts';
 import { player } from '../player/placement.ts';
 import { buildPropGeometry, grassField, propGeometries } from './prop-geometries.ts';
-import { postPipeline, postProcessingState } from '../render/post-processing.ts';
+import { postPipeline } from '../render/post-processing.ts';
 import {
   drawGlazedBalcony,
   drawGlazedBalconyFar,
@@ -48,7 +48,7 @@ export function buildPropCatalog() {
     player,
     tiles,
     small: isMobile || (qualityLevel < 1 && innerWidth < 900),
-    isMultisampled: () => postProcessingState.usesInlineGrade || (postPipeline.sceneTarget && postPipeline.sceneTarget.samples > 0),
+    isMultisampled: () => postPipeline.sceneTarget && postPipeline.sceneTarget.samples > 0,
     detailTiles,
     city: () => tileStreamingState.city,
     tileSize: TILE_SIZE,

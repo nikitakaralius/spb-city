@@ -35,8 +35,18 @@
   const status = document.getElementById('st')!;
   const bar = document.getElementById('bar')!;
 
-  if (!self.DecompressionStream || !self.WebGL2RenderingContext || !self.OffscreenCanvas) {
-    status.textContent = 'Этот браузер не подходит, открой в Chrome или Safari поновее';
+  /** Игра рисует только через WebGPU: без него город качать незачем. */
+  const findObstacle = async () => {
+    if (!self.DecompressionStream || !self.OffscreenCanvas || !navigator.gpu)
+      return 'Игре нужен WebGPU, а этот браузер его не умеет. Открой в свежем Chrome, Edge или Safari';
+    if (!(await navigator.gpu.requestAdapter().catch(() => null)))
+      return 'Браузер рисует без видеокарты, и город не запустится. Открой настройки браузера, раздел «Система», включи графическое (аппаратное) ускорение и перезапусти браузер';
+    return null;
+  };
+  const obstacle = await findObstacle();
+  if (obstacle) {
+    document.body.classList.add('nogl');
+    status.textContent = obstacle;
     (bar.parentNode as HTMLElement).style.display = 'none';
     return;
   }

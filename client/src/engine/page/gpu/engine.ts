@@ -1,6 +1,6 @@
 import { fixVisibilityQueries } from './visibility-fix.ts';
 
-/** Движок на Rust: его собирает webgpu/build.sh, на страницу он попадает отдельными файлами. */
+/** Движок на Rust из папки webgpu. На страницу он попадает отдельными файлами, их кладёт scripts/build.ts. */
 export interface Engine {
   /** JSON: имя видеокарты, её возможности и шаг чисел в буфере */
   readonly about: string;
@@ -23,6 +23,8 @@ export interface Engine {
   /** тройки: номер отправки, миллисекунды, видно ли; -1 там, о чём не спрашивали */
   answers(): Float64Array;
   finished(): Promise<void>;
+  /** выполняется, когда видеокарта отвалилась сама */
+  lost(): Promise<string>;
 }
 
 export interface EngineAbout {
@@ -57,15 +59,12 @@ export interface ProgramAbout {
   uses_shared: boolean;
 }
 
-let ready: Engine | null = null;
-
-/** null: игра рисует через three. */
-export const gpuEngine = () => ready;
+/** Папка движка: отпечаток в имени, чтобы браузер не взял файлы от другой сборки. */
+export const engineFile = (name: string) => new URL(`${document.documentElement.dataset.engine}/${name}`, document.baseURI).href;
 
 export const loadEngine = async (canvas: HTMLCanvasElement) => {
   fixVisibilityQueries(GPUDevice.prototype, GPUCommandEncoder.prototype);
-  const address = new URL('gpu/engine.js', document.baseURI).href;
-  const module = (await import(address)) as EngineModule;
+  const module = (await import(engineFile('engine.js'))) as EngineModule;
   await module.default();
-  ready = await module.Engine.create(canvas);
+  return module.Engine.create(canvas);
 };

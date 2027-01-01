@@ -47,14 +47,9 @@ import './camera/film-look.ts';
 import './shaders/post-effects.ts';
 import './render/post-pipeline.ts';
 import './render/near-cornices.ts';
-import './boot/gpu-profile.ts';
 import './boot/frame-stats.ts';
-import './render/three-patches.ts';
 import './city/spatial-queries.ts';
-import './render/d3d-attributes.ts';
 import './shaders/far-lite.ts';
-import './boot/gl-context.ts';
-import './render/inline-grade.ts';
 import './render/reflection.ts';
 import '../shared/landmarks/statues.ts';
 import './landmarks/statues.ts';
@@ -195,7 +190,7 @@ import './audio/city-sound.ts';
 import './boot/page-context.ts';
 import './weather/day-state.ts';
 import './render/shared-uniforms.ts';
-import './render/webgl-renderer.ts';
+import './render/renderer.ts';
 import './render/materials.ts';
 import './render/shader-queue.ts';
 import './boot/enter-city.ts';
@@ -236,15 +231,10 @@ import './landmarks/landmark-lod.ts';
 import './places/river-festival.ts';
 import './boot/startup.ts';
 import { startEngine } from './boot/start-engine.ts';
-import { showNoGpuMessage } from './render/webgl-renderer.ts';
+import { showFailureScreen } from './boot/failure.ts';
 import { loadEngine } from './gpu/engine.ts';
-import { isGpu } from './gpu/mode.ts';
 
-if (isGpu(location)) {
-  loadEngine(document.querySelector<HTMLCanvasElement>('#c')!).then(startEngine, (error: unknown) => {
-    console.error('Движок не загрузился', error);
-    showNoGpuMessage();
-  });
-} else {
-  startEngine();
-}
+loadEngine(document.querySelector<HTMLCanvasElement>('#c')!).then(startEngine, (error: unknown) => {
+  console.error('Движок не загрузился', error);
+  showFailureScreen('Движок игры не загрузился. Обнови страницу, а если не поможет, обнови браузер', String(error));
+});

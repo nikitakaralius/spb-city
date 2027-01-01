@@ -76,7 +76,6 @@ export function createRaceMap(game:{playerCar:{on:boolean|number; carState:Car}}
   mini.setAttribute('aria-label', 'Окрестности машины. Треугольник показывает направление, флаг — финиш');
   let goal:Finish|null=null, round:number|undefined, painter:Painter|null=null, lastPaint=-Infinity;
   let cache:(Point & {scale:number;half:number;image:HTMLCanvasElement})|null=null;
-  let contextOptions:CanvasRenderingContext2DSettings={};
   function show(next:Finish|null, id?:number) {
     if (goal && (!next || round !== id)) {
       mini.width = mini.height = 1;
@@ -94,15 +93,14 @@ export function createRaceMap(game:{playerCar:{on:boolean|number; carState:Car}}
     // HUD captions tick only every 220 ms. Reuse the cached streets for
     // responsive steering feedback between those slower HUD refreshes.
     tick(at:number) {
-      if (painter && at-lastPaint >= 50) this.mini(painter,contextOptions,at);
+      if (painter && at-lastPaint >= 50) this.mini(painter,at);
     },
-    mini(paintTiles:Painter, options:CanvasRenderingContext2DSettings={}, at = performance.now()) {
+    mini(paintTiles:Painter, at = performance.now()) {
       if (!this.active || !goal) return;
       const car = game.playerCar.carState;
       const width = mini.clientWidth;
       if (!width) return;
       painter = paintTiles;
-      contextOptions = options;
       lastPaint = at;
       const size = Math.round(width * Math.min(devicePixelRatio, 2));
       if (mini.width !== size) mini.width = mini.height = size;
@@ -117,7 +115,7 @@ export function createRaceMap(game:{playerCar:{on:boolean|number; carState:Car}}
         const {x,y,scale} = area;
         const extent = side / (2 * scale);
         cache = {image,x,y,scale,half:extent};
-        const back = image.getContext('2d',options)!;
+        const back = image.getContext('2d')!;
         back.setTransform(1,0,0,1,0,0);
         back.fillStyle = '#23262a';
         back.fillRect(0,0,side,side);
@@ -126,7 +124,7 @@ export function createRaceMap(game:{playerCar:{on:boolean|number; carState:Car}}
         paintTiles(back,tile(x-extent-CITY_MIN_X),tile(y-extent-CITY_MIN_Y),
           tile(x+extent-CITY_MIN_X),tile(y+extent-CITY_MIN_Y));
       }
-      const ctx = mini.getContext('2d',options)!;
+      const ctx = mini.getContext('2d')!;
       const [x,y] = area.project(cache);
       const span = 2 * cache.half * area.scale;
       ctx.drawImage(cache.image,x-span/2,y-span/2,span,span);

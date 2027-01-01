@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru" data-build="{{build}}"><head>
+<!doctype html><html lang="ru" data-build="{{build}}" data-engine="{{engine}}"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>Виртуальный Петербург в браузере в масштабе 1:1</title>
@@ -7,6 +7,8 @@
 <meta property="og:description" content="Виртуальный Петербург в масштабе 1:1 открывается прямо в браузере. Больше 100 тысяч домов: можно гулять пешком, летать над крышами, плыть по каналам и найти свой дом по адресу.">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%231d3b5c%22%2F%3E%3Cpath%20d%3D%22M16%204l2%2012h6v10H8V16h6z%22%20fill%3D%22%23ffce54%22%2F%3E%3C%2Fsvg%3E">
+<link rel="preload" href="{{engine}}/engine_bg.wasm" as="fetch" type="application/wasm" crossorigin>
+<link rel="modulepreload" href="{{engine}}/engine.js">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-full-512.png">
 <meta name="theme-color" content="#20242a">

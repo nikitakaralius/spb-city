@@ -1,13 +1,13 @@
 import { BufferGeometry, Camera, Color, GLSL3, LinearFilter, LinearMipmapLinearFilter, Mesh, NearestFilter, NoBlending, RawShaderMaterial, RepeatWrapping, Scene, UnsignedByteType, Vector2, Vector4, WebGLArrayRenderTarget, WebGLRenderTarget } from 'three';
 import { bakeShaders, layerCount, layerNumbers } from '../render/material-bake.ts';
-import type { MaterialBaker } from '../render/material-bake.ts';
-import type { Texture, WebGLRenderer } from 'three';
+import type { Texture } from 'three';
+import type { Renderer } from './renderer.ts';
 
 const FLAT_LAYER = 13;
 const ALL = [13, 3, 0, 4, 5, 2, 1, 6, 9, 8, 10, 12, 16, 7, 11, 14, 15];
 
 /** Печёт слои узоров (штукатурка, гранит, асфальт) по одному за вызов. */
-export const createGpuMaterialBaker = (renderer: WebGLRenderer, done: (texture: Texture) => void) => {
+export const createMaterialBaker = (renderer: Renderer, done: (texture: Texture) => void) => {
   const scene = new Scene();
   const camera = new Camera();
   const triangle = new BufferGeometry();
@@ -67,7 +67,7 @@ export const createGpuMaterialBaker = (renderer: WebGLRenderer, done: (texture: 
     if (baked) baked.texture.anisotropy = anisotropy;
   };
 
-  const baker = {
+  return {
     start: (pixels: number, anisotropy: number) => {
       if (baked?.width !== pixels) {
         createTargets(pixels);
@@ -101,5 +101,6 @@ export const createGpuMaterialBaker = (renderer: WebGLRenderer, done: (texture: 
     },
     setAnisotropy,
   };
-  return baker as unknown as MaterialBaker;
 };
+
+export type MaterialBaker = ReturnType<typeof createMaterialBaker>;

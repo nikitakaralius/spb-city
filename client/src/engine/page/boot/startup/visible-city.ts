@@ -10,9 +10,8 @@ import { stepSurroundings } from '../../player/surroundings.ts';
 import { stepCar } from '../../player/vehicle-modes.ts';
 import { updateGrass } from '../../props/prop-geometries.ts';
 import { dropMesh } from '../../render/mesh-registry.ts';
-import { camera, gpuProfiler, renderFrame, renderFrameState } from '../../render/render-frame.ts';
-import { calmFrames, sequentialJob } from '../../render/shader-queue.ts';
-import { renderHeight, renderer } from '../../render/webgl-renderer.ts';
+import { camera, renderFrame, renderFrameState } from '../../render/render-frame.ts';
+import { renderHeight, renderer } from '../../render/renderer.ts';
 import { isWeakAndLow } from '../../tiles/tile-streaming.ts';
 import { stepStreet } from '../../traffic/street-traffic.ts';
 import { lookStick } from '../../ui/controls.ts';
@@ -79,21 +78,16 @@ export function stepVisibleCity(dt: number) {
   if (!isWeakAndLow()) {
     runGuarded('трава', updateGrass);
   }
-  if (!sequentialJob && !calmFrames && !qualityLevelState.frameGovernor!.skip) {
+  if (!qualityLevelState.frameGovernor!.skip) {
     if (qualityLevelState.isWatchingStats) {
       const renderInfo = renderer.info;
       frameCounters.triangles = renderInfo.render.triangles;
       frameCounters.calls = renderInfo.render.calls;
-      renderInfo.reset();
+      Object.assign(renderInfo.render, { triangles: 0, calls: 0, points: 0 });
     }
-    const isProfilingGpu = gpuProfiler && gpuProfiler.activePhase;
-    if (!isProfilingGpu) {
-      qualityLevelState.frameGovernor!.begin(qualityLevelState.isWatchingStats);
-    }
+    qualityLevelState.frameGovernor!.begin(qualityLevelState.isWatchingStats);
     renderFrame(dt || 0.016);
-    if (!isProfilingGpu) {
-      qualityLevelState.frameGovernor!.end();
-    }
+    qualityLevelState.frameGovernor!.end();
   }
 
   runGuarded('подписи', updateLandmarkLabels);

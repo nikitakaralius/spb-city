@@ -53,7 +53,6 @@ export const createStationSwitch = ({ metro, stage, materials, applyStationStyle
     metro.name = metroLines[lineIndex][stationIndex];
     const layout = layoutOf(metro.name, lineIndex) || 'col';
     showHall(layout);
-    materials.syncShaderVariant();
     applyStationStyle(metro.name, layout);
     signs.show(metro);
     metro.transfers = transfersFrom(metro.name, lineIndex);

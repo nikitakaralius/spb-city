@@ -1,9 +1,8 @@
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RGBAFormat } from 'three';
 import { releaseBuffer } from '../../../shared/geometry/mesh-unpack.ts';
 import { sharedUniforms } from '../../render/shared-uniforms.ts';
-import { isMobile } from '../../render/webgl-renderer.ts';
+import { isMobile } from '../../render/renderer.ts';
 import { tileStreamingState } from '../../tiles/tile-streaming.ts';
-import { snapshotCanvasOptions } from '../enter-city.ts';
 import { qualityLevel } from '../quality-level.ts';
 import { reportStage } from '../telemetry.ts';
 import type { Loading } from './loading.ts';
@@ -38,7 +37,6 @@ export function applyDrawnTextures(loading: Loading, messageEvent: MessageEvent<
 export function startDrawnTextures(loading: Loading) {
   loading.textureRequest = {
     foliageAtlasSize: isMobile || (qualityLevel < 1 && innerWidth < 900) ? 1024 : 2048,
-    canvasOptions: snapshotCanvasOptions,
   };
   if (!isMobile) {
     const textureWorker = new Worker(loading.workerUrl);

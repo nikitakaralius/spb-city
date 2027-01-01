@@ -1,10 +1,9 @@
 import { Mesh } from 'three';
 import wallFragment from '../../shaders/wall.frag.glsl';
 import wallVertex from '../../shaders/wall.vert.glsl';
-import { isAppleDesktop } from '../webgl-renderer.ts';
+import { isAppleDesktop } from '../renderer.ts';
 import { createMaterial } from '../materials.ts';
 import { tiles } from '../../tiles/tile-streaming.ts';
-import { postProcessingState } from '../post-processing.ts';
 import { horizonOcclusion } from '../draw-pass.ts';
 import type { EngineMaterial } from '../materials.ts';
 import type { EngineMesh } from '../draw-batching.ts';
@@ -14,7 +13,7 @@ let depthPrepassMaterial: EngineMaterial | null = null;
 /** ставит ближние стены первыми только в глубину */
 export const addDepthPrepass = (drawList: EngineMesh[]) => {
   if (
-    !(horizonOcclusion!.prepassDistance === 0 || postProcessingState.usesInlineGrade || isAppleDesktop) &&
+    !(horizonOcclusion!.prepassDistance === 0 || isAppleDesktop) &&
     (depthPrepassMaterial ||
       (depthPrepassMaterial = createMaterial(
         wallVertex,

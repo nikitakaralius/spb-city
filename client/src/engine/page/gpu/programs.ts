@@ -1,7 +1,7 @@
 import { describeBlend, describeCull, describeDepth } from './states.ts';
 import type { Material } from 'three';
 import type { Engine, ProgramAbout } from './engine.ts';
-import { INTEGER_ATTRIBUTES } from '../render/d3d-attributes.ts';
+import { INTEGER_ATTRIBUTES } from './integer-attributes.ts';
 import type { PipelineBuilder } from './pipeline-builder.ts';
 import type { Translator } from './translator.ts';
 import type { Column, Layout } from './buffers.ts';

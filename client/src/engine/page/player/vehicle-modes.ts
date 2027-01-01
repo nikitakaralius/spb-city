@@ -11,7 +11,7 @@ import { exterior } from '../driving/garage.ts';
 import { urlParams } from '../boot/page-context.ts';
 import { currentSky } from '../weather/day-state.ts';
 import { sharedUniforms } from '../render/shared-uniforms.ts';
-import { isMobile, renderer } from '../render/webgl-renderer.ts';
+import { isMobile, renderer } from '../render/renderer.ts';
 import { createMaterial } from '../render/materials.ts';
 import { coverWithSnapshot } from '../boot/enter-city.ts';
 import { addMesh, scene } from '../render/mesh-registry.ts';

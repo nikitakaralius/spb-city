@@ -1,28 +1,24 @@
 import { placementState } from '../../player/placement.ts';
 import { materialBaker } from '../../render/materials.ts';
 import { uploadQueue } from '../../render/mesh-registry.ts';
-import { postProcessingState } from '../../render/post-processing.ts';
 import {
   compileQuietUntil,
   compilingCount,
-  hasSequentialWork,
   hintedCompilingCount,
   isWanted,
   isWantedOrHinted,
   pendingTickets,
-  sequentialJob,
   shaderQueueState,
   urgentCompilingCount,
 } from '../../render/shader-queue.ts';
-import { gl, inlineGrade, isMobile, mustCompileInSequence, renderer, resizeRender } from '../../render/webgl-renderer.ts';
-import { isWallShaderFull, tileAssemblyState } from '../../tiles/tile-assembly.ts';
+import { isMobile, renderer, resizeRender } from '../../render/renderer.ts';
+import { tileAssemblyState } from '../../tiles/tile-assembly.ts';
 import { isWeakAndLow, missingTileCount } from '../../tiles/tile-streaming.ts';
-import { setLeanMode, visibilityState } from '../../tiles/visibility.ts';
+import { visibilityState } from '../../tiles/visibility.ts';
 import { joystick } from '../../ui/controls.ts';
 import { graphicsSettingDefs } from '../../ui/graphics-settings.ts';
-import { coverBriefly, isVeilUp } from '../enter-city.ts';
+import { coverBriefly } from '../enter-city.ts';
 import { createFrameGovernor, initialResolutionScale } from '../frame-governor.ts';
-import { createGpuSync } from '../gpu-profile.ts';
 import { applyQuality, gpuModel, gpuWeakness, isAutoQuality, qualityLevel, qualityLevelState, requestedQuality } from '../quality-level.ts';
 import { quality } from '../quality.ts';
 import { reportStage } from '../telemetry.ts';
@@ -40,19 +36,11 @@ export function setUpFrameGovernor(pacing: FramePacing) {
     }
   });
   qualityLevelState.frameGovernor = createFrameGovernor({
-    renderer,
+    timer: renderer.timer,
     isMobile,
     onCadence: (frameCadence) => reportStage('cad', frameCadence),
-    compilesInSequence: mustCompileInSequence,
-    wait: mustCompileInSequence && !isMobile ? null : createGpuSync(renderer),
-    jump: () => (!postProcessingState.usesInlineGrade || quality.lv ? 0 : 1),
     load: () => missingTileCount > 0 || uploadQueue.length > 0,
     hz90: () => pacing.frameCount90Hz > 20 && pacing.frameCount90Hz > pacing.frameCountFaster * 4,
-    weak: () => {
-      if (!qualityLevel) {
-        setLeanMode(true);
-      }
-    },
     calm: () => {
       const now = performance.now();
       const isCompileQuiet = !compilingCount && now > compileQuietUntil - 800;
@@ -73,7 +61,6 @@ export function setUpFrameGovernor(pacing: FramePacing) {
       resizeRender();
     },
     slow: isWeakAndLow,
-    low: () => !!gl.lowG,
     half: (isHalfRate: boolean) => {
       qualityLevelState.isHalfRateOn = isHalfRate;
     },
@@ -82,22 +69,14 @@ export function setUpFrameGovernor(pacing: FramePacing) {
         tileAssemblyState.pendingWallUpgrade();
       }
     },
-    ready: () =>
-      (mustCompileInSequence ? !!isWallShaderFull : !urgentCompilingCount && !pendingTickets.some(isWanted)) && !placementState.pendingJump,
+    ready: () => !urgentCompilingCount && !pendingTickets.some(isWanted) && !placementState.pendingJump,
     busy: () =>
-      !!(
-        placementState.pendingJump ||
-        sequentialJob ||
-        urgentCompilingCount ||
-        pendingTickets.some(isWanted) ||
-        placementState.playerMode == 'sub'
-      ),
+      !!(placementState.pendingJump || urgentCompilingCount || pendingTickets.some(isWanted) || placementState.playerMode == 'sub'),
     build: () => missingTileCount > 0,
     queue: () =>
       (isMobile && !qualityLevel && (compilingCount > 0 || materialBaker.left > 0 || pendingTickets.some(isWanted))) ||
-      (mustCompileInSequence
-        ? hasSequentialWork()
-        : urgentCompilingCount + hintedCompilingCount > 0 || pendingTickets.some(isWantedOrHinted)),
+      urgentCompilingCount + hintedCompilingCount > 0 ||
+      pendingTickets.some(isWantedOrHinted),
     level: (level: number, isQuiet: boolean | undefined, scale: number) => {
       if (!isQuiet && !joystick.pulledSince && !Object.values(placementState.pressedKeys).some(Boolean)) {
         coverBriefly();
@@ -105,12 +84,6 @@ export function setUpFrameGovernor(pacing: FramePacing) {
       applyQuality(level, scale);
     },
   });
-  if (inlineGrade && gl.slowG) {
-    setLeanMode(true);
-    if (!isVeilUp) {
-      qualityLevelState.frameGovernor!.reset();
-    }
-  }
   if (quality.weak && !qualityLevel) {
     qualityLevelState.economyLevel = 2;
     qualityLevelState.resolutionScale = initialResolutionScale(isMobile, 0, gpuWeakness() || 1);

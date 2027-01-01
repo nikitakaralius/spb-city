@@ -14,7 +14,8 @@ import treeFragment from '../shaders/tree.frag.glsl';
 import treeVertex from '../shaders/tree.vert.glsl';
 import type { GreeneryParts, PlantSpecies, TreeUniforms } from '../greenery.ts';
 import type { Uniform } from '../../render/shared-uniforms.ts';
-import type { BufferGeometry, Texture, WebGLRenderer } from 'three';
+import type { BufferGeometry, Texture } from 'three';
+import type { Renderer } from '../../gpu/renderer.ts';
 
 /** матрица съёмки дерева с одной из пяти сторон */
 const setFrameMatrix = (matrix: Matrix4, viewIndex: number, sphereCenter: number, sphereRadius: number) => {
@@ -44,32 +45,6 @@ const setFrameMatrix = (matrix: Matrix4, viewIndex: number, sphereCenter: number
   );
 };
 
-/** Внутренности three: буферы сглаженной цели; буфер цвета бывает списком. */
-interface TargetProperties {
-  __webglMultisampledFramebuffer?: WebGLFramebuffer;
-  __webglColorRenderbuffer?: WebGLRenderbuffer | WebGLRenderbuffer[];
-  __webglDepthRenderbuffer?: WebGLRenderbuffer;
-  __webglDepthbuffer?: WebGLRenderbuffer;
-}
-
-/** освобождает буферы сглаживания: после съёмки нужна только текстура */
-const freeMultisampleBuffers = (renderer: WebGLRenderer, atlasTarget: WebGLRenderTarget) => {
-  const targetProperties = renderer.properties.get(atlasTarget) as TargetProperties;
-  const gl = renderer.getContext() as WebGL2RenderingContext;
-  if (targetProperties.__webglMultisampledFramebuffer) {
-    gl.deleteFramebuffer(targetProperties.__webglMultisampledFramebuffer);
-  }
-  for (const renderbuffer of [
-    targetProperties.__webglColorRenderbuffer,
-    targetProperties.__webglDepthRenderbuffer,
-    targetProperties.__webglDepthbuffer,
-  ].flat()) {
-    if (renderbuffer) {
-      gl.deleteRenderbuffer(renderbuffer);
-    }
-  }
-};
-
 /** Атлас и какая зима на нём: -1 ещё не снят. */
 export interface ImpostorAtlas {
   target: WebGLRenderTarget | null;
@@ -81,7 +56,7 @@ export interface ImpostorAtlas {
 interface AtlasParts {
   makeMaterial: GreeneryParts['createMaterial'];
   makeInstanced: GreeneryParts['inst'];
-  renderer: WebGLRenderer;
+  renderer: Renderer;
   globalUniforms: GreeneryParts['sharedUniforms'];
   treeUniforms: TreeUniforms;
   species: PlantSpecies[];
@@ -165,7 +140,6 @@ export function createImpostorAtlas({ makeMaterial, makeInstanced, renderer, glo
     treeUniforms.uLr.value.x = previousLodRange;
     renderer.setRenderTarget(previousTarget);
     renderer.setClearColor(clearColor, clearAlpha);
-    freeMultisampleBuffers(renderer, atlasTarget);
     atlas.bakedWinter = globalUniforms.uWinter.value > 0.5 ? 1 : 0;
     return true;
   }

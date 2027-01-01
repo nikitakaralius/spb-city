@@ -19,7 +19,7 @@ import { createTowerLods, powerPylonBuilder, towerCraneBuilder } from '../props/
 import { createGeneratorQueue } from '../boot/frame-scheduler.ts';
 import { detailColliders } from './local-details.ts';
 import { makeUniform } from '../render/shared-uniforms.ts';
-import { isMobile, renderHeight } from '../render/webgl-renderer.ts';
+import { isMobile, renderHeight } from '../render/renderer.ts';
 import { createMaterial } from '../render/materials.ts';
 import { isLightDesktop, qualityLevel } from '../boot/quality-level.ts';
 import { addMesh, scene, uploadQueue, withBoundingSphere } from '../render/mesh-registry.ts';

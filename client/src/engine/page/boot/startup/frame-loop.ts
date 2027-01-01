@@ -8,21 +8,18 @@ import {
   compileScheduler,
   compilingCount,
   pendingTickets,
-  primeNextProgram,
-  sequentialJob,
-  shaderQueueState,
   shaderRevealQueue,
   shaderWarmupShaderQueue,
   stepShaderReveal,
 } from '../../render/shader-queue.ts';
-import { isMobile, mustCompileInSequence } from '../../render/webgl-renderer.ts';
-import { streamTiles, tiles } from '../../tiles/tile-streaming.ts';
+import { isMobile } from '../../render/renderer.ts';
+import { streamTiles } from '../../tiles/tile-streaming.ts';
 import { VIEWPOINTS } from '../../city/viewpoints.ts';
 import { drawMinimap, isMapOpen } from '../../ui/city-map.ts';
 import { gs } from '../../ui/graphics-settings.ts';
 import { weather } from '../../weather/day-state.ts';
-import { isContextLost, isVeilUp, liftVeil } from '../enter-city.ts';
-import { queryElement, resumeState } from '../page-context.ts';
+import { isGpuLost, isVeilUp, liftVeil } from '../enter-city.ts';
+import { resumeState } from '../page-context.ts';
 import { frameStats, qualityLevelState, updateScheduler } from '../quality-level.ts';
 import { sampleFrameForMidMode, sampleStartFrame } from '../quality.ts';
 import { assembleArrivedTiles, stepBuildQueue } from './arrived-tiles.ts';
@@ -49,7 +46,6 @@ export function createLoopState() {
     areFirstShadersReady: false,
     areStartTilesReady: false,
     isCityReady: false,
-    isCanvasShown: false,
     lastFrameAt: performance.now(),
     lastSlowTickAt: 0,
     lastMinimapAt: 0,
@@ -62,7 +58,7 @@ function stepFrameGovernor(pacing: FramePacing, elapsed: number, isCityReady: bo
     elapsed,
     isCityReady && !isVeilUp && !placementState.pendingJump && gs.fps > 0 && !isMapOpen && !pacing.isIdle,
   );
-  if (isCityReady && isVeilUp && !sequentialJob && qualityLevelState.frameGovernor!.probe()) {
+  if (isCityReady && isVeilUp && qualityLevelState.frameGovernor!.probe()) {
     qualityLevelState.frameGovernor!.begin();
     renderFrame(0);
     qualityLevelState.frameGovernor!.end();
@@ -87,24 +83,9 @@ function finishJump(dt: number) {
 function revealCity(loop: LoopState) {
   if (
     placementState.playerMode != 'intro' &&
-    (!sequentialJob || sequentialJob.isCheap) &&
     !(isVeilUp && compileScheduler && loop.isCityReady && compileScheduler.hold(pendingTickets, compilingCount > 0))
   ) {
     liftVeil();
-  }
-  if (
-    mustCompileInSequence &&
-    !isVeilUp &&
-    !loop.isCanvasShown &&
-    (loop.isCityReady ||
-      (!sequentialJob && tiles.size > 3 && performance.now() - (shaderQueueState.wallUpgradeWaitStart ||= performance.now()) > 6000))
-  ) {
-    loop.isCanvasShown = true;
-    if (queryElement('#hero')) {
-      shaderQueueState.nextSequentialCompileAt = 1 / 0;
-    }
-    queryElement('#c').style.display = '';
-    queryElement('#c').focus();
   }
 }
 
@@ -122,7 +103,7 @@ export function createFrameLoop(loading: Loading, loop: LoopState, pacing: Frame
   const warmBehindVeil = createVeilWarmup(loop.startSpot);
 
   const stepFrame = (now: number) => {
-    if (isContextLost) {
+    if (isGpuLost) {
       return;
     }
     requestAnimationFrame(handleAnimationFrame);
@@ -135,17 +116,14 @@ export function createFrameLoop(loading: Loading, loop: LoopState, pacing: Frame
     const dt = Math.min(0.05, (now - loop.lastFrameAt) / 1000);
     const elapsed = now - loop.lastFrameAt;
     loop.lastFrameAt = now;
-    stepShaders(loop, now, elapsed);
-    if (!mustCompileInSequence && loop.isCityReady && isVeilUp && placementState.playerMode == 'intro') {
+    stepShaders(loop, elapsed);
+    if (loop.isCityReady && isVeilUp && placementState.playerMode == 'intro') {
       weather.step(dt, camera.position);
     }
     stepFrameGovernor(pacing, elapsed, loop.isCityReady);
     countFrame(loading, pacing, elapsed);
     stepPlayer(dt);
     updateScheduler.step(dt);
-    if (isMobile && isVeilUp && loop.isCityReady) {
-      primeNextProgram();
-    }
     if (isVeilUp && loop.isCityReady && !placementState.pendingJump) {
       warmBehindVeil();
     }

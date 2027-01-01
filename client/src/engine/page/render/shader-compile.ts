@@ -1,6 +1,4 @@
 import { quality } from '../boot/quality.ts';
-import type { BatchState } from './draw-batching/batch-state.ts';
-import type { EngineMaterial } from './materials.ts';
 import type { ShaderArgs, ShaderTicket } from './shader-queue.ts';
 
 /** решает, какой шейдер и когда компилировать без рывков */
@@ -256,84 +254,5 @@ export function makeShaderClassifier(knownShaders: [shader: string, group: strin
               : defines.includes('AIR')
                 ? [group, 210]
                 : known;
-  };
-}
-
-/** рисует только готовые шейдеры, по одному новому за кадр */
-interface DrawGateParts {
-  prog: ShaderClassifier;
-  busy: () => boolean;
-  rest: () => boolean;
-  took: (programName: string) => void;
-}
-
-export type DrawGate = ReturnType<typeof createDrawGate>;
-
-export function createDrawGate({ prog: programInfo, busy: isBusy, rest: isResting, took: onCompiled }: DrawGateParts) {
-  let allowance = 0;
-  let hasCompiledSky = false;
-  let missedAt = -1000000000;
-  let mayStart = true;
-  let isInFrame = false;
-  let hasMissing = false;
-  const now = () => performance.now();
-  const tryUse = (material: EngineMaterial, isSky: number | undefined) => {
-    const state = material.userData.ok;
-    if (state.panoramaVerdict) {
-      return state.panoramaVerdict > 0;
-    }
-    if (state.r) {
-      if (!isSky && programInfo(state.a)[1] > 300) {
-        state.panoramaVerdict = -1;
-        return false;
-      }
-      if (!allowance || (!isSky && !hasCompiledSky)) {
-        hasMissing = true;
-        return false;
-      }
-      allowance = 0;
-      state.panoramaVerdict = 1;
-      mayStart = false;
-      if (isSky) {
-        hasCompiledSky = true;
-      }
-      onCompiled(programInfo(state.a)[0]);
-      return true;
-    }
-    state.want(1.5);
-    hasMissing = true;
-    return false;
-  };
-  return {
-    get isInFrame() {
-      return isInFrame;
-    },
-    begin() {
-      isInFrame = true;
-      hasMissing = false;
-      allowance = !isBusy() && (mayStart || !isResting()) ? 1 : 0;
-    },
-    end() {
-      isInFrame = false;
-      if (hasMissing) {
-        missedAt = now();
-      }
-      return hasMissing;
-    },
-    pick(object: BatchState) {
-      const material = object.sky
-        ? object.mainMaterial
-        : object.farMaterial ||
-          (object.reflectionMaterial
-            ? object.reflectionMaterial.isMaterial
-              ? object.reflectionMaterial
-              : (object.reflectionMaterial = (object.reflectionMaterial as () => EngineMaterial)())
-            : object.liteMaterial || object.mainMaterial);
-      return tryUse(material, object.sky) ? material : null;
-    },
-    hold: () => mayStart && now() - missedAt < 900 && !allowance,
-    next() {
-      mayStart = true;
-    },
   };
 }

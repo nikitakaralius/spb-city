@@ -13,22 +13,20 @@ import { createBloomPass } from './post-pipeline/bloom.ts';
 import { createFinalPass } from './post-pipeline/final-image.ts';
 import type { Flag } from '../../shared/math/scalar.ts';
 import type { GradeSettings } from './render-frame/main-pass.ts';
-import type { Matrix4, PerspectiveCamera, TextureDataType, WebGLRenderer } from 'three';
+import type { Matrix4, PerspectiveCamera } from 'three';
 import type { PostPrograms } from './post-pipeline/programs.ts';
 import type { PostTargets } from './post-pipeline/targets.ts';
 import type { PostUniforms } from './post-pipeline/uniforms.ts';
 import type { ScreenMaterials } from './post-pipeline/screen-materials.ts';
 import type { SharedUniforms } from './shared-uniforms.ts';
+import type { Renderer } from '../gpu/renderer.ts';
 
 /** цепочка постобработки: AO, лучи, отражения, TAA, свечение, сборка */
 export type PostPipeline = ReturnType<typeof createPostPipeline>;
 
 interface PostPipelineOptions {
-  renderer: WebGLRenderer;
+  renderer: Renderer;
   sharedUniforms: SharedUniforms;
-  maxSamples: number;
-  colorBufferType: TextureDataType;
-  mustCompileInSequence: boolean;
 }
 
 /** какие эффекты включены в этом кадре; `isCompiled` отвечает числом 0 или 1 */
@@ -56,17 +54,11 @@ export interface PostParts extends ScreenMaterials, Pick<PostTargets, 'frame' | 
   viewProj: Matrix4;
 }
 
-export function createPostPipeline({
-  renderer,
-  sharedUniforms,
-  maxSamples,
-  colorBufferType: hdrType,
-  mustCompileInSequence: compileSynchronously,
-}: PostPipelineOptions) {
+export function createPostPipeline({ renderer, sharedUniforms }: PostPipelineOptions) {
   const uniforms = createPostUniforms(sharedUniforms);
-  const materials = createScreenMaterials({ renderer, uniforms, compileSynchronously });
+  const materials = createScreenMaterials({ renderer, uniforms });
   const programs = createPrograms({ getMaterial: materials.getMaterial, sharedUniforms });
-  const { frame, targets, createTarget, hdrFormat, resize } = createTargets({ hdrType, maxSamples, uniforms, sharedUniforms });
+  const { frame, targets, createTarget, hdrFormat, resize } = createTargets({ uniforms, sharedUniforms });
   const effects: PostEffects = {
     useAo: false,
     useCheapAo: false,

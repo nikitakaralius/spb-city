@@ -35,23 +35,22 @@ export const createQuestions = (engine: Pick<Engine, 'answers'>, turn: () => num
       if (time === null && at >= turn() - KEPT) return null;
       sum += time ?? 0;
     }
-    return sum * 1e6;
+    return sum;
   };
 
   return {
-    create: (): Question => ({ isTime: false, from: 0, to: Infinity, answer: null }),
-    beginTime: (question: Question) => {
-      Object.assign(question, { isTime: true, from: turn(), to: Infinity, answer: null });
-      open = question;
+    beginTime: () => {
+      open = { isTime: true, from: turn(), to: Infinity, answer: null };
+      return open;
     },
     endTime: () => {
       if (open) open.to = turn();
       ended = open;
       open = null;
     },
-    askVisible: (question: Question) => {
-      Object.assign(question, { isTime: false, from: turn(), to: turn(), answer: null });
+    askVisible: (): Question => {
       seen.set(turn(), null);
+      return { isTime: false, from: turn(), to: turn(), answer: null };
     },
     /** Мерить ли отправку, которая сейчас уйдёт. */
     isTimed: () => {
@@ -59,7 +58,7 @@ export const createQuestions = (engine: Pick<Engine, 'answers'>, turn: () => num
       if (isNeeded) times.set(turn(), null);
       return isNeeded;
     },
-    /** null: ответа ещё нет. Время в наносекундах, как в WebGL. */
+    /** null: ответа ещё нет. Время в миллисекундах. */
     answer: (question: Question) => {
       if (question.answer !== null) return question.answer;
       if (question.to >= turn()) return null;

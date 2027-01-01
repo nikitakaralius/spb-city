@@ -3,15 +3,15 @@ import { quality } from '../../boot/quality.ts';
 import type { EngineMesh } from '../draw-batching.ts';
 import type { ShadowMap } from '../shadow-maps.ts';
 import type { SharedUniforms } from '../shared-uniforms.ts';
-import type { WebGLRenderer } from 'three';
 import type { LandmarkEntry } from '../landmark-streaming/create-landmark-streamer.ts';
+import type { Renderer } from '../../gpu/renderer.ts';
 
 /** обновление трёх каскадов теней порциями по кадрам */
 export interface ShadowCascadeParts {
   shadowMaps: ShadowMap[];
   mkSM: (size: number, cascadeIndex?: number) => ShadowMap;
   sharedUniforms: SharedUniforms;
-  renderer: WebGLRenderer;
+  renderer: Renderer;
   draw: (pass: string, camera: OrthographicCamera, cascadeIndex: number) => void;
   getLandmarks: () => LandmarkEntry[];
   lmSet: (landmark: LandmarkEntry, level: number) => boolean;
@@ -71,7 +71,7 @@ export function createShadowCascades({
     const vertexCount = geometry.index ? geometry.index.count : geometry.attributes.position.count;
     return (
       (Math.min(vertexCount, geometry.drawRange.count) / 3) *
-      (geometry.isInstancedBufferGeometry ? Math.min(geometry.instanceCount!, geometry._maxInstanceCount || 1000000000) : 1)
+      (geometry.isInstancedBufferGeometry ? Math.min(geometry.instanceCount!, 1000000000) : 1)
     );
   };
   const placeCamera = (camera: OrthographicCamera, cascade: number, center: Vector3, halfSize: number, sunDirection: Vector3) => {
@@ -186,7 +186,6 @@ export function createShadowCascades({
     near.skippedFrames = 0;
     sharedUniforms.uVP.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     renderer.initRenderTarget(near.r);
-    renderer.state.setScissorTest(false);
     renderer.copyTextureToTexture(nearStatic!.r.depthTexture!, near.r.depthTexture!);
     if (!isFlying) {
       shadows.casterFilter = 2;

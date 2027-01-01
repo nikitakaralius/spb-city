@@ -2,8 +2,7 @@ import { hooks } from '../../../../game.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { queryElement } from '../../boot/page-context.ts';
 import { enterCityState } from '../../boot/enter-city.ts';
-import { lastPlayerMoveAt, urgentShadersLeft } from '../../render/shader-queue.ts';
-import { mustCompileInSequence } from '../../render/webgl-renderer.ts';
+import { urgentShadersLeft } from '../../render/shader-queue.ts';
 import { tileStreamingState } from '../../tiles/tile-streaming.ts';
 import { streetTrafficState } from '../../traffic/street-traffic.ts';
 import { floodState } from '../../water/flood.ts';
@@ -103,19 +102,9 @@ const showAction = (newActionText: string) => {
 };
 
 const showStation = (stationName: string | null) => {
-  if (
-    mustCompileInSequence &&
-    stationName &&
-    enterCityState.isWorldReady &&
-    stationName !== metroModeState.preparedStation &&
-    performance.now() - lastPlayerMoveAt > 1500
-  ) {
-    metroModeState.preparedStation = stationName;
-    metroModeState.metro.prep(stationName, 1);
-  }
   if (stationName !== metroModeState.metroNearby) {
     metroModeState.metroNearby = stationName;
-    if (stationName && !mustCompileInSequence && enterCityState.isWorldReady && !urgentShadersLeft()) {
+    if (stationName && enterCityState.isWorldReady && !urgentShadersLeft()) {
       metroModeState.metro.prep();
     }
     const metroButton = queryElement('#metro');

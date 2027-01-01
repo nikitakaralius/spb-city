@@ -12,9 +12,8 @@ import { citySound, soundPan } from '../../player/surroundings.ts';
 import { riddenTram, tramModeState } from '../../player/tram-mode.ts';
 import { carState } from '../../player/vehicle-modes.ts';
 import { placeInstances } from '../../props/prop-geometries.ts';
-import { ShaderTicket, sequentialTickets } from '../../render/shader-queue.ts';
 import { makeUniform, sharedUniforms } from '../../render/shared-uniforms.ts';
-import { mustCompileInSequence, renderer } from '../../render/webgl-renderer.ts';
+import { renderer } from '../../render/renderer.ts';
 import { tileStreamingState } from '../../tiles/tile-streaming.ts';
 import { createCarTraffic } from '../../traffic/cars.ts';
 import { listMetroStations } from '../../traffic/metro-data.ts';
@@ -172,15 +171,6 @@ export function setUpMetro() {
     toast: showToast,
     makeUniform,
     findEntrance: (stationName: string) => metroModeState.metroStations.find((station) => station[0] == stationName),
-    slow:
-      mustCompileInSequence &&
-      ((startCompile: ShaderTicket['createMaterial'], onReady: ShaderTicket['onReady']) => {
-        const ticket = new ShaderTicket(['', '', ''], 0 as unknown as boolean);
-        ticket.createMaterial = startCompile;
-        ticket.onReady = onReady;
-        sequentialTickets.push(ticket);
-        return ticket;
-      }),
     fade: fadeThrough,
     out: () => leaveMetro(),
   });

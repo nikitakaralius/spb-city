@@ -2,9 +2,10 @@ import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { sea } from '../waves.ts';
 import { clearTarget, makeByteTarget, makeSingleMeshScene } from './pass-targets.ts';
 import { WAKE_POINTS, createWakeMesh } from './wake-mesh.ts';
-import type { Camera, RawShaderMaterial, WebGLRenderTarget, WebGLRenderer } from 'three';
+import type { Camera, RawShaderMaterial, WebGLRenderTarget } from 'three';
 import type { Player } from '../../player/placement.ts';
 import type { WaterUniforms } from './water-uniforms.ts';
+import type { Renderer } from '../../gpu/renderer.ts';
 
 /** сторона карты следов в метрах */
 const WAKE_SPAN = 300;
@@ -51,7 +52,7 @@ const startTrail = (bowX: number, bowY: number, heading: number, halfWidth: numb
 interface ShipWakesParts {
   isMobile: boolean;
   player: Player;
-  renderer: WebGLRenderer;
+  renderer: Renderer;
   uniforms: WaterUniforms;
   wakeMaterial: RawShaderMaterial;
   passCamera: Camera;

@@ -1,5 +1,5 @@
 import { placementState, player } from '../../player/placement.ts';
-import { isMobile } from '../../render/webgl-renderer.ts';
+import { isMobile } from '../../render/renderer.ts';
 import { isWeakAndLow } from '../../tiles/tile-streaming.ts';
 import { isMapOpen } from '../../ui/city-map.ts';
 import { gs } from '../../ui/graphics-settings.ts';

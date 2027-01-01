@@ -13,7 +13,7 @@ import { addMesh, scene } from '../../render/mesh-registry.ts';
 import { createScreenMaterial, runScreenPass } from '../../render/post-processing.ts';
 import { renderFrameState, waterProbe } from '../../render/render-frame.ts';
 import { makeUniform, sharedUniforms } from '../../render/shared-uniforms.ts';
-import { createColorTarget, isAppleDesktop, isMobile, mustCompileInSequence, renderer } from '../../render/webgl-renderer.ts';
+import { createColorTarget, isAppleDesktop, isMobile, renderer } from '../../render/renderer.ts';
 import skyVertex from '../../shaders/sky.vert.glsl';
 import skyFragment from '../../shaders/sky.frag.glsl';
 import { tileStreamingState } from '../../tiles/tile-streaming.ts';
@@ -54,7 +54,6 @@ export function setUpWater() {
     createScreenMaterial,
     pass: runScreenPass,
     player,
-    mustCompileInSequence,
     wet: (groundHeightState.isInsidePier = createPierIndex(tileStreamingState.city)),
     isWaterBlocked: floodState.isWaterBlocked,
     water: isWaterAt,

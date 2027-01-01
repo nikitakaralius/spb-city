@@ -12,10 +12,11 @@ import { createWaterGlints } from './create-night-lights/water-glints.ts';
 import type { City } from '../../../shared/city/decode.ts';
 import type { CreateMaterial } from '../materials.ts';
 import type { NightLightData } from './build-night-light-data.ts';
-import type { Object3D, WebGLRenderer } from 'three';
+import type { Object3D } from 'three';
 import type { Scene } from 'three';
 import type { SharedUniforms } from '../shared-uniforms.ts';
 import type { TowerLandmarks } from './create-night-lights/tower-lights.ts';
+import type { Renderer } from '../../gpu/renderer.ts';
 
 
 /** столько миллисекунд за кадр можно тратить на расстановку огней */
@@ -27,7 +28,7 @@ interface NightLightParts {
   sharedUniforms: SharedUniforms;
   createMaterial: CreateMaterial;
   scene: Scene;
-  renderer: WebGLRenderer;
+  renderer: Renderer;
   wet: (x: number, y: number) => boolean;
   near?: unknown;
   weak: false | (() => boolean);

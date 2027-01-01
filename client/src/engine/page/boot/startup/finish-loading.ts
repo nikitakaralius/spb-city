@@ -1,17 +1,8 @@
 import { player } from '../../player/placement.ts';
 import { citySound } from '../../player/surroundings.ts';
 import { renderFrame, renderFrameState } from '../../render/render-frame.ts';
-import {
-  allMeshLists,
-  compileScheduler,
-  pumpSequentialQueue,
-  pumpShaderQueue,
-  sequentialJob,
-  shaderTickets,
-  shaderWarmupShaderQueue,
-  shouldWaitForShaders,
-} from '../../render/shader-queue.ts';
-import { isMobile, mustCompileInSequence } from '../../render/webgl-renderer.ts';
+import { allMeshLists, compileScheduler, pumpShaderQueue, shaderWarmupShaderQueue, shouldWaitForShaders } from '../../render/shader-queue.ts';
+import { isMobile } from '../../render/renderer.ts';
 import { areTilesReady, missingTileCount, streamTiles } from '../../tiles/tile-streaming.ts';
 import { enterCityState, isVeilUp, restoreAfterReload, updateLoadingProgress } from '../enter-city.ts';
 import { queryElement, resumeState } from '../page-context.ts';
@@ -28,10 +19,6 @@ export async function waitForFirstFrame(loading: Loading, loop: LoopState) {
   for (; !loop.areFirstShadersReady || !loading.hasLandmarks || (!loading.treePixels && !isMobile);) {
     if (loading.startupError) {
       throw loading.startupError;
-    }
-    if (mustCompileInSequence) {
-      pumpSequentialQueue();
-      loop.areFirstShadersReady = [...shaderTickets.values()].slice(0, 10).every((ticket) => ticket.r);
     }
     if (compileScheduler && loop.areFirstShadersReady) {
       pumpShaderQueue(9, 1);
@@ -76,7 +63,7 @@ function markCityReady(loop: LoopState) {
     player.yaw = savedYaw;
     renderFrameState.framesSinceReset = 0;
   }
-  if (isMobile && !mustCompileInSequence) {
+  if (isMobile) {
     requestFullShaders();
   }
   queryElement('#start').classList.add('ready');
@@ -98,7 +85,7 @@ export function finishLoading(loading: Loading, loop: LoopState) {
       reportStage('near');
       drawHiddenFrame();
     });
-  if (loop.areStartTilesReady && !sequentialJob && areShadersWarm) {
+  if (loop.areStartTilesReady && areShadersWarm) {
     markCityReady(loop);
   }
 }

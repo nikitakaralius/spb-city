@@ -1,12 +1,13 @@
-import type { Camera, InterleavedBuffer, InterleavedBufferAttribute, Scene, WebGLRenderTarget, WebGLRenderer } from 'three';
+import type { Camera, InterleavedBuffer, InterleavedBufferAttribute, Scene, WebGLRenderTarget } from 'three';
 import type { EngineGeometry, EngineMesh } from './draw-batching.ts';
 import type { EngineMaterial } from './materials.ts';
-import type { MaterialProps, UploadedBuffer } from './three-internals.ts';
+import type { UploadedBuffer } from './three-internals.ts';
 import type { ShadowMap } from './shadow-maps.ts';
+import type { Renderer } from '../gpu/renderer.ts';
 
 /** прогревает шейдеры порциями до показа, ждёт GPU */
 interface ShaderWarmupParts {
-  renderer: WebGLRenderer;
+  renderer: Renderer;
   scene: Scene;
   camera: Camera;
   getSceneTarget: () => WebGLRenderTarget;
@@ -27,16 +28,13 @@ export interface ShaderWarmup {
 }
 
 export function createShaderWarmup({ renderer, scene, camera, getSceneTarget: getTarget, shadowMaps }: ShaderWarmupParts) {
-  const gl = renderer.getContext() as WebGL2RenderingContext;
-  const properties = renderer.properties;
   const compiledKeys = new Set<string>();
   const meshState = new WeakMap<EngineMesh, number>();
   const geometrySignatures = new WeakMap<EngineGeometry, string>();
   const sceneChildren = scene.children;
-  let fence: WebGLSync | null = null;
+  let isWaiting = false;
   let fenceTime = 0;
   let batchLimit = 2;
-  const unused = 0;
   let batchCount = 0;
   let programCounter = 0;
   let phase = 0;
@@ -75,8 +73,7 @@ export function createShaderWarmup({ renderer, scene, camera, getSceneTarget: ge
       return 0;
     }
     const programState = material.userData.ok;
-    const program = programState.program;
-    return (program ? program.isReady() : programState.r)
+    return (programState.isCompiled || programState.r)
       ? prefix +
           (programState.programNumber ||= ++programCounter) +
           '|' +
@@ -108,25 +105,20 @@ export function createShaderWarmup({ renderer, scene, camera, getSceneTarget: ge
     }
   };
   warmup.busy = () => {
-    if (!fence) {
+    if (!isWaiting) {
       return false;
     }
-    if (gl.getSyncParameter(fence, gl.SYNC_STATUS) != gl.SIGNALED && performance.now() - fenceTime < 4000) {
+    if (renderer.isBusy() && performance.now() - fenceTime < 4000) {
       return true;
     }
-    gl.deleteSync(fence);
-    fence = null;
+    isWaiting = false;
     const elapsed = performance.now() - fenceTime;
     batchLimit = elapsed < 25 ? Math.min(16, batchLimit * 2) : elapsed > 120 ? 1 : batchLimit;
     return false;
   };
   warmup.mark = () => {
-    if (fence) {
-      gl.deleteSync(fence);
-    }
-    fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    isWaiting = true;
     fenceTime = performance.now();
-    gl.flush();
   };
   warmup.step = (meshLists) => {
     if (warmup.busy()) {
@@ -203,7 +195,7 @@ export function createShaderWarmup({ renderer, scene, camera, getSceneTarget: ge
     return true;
   };
   warmup.own = (ownedMesh) => {
-    ownedMesh.userData.ok.program = (properties.get(ownedMesh) as MaterialProps).currentProgram;
+    ownedMesh.userData.ok.isCompiled = true;
   };
   warmup.go = (goLists, isReady, onFirstFrame) => {
     const now = performance.now();

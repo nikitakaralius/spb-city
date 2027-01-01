@@ -20,9 +20,9 @@ import { createShadowCascades } from './shadow-cascades/create-shadow-cascades.t
 import { createStreamingShadowCascades } from './shadow-cascades/create-streaming-shadow-cascades.ts';
 import personVertex from '../people/shaders/person.vert.glsl';
 import { sharedUniforms } from './shared-uniforms.ts';
-import { gl, isMobile, mustCompileInSequence, renderer } from './webgl-renderer.ts';
+import { isMobile, renderer } from './renderer.ts';
 import { shaderIdOf, sharedMaterials } from './materials.ts';
-import { pendingTickets, requestShader, sequentialTickets } from './shader-queue.ts';
+import { pendingTickets, requestShader } from './shader-queue.ts';
 import { isLightDesktop, qualityLevel, qualityLevelState, updateScheduler } from '../boot/quality-level.ts';
 import { detailTiles, tiles } from '../tiles/tile-streaming.ts';
 import { player } from '../player/placement.ts';
@@ -49,12 +49,12 @@ export function readShadowMode() {
   startedWeakOnMobile = isMobile && quality.weak;
 }
 
-export const useSimpleShadows = () => (mustCompileInSequence || startedWeakOnMobile) && gs.shadow < 1.5 && gs.gi < 1.5;
+export const useSimpleShadows = () => startedWeakOnMobile && gs.shadow < 1.5 && gs.gi < 1.5;
 
 /** переводит материалы на полные тени по мере готовности */
 export const upgradeSimpleShadows = () => {
   shadowMapsState.hasSimpleShadowMaterials = 0;
-  for (const ticket of mustCompileInSequence ? sequentialTickets : pendingTickets) {
+  for (const ticket of pendingTickets) {
     if (ticket.usesSimpleShadows) {
       ticket.w = 0;
     }
@@ -361,7 +361,7 @@ export function drawShadows() {
     renderer.setRenderTarget(target);
     renderer.clear();
     drawPass('d', sunCamera, cascadeIndex);
-    gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.COLOR_ATTACHMENT0]);
+    renderer.forgetColor();
     for (const landmark of landmarkEntries) {
       landmark.mesh.userData.isHidden = false;
     }

@@ -6,7 +6,7 @@ import { placementState, player } from '../../player/placement.ts';
 import { addStaticMeshes } from '../../render/landmark-streaming.ts';
 import { addMesh, dropMesh } from '../../render/mesh-registry.ts';
 import { makeUniform } from '../../render/shared-uniforms.ts';
-import { isMobile } from '../../render/webgl-renderer.ts';
+import { isMobile } from '../../render/renderer.ts';
 import genericFragment from '../../shaders/surface/generic.frag.glsl';
 import genericVertex from '../../shaders/surface/generic.vert.glsl';
 import { tileMatrix } from '../../tiles/tile-assembly.ts';

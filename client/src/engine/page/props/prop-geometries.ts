@@ -7,7 +7,7 @@ import instancedVertex from '../shaders/surface/instanced.vert.glsl';
 import { createGrassField } from './grass.ts';
 import { currentSky } from '../weather/day-state.ts';
 import { makeUniform } from '../render/shared-uniforms.ts';
-import { isMobile } from '../render/webgl-renderer.ts';
+import { isMobile } from '../render/renderer.ts';
 import { isLightDesktop, qualityLevel, qualityLevelState } from '../boot/quality-level.ts';
 import { addMesh } from '../render/mesh-registry.ts';
 import { detailTiles, tileStreamingState } from '../tiles/tile-streaming.ts';

@@ -26,13 +26,10 @@
   if(m==34){vec4 t=mt(15.,u*.2+vP.y*.13);c=k*(.72+.4*t.a);c=mix(c,c*vec3(.36,.33,.3),clamp(gr.a*.5+hid*.55+(1.-cv)*.35+.3*smoothstep(.2,.9,Ng.y)*ns.g,0.,.85));ks=.3;gz=24.;f0=vec3(.04);ao*=cv;c=mix(c,vec3(.86,.9,.98),snow);}
   else{vec4 t=mt(0.,u*.45);float p=smoothstep(.42,.8,gr.a*.5+hid*.45+(1.-cv)*.5+ns.r*.42+.22*Ng.y);N=bp(N,t.rg,.45);vec3 vd=mix(vec3(.13,.27,.215),vec3(.2,.35,.3),t.a);c=mix(k*.75,vd,p*.62)*(.7+.6*t.a);
    f0=mix(k*1.5+vec3(.05,.035,.02),vec3(.03),p*.8)*(.75+.5*ns.g);kl=.62+.3*p;ks=1.-.55*p;gz=mix(46.,12.,p);lm=1.;ao*=cv;c=mix(c,vec3(.86,.9,.98),snow);if(snow>.4)ks*=.2;}}
-#ifndef LMF
  else if(m==40){ // крашеная сталь корабля: листы, заклёпки, ржавые подтёки
   vec2 p=vec2(abs(N.y)>.7?vP.x:u.x,abs(N.y)>.7?vP.z:vP.y)/vec2(5.2,1.35);p.x+=.5*mod(floor(p.y),2.);vec2 f=fract(p),e=min(f,1.-f)*vec2(5.2,1.35);float r=h2(floor(p)),w=smoothstep(.09,.02,px),j=smoothstep(.03+px,.008,min(e.x,e.y)),rv=(1.-smoothstep(.018,.028,length(vec2(fract((e.x<.1?p.y*1.35:p.x*5.2)*8.)-.5,(min(e.x,e.y)-.07)*8.)*.125)))*smoothstep(.02,.006,px);
   vec4 t=mt(7.,u*.3);c=k*(.9+.09*r)*(.92+.12*ns.r);c*=1.-.24*j*w;c+=c*rv*.35;c=mix(c,vec3(.2,.075,.03),smoothstep(.5,.95,gr.a*.75+ns.g*.35+j*.12)*.55);N=bp(N,(ns.rg-.5)*.16+t.rg*.12*w,1.);f0=vec3(.05);ks=.75;gz=55.;kl=.95;c=mix(c,vec3(.86,.9,.98),snow);}
-#endif
  else if(m==17){c=k*(.88+.18*ns.r);c=mix(c,c*vec3(.5,.45,.4),gr.a*.15+hid*.3);f0=k*.35+.05;ks=.8;gz=70.;kl=.85;c=mix(c,vec3(.86,.9,.98),snow);}
-#ifndef LMF
  else if(m==21){ // изразцы и смальта глав Спаса: спираль, грани, глазурь
   float a=fract(u.x+u.y*vK.a*2.),b=a<.33?0.:a<.66?1.:2.,g=fract(a*3.);c=b<.5?k:b<1.5?lin(vec3(.93,.92,.88)):mix(lin(vec3(.12,.42,.36)),lin(vec3(.85,.62,.16)),step(.5,fract(u.y*6.)));
   float w=smoothstep(.02,.005,fwidth(u.y)),v=fract(u.y*22.);vec2 id=vec2(floor(u.x+u.y*vK.a*2.)*3.+b,floor(u.y*22.));float r=h2(id);N=bp(N,vec2((g-.5)*.9,((.5-v)*.55+(r-.5)*.25)*w),1.);c*=(.72+.5*r*w+.14)*(1.-.45*smoothstep(.36,.49,abs(g-.5)))*(1.-.35*w*step(.88,v));
@@ -64,7 +61,6 @@
   vec2 i=floor(u),f=abs(fract(u)-.5),fw=fwidth(u),j2=smoothstep(.485-fw,.5-fw*.4,f)*smoothstep(.45,.1,fw);float r=h2(i),v=smoothstep(.6,.15,max(fw.x,fw.y));c=k*(.95+.08*(r-.5)*v)*(.94+.08*ns.r)*(1.-.36*max(j2.x,j2.y));c=mix(c,c*vec3(.66,.63,.58),hid*.3);
   N=bp(N,(vec2(h2(i+3.),h2(i+9.))-.5)*.05*v,1.);f0=vec3(.2);ks=.9;gz=46.;kl=.85;c=mix(c,vec3(.86,.9,.98),snow);}
  else if(m==20){c=k*(.8+.3*ns.r);vec2 f=fract(u*3.)-.5;float a=atan(f.x,f.y),r=length(f),s=step(r,.17+.09*cos(a*5.));c=mix(c,vec3(.6,.32,.07),s);f0=mix(vec3(.06),vec3(1.,.65,.25),s);ks=.5+.5*s;gz=90.;lm=s;kl=1.-.6*s;}
-#endif
  else if(m==18){vec2 q=u,id=floor(q+.5);float l=min(abs(fract(q.x)-.5),abs(fract(q.y)-.5)),g=smoothstep(.02,.05,l),F=.25+.75*pow(1.-max(dot(N,V),0.),4.);bool al=k.g<.001;
   vec3 q3=((al?vec3(.05):k)*.12+vec3(1.,.8,.5)*uNight*.3*(al?1.2+.5*n2(q*.9):(abs(vK.a-.75)<.02?.1+.95*step(h2(floor(q*.5+.5)+floor(vP.xz*.02)),.36):vK.a<.98?.42+.2*n2(q*vec2(.5,.9)):vP.x<-6900.&&vP.z<-4900.?.16+.6*step(h2(vec2(floor(vP.y/4.2),floor((vP.x+vP.z)/8.))),.42):(.22+.95*smoothstep(.3,.7,n2(vP.xz*.21+vP.y*.13)))*(.88+.24*h2(id)))))*(1.-F);
   float fw=max(length(dFdx(q)),length(dFdy(q))),e=mix(.9,g,smoothstep(.45,.12,fw));N=bp(N,(vec2(h2(id),h2(id+3.7))-.5)*.07*smoothstep(.45,.12,fw),1.);c=vec3(.3)*(.7+.5*ns.r);kl=1.-e;f0=vec3(.24);ks=e;gz=320.;ad=q3*e;ao=mix(ao,1.,.5);wg=false;}

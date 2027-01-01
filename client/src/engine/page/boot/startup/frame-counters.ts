@@ -1,7 +1,7 @@
 import { landmarkLodState } from '../../landmarks/landmark-lod.ts';
 import { placementState } from '../../player/placement.ts';
 import { pendingTickets } from '../../render/shader-queue.ts';
-import { renderHeight, renderWidth, renderer, resizeRender, windowHeight, windowWidth } from '../../render/webgl-renderer.ts';
+import { renderHeight, renderWidth, renderer, resizeRender, windowHeight, windowWidth } from '../../render/renderer.ts';
 import { isWeakAndLow, missingTileCount } from '../../tiles/tile-streaming.ts';
 import { isMapOpen } from '../../ui/city-map.ts';
 import { frameCounters, qualityLevelState } from '../quality-level.ts';

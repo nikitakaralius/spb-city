@@ -5,7 +5,7 @@ import { landmarkLodState, landmarkStreamer } from '../../landmarks/landmark-lod
 import { detailClearings } from '../../landmarks/local-details.ts';
 import { allPlaces } from '../../places/registry.ts';
 import { placementState, player } from '../../player/placement.ts';
-import { gl, isMobile } from '../../render/webgl-renderer.ts';
+import { isMobile } from '../../render/renderer.ts';
 import { areTilesReady, detailTiles, idleWorkers, missingTileCount, streamTiles, tiles } from '../../tiles/tile-streaming.ts';
 import { packedMetroData } from '../../traffic/metro.ts';
 import { enterCityState } from '../enter-city.ts';
@@ -136,11 +136,9 @@ export function startFirstTileWorkers(loading: Loading, cityBytes: Uint8Array<Ar
 export function releaseMemoryOnExit(loading: Loading) {
   if (isMobile && /Android/.test(navigator.userAgent) && (quality.weak || navigator.deviceMemory! <= 4)) {
     addEventListener('pagehide', () => {
-      document.addEventListener('webglcontextlost', (lostEvent) => lostEvent.stopPropagation(), true);
       for (const worker of loading.tileWorkers) {
         worker.terminate();
       }
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
     });
     addEventListener('pageshow', (pageShowEvent) => pageShowEvent.persisted && leaveQuietly(() => location.reload()));
   }

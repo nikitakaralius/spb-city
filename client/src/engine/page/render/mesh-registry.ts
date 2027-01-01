@@ -1,28 +1,16 @@
 import { Mesh, Scene, Sphere, Vector3 } from 'three';
 import basicDecalFragment from '../shaders/lite/basic-decal.frag.glsl';
-import liteGenericFragment from '../shaders/lite/lite-generic.frag.glsl';
 import liteVehicleFragment from '../shaders/lite/lite-vehicle.frag.glsl';
 import wallVertex from '../shaders/wall.vert.glsl';
-import genericFragment from '../shaders/surface/generic.frag.glsl';
 import genericVertex from '../shaders/surface/generic.vert.glsl';
 import instancedFragment from '../shaders/surface/instanced.frag.glsl';
 import instancedSimpleFragment from '../shaders/surface/instanced-simple.frag.glsl';
 import instancedVertex from '../shaders/surface/instanced.vert.glsl';
 import { releaseBuffer } from '../../shared/geometry/mesh-unpack.ts';
-import { toFixedPointGeometry } from './d3d-attributes.ts';
 import { carFragment } from '../traffic/car-rendering.ts';
 import carVertex from '../traffic/shaders/car.vert.glsl';
 import { BatchState } from './draw-batching.ts';
-import { mustCompileInSequence } from './webgl-renderer.ts';
-import {
-  acquireMaterial,
-  activeMaterialOf,
-  keepLiteDefine,
-  liteFragmentFor,
-  needsFullShader,
-  releaseMaterial,
-  shaderIdOf,
-} from './materials.ts';
+import { acquireMaterial, activeMaterialOf, keepLiteDefine, liteFragmentFor, releaseMaterial, shaderIdOf } from './materials.ts';
 import { compileScheduler } from './shader-queue.ts';
 import { isVeilUp } from '../boot/enter-city.ts';
 import { visibilityStateVisibility } from '../tiles/visibility.ts';
@@ -65,21 +53,8 @@ export const addMesh = (
   defines = '',
   options: MaterialOptions = {},
 ): EngineMesh => {
-  uniforms = toFixedPointGeometry(geometry, uniforms, defines);
-  const isSequentialLandmark =
-    mustCompileInSequence &&
-    fragment === genericFragment &&
-    defines ==
-      `#define LM
-`;
-  const needsFull = isSequentialLandmark && needsFullShader(geometry);
   const material = acquireMaterial(vertex, fragment, uniforms, {
-    defines:
-      isSequentialLandmark && !needsFull
-        ? defines +
-          `#define LMF
-`
-        : defines,
+    defines,
     ...options,
   });
   const mesh = new Mesh(geometry, material) as unknown as EngineMesh;
@@ -87,7 +62,6 @@ export const addMesh = (
   mesh.matrixAutoUpdate = false;
   mesh.userData = new BatchState({
     mainMaterial: material,
-    needsFullShader: needsFull,
     hasInstanceData: !!geometry.attributes.iA,
     isInstanced: !!geometry.isInstancedBufferGeometry,
     depthMaterial: options.noShadow
@@ -102,14 +76,12 @@ export const addMesh = (
     uO: uniforms.uO && uniforms.uO.value,
     sortRank: (options.renderOrder || 0) * 100000000 + materialSortRank(vertex, defines) * 1000000,
     liteMaterial:
-      liteFragmentFor(fragment, defines) && (mustCompileInSequence || fragment !== instancedFragment || vertex === instancedVertex)
+      liteFragmentFor(fragment, defines) && (fragment !== instancedFragment || vertex === instancedVertex)
         ? acquireMaterial(vertex, liteFragmentFor(fragment, defines) as string, uniforms, {
             ...options,
             defines: keepLiteDefine(defines),
           })
-        : mustCompileInSequence
-          ? null
-          : fragment === instancedFragment && vertex !== instancedVertex && !defines
+        : fragment === instancedFragment && vertex !== instancedVertex && !defines
             ? acquireMaterial(vertex, instancedSimpleFragment, uniforms, {
                 defines,
                 ...options,
@@ -125,17 +97,6 @@ export const addMesh = (
             acquireMaterial(vertex, fragment === carFragment ? liteVehicleFragment : basicDecalFragment, uniforms, {
               ...options,
               defines: fragment === carFragment ? '' : defines,
-            })
-        : undefined,
-    reflectionMaterial:
-      compileScheduler &&
-      defines ==
-        `#define LM
-`
-        ? () =>
-            acquireMaterial(vertex, liteGenericFragment, uniforms, {
-              ...options,
-              defines,
             })
         : undefined,
     refl: options.refl !== false,
@@ -182,7 +143,6 @@ export const scheduleUploads = () => {
         if (
           !ticket.r &&
           (drawState.on &&
-            !(drawState.needsFullShader && !(drawState.z < 90)) &&
             ((drawState.z || 0) < 500 ? ticket.see(drawState.liteMaterial ? 3 : 2) : ticket.want(drawState.liteMaterial ? 3 : 1)),
           !drawState.liteMaterial || !drawState.liteMaterial.userData.ok.r)
         ) {

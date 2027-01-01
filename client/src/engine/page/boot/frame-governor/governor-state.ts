@@ -2,29 +2,23 @@ import { createCadenceProbe } from './cadence-probe.ts';
 import { discardSamples } from './frame-samples.ts';
 import { startStep } from './quality-control.ts';
 import { resolutionStepsFor } from './quality-steps.ts';
-import type { WebGLRenderer } from 'three';
+import type { RendererTimer } from './gpu-timer.ts';
 
 /** давно в прошлом: отсчёт от события, которого ещё не было */
 export const LONG_AGO = -1000000000;
 
-/** замеры времени кадра */
 /** что движок рассказывает регулятору и чем даёт управлять */
 export interface GovernorHost {
-  renderer: WebGLRenderer;
+  /** null: видеокарта время не отдаёт */
+  timer: RendererTimer | null;
   isMobile: boolean;
   on: boolean;
   apple: boolean;
-  compilesInSequence: boolean;
-  /** дождаться видеокарты, вернуть время */
-  wait: (() => number) | null;
   onCadence?: (refreshRate: number) => void;
-  jump: () => number;
   load?: () => boolean;
   hz90?: () => boolean;
-  weak?: () => void;
   calm?: () => boolean;
   slow?: () => unknown;
-  low?: () => boolean;
   qualityLevel: () => number;
   dpr: () => number;
   resOf: (level: number) => number;
@@ -61,18 +55,6 @@ export interface PhoneTrial {
   frameMs: number;
   totalMs: number;
   windows: number;
-}
-
-interface SharpnessJump {
-  top: number;
-  mid: number;
-  low: number;
-  returnedAt: number[];
-}
-
-interface JumpRecord {
-  at: number;
-  averageMs?: number;
 }
 
 export type FrameSamples = ReturnType<typeof createSamples>;
@@ -166,9 +148,6 @@ const createPhoneState = () => ({
   halfRateFloor: 0,
   returnStep: null as number | null,
   returnCount: 0,
-  /** резкий подъём чёткости после пробных кадров: ступени, на которые можно отступить */
-  jump: null as SharpnessJump | null,
-  jumpRecord: null as JumpRecord | null,
   loadingAt: 0,
   slowStreak: 0,
   busySlowCount: 0,
@@ -186,29 +165,20 @@ const createPhone30State = () => ({
   cadencePhase: 0,
 });
 
-/** замер полного времени кадра ожиданием видеокарты */
-const createProbeState = (host: GovernorHost, isMobile: boolean) => ({
+/** замер видеокарты до входа в город */
+const createProbeState = () => ({
   state: 0,
   startedAt: 0,
-  count: 0,
-  isDone: !isMobile || !host.wait,
-  isProbing: 0,
   beginAt: 0,
-  waitedBefore: 0,
-  waitedAtBegin: 0,
-  frames: [] as number[][],
-  workLeft: 0,
-  workAskedAt: LONG_AGO,
-  workSamples: [] as number[],
 });
 
 /** всё, что помнит регулятор */
-export const createGovernorState = (host: GovernorHost, hasGpuTimer: boolean) => {
+export const createGovernorState = (host: GovernorHost) => {
   const isMobile = host.isMobile;
   const governor = {
     host,
     isMobile,
-    hasGpuTimer,
+    hasGpuTimer: !!host.timer,
     resolutionSteps: resolutionStepsFor(isMobile),
     cadence: createCadenceProbe(host.onCadence),
     samples: createSamples(),
@@ -216,7 +186,7 @@ export const createGovernorState = (host: GovernorHost, hasGpuTimer: boolean) =>
     desktop: createDesktopState(),
     phone: createPhoneState(),
     phone30: createPhone30State(),
-    probe: createProbeState(host, isMobile),
+    probe: createProbeState(),
   };
   governor.quality.step = startStep(governor);
   return governor;
@@ -238,7 +208,7 @@ export const forgetDesktopDecisions = (governor: Governor) => {
 
 /** забывает, на каких ступенях телефону было медленно */
 export const forgetPhoneDecisions = ({ phone, quality }: Governor) => {
-  phone.slowStep = phone.trial = phone.returnStep = phone.jumpRecord = phone.jump = null;
+  phone.slowStep = phone.trial = phone.returnStep = null;
   phone.relapsesByStep.length = 0;
   phone.stepFloor = 1;
   phone.relapses = phone.failedTrials = phone.trialsWon = phone.ecoTrials = phone.heavyWindows = 0;

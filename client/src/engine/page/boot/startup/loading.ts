@@ -1,7 +1,7 @@
 import { clamp } from '../../../shared/math/scalar.ts';
 import { pendingTileJobs } from '../../../shared/tiles/tile-streaming.ts';
 import { player } from '../../player/placement.ts';
-import { isMobile } from '../../render/webgl-renderer.ts';
+import { isMobile } from '../../render/renderer.ts';
 import { quickReadyRadii, tileStreamingState, tilesAround } from '../../tiles/tile-streaming.ts';
 import { qualityLevel } from '../quality-level.ts';
 import { quality } from '../quality.ts';
@@ -12,7 +12,6 @@ import type { TileWorker } from '../../tiles/tile-streaming.ts';
 /** заказ рисунков фасадов и деревьев воркеру */
 export interface TextureRequest {
   foliageAtlasSize: number;
-  canvasOptions: CanvasRenderingContext2DSettings;
 }
 
 /** всё, что собирается, пока город грузится */

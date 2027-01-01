@@ -1,7 +1,6 @@
 import { vectorLength } from '../../../shared/math/vector-length.ts';
-import { isMobile, renderHeight } from '../webgl-renderer.ts';
+import { isMobile, renderHeight } from '../renderer.ts';
 import { activeMaterialOf } from '../materials.ts';
-import { drawGate } from '../shader-queue.ts';
 import { isIntegratedGpu, isLightDesktop, qualityLevel, qualityLevelState } from '../../boot/quality-level.ts';
 import { isMovingCaster } from '../shadow-maps.ts';
 import { meshes } from '../mesh-registry.ts';
@@ -9,7 +8,6 @@ import { detailTiles, tiles } from '../../tiles/tile-streaming.ts';
 import { leanMode } from '../../tiles/visibility.ts';
 import { player } from '../../player/placement.ts';
 import { renderFrameState, waterProbe } from '../render-frame.ts';
-import { postProcessingState } from '../post-processing.ts';
 import { areBoundsVisible, isSphereVisible, isBoxVisible, frustumPlanes } from './view-frustum.ts';
 import { cullBlocks } from './tile-blocks.ts';
 import { horizonOcclusion, farShaderDistances } from '../draw-pass.ts';
@@ -99,17 +97,8 @@ const isMeshNeeded = (mesh: EngineMesh, meshInfo: BatchState, geometry: EngineGe
 
 /** выбирает участок геометрии по расстоянию и проходу, false: рисовать нечего */
 const chooseDrawRange = (meshInfo: BatchState, geometry: EngineGeometry) => {
-  const shouldUseCompact =
-    postProcessingState.usesInlineGrade &&
-    leanMode.on &&
-    selection.pass == 'm' &&
-    meshInfo.compactRange &&
-    meshInfo.farMaterial &&
-    meshInfo.farMaterial.userData.ok.r &&
-    meshInfo.z > (player.eyeHeight > 30 ? 250 : 90);
-  const rangeEnd = shouldUseCompact
-    ? meshInfo.compactRange![2]
-    : meshInfo.isMaterialSwapped && selection.pass != 'd' && selection.pass != 'r'
+  const rangeEnd =
+    meshInfo.isMaterialSwapped && selection.pass != 'd' && selection.pass != 'r'
       ? meshInfo.compactRange
         ? meshInfo.compactRange[1]
         : 1 / 0
@@ -118,20 +107,7 @@ const chooseDrawRange = (meshInfo: BatchState, geometry: EngineGeometry) => {
     return false;
   }
   const rangeStart = isMobile
-    ? shouldUseCompact
-      ? meshInfo.compactRange![0]
-      : postProcessingState.usesInlineGrade && leanMode.on && selection.pass == 'm'
-        ? meshInfo.z > 60
-          ? meshInfo.farRangeStart
-          : player.eyeHeight > 30
-            ? meshInfo.midRangeStart
-            : 0
-        : postProcessingState.usesInlineGrade &&
-            (selection.pass == 'd' ? selection.cascadeIndex : selection.pass == 'r' || meshInfo.z > 520)
-          ? meshInfo.z > 900 || (selection.pass == 'd' && selection.cascadeIndex)
-            ? meshInfo.farRangeStart
-            : meshInfo.midRangeStart
-          : 0
+    ? 0
     : selection.pass == 'd'
       ? selection.cascadeIndex > 1 && !meshInfo.isMaterialSwapped
         ? meshInfo.farRangeStart
@@ -153,13 +129,11 @@ const chooseDrawRange = (meshInfo: BatchState, geometry: EngineGeometry) => {
 const chooseMaterial = (meshInfo: BatchState) => {
   let material: EngineMaterial | null | undefined = selection.pass == 'd' ? meshInfo.depthMaterial : activeMaterialOf(meshInfo);
   if (
-    (postProcessingState.usesInlineGrade || (isIntegratedGpu && qualityLevel < 2)) &&
+    isIntegratedGpu &&
+    qualityLevel < 2 &&
     selection.pass == 'm' &&
     meshInfo.farMaterial &&
-    meshInfo.z >
-      (meshInfo.isGround && (postProcessingState.usesInlineGrade || qualityLevelState.economyLevel)
-        ? farShaderDistances.g
-        : farShaderDistances.buildings)
+    meshInfo.z > (meshInfo.isGround && qualityLevelState.economyLevel ? farShaderDistances.g : farShaderDistances.buildings)
   ) {
     const farTicket = meshInfo.farMaterial.userData.ok;
     if (farTicket.r) {
@@ -174,17 +148,11 @@ const chooseMaterial = (meshInfo: BatchState) => {
       material = alternateMaterial;
     }
   }
-  if (selection.pass == 'r' && drawGate && drawGate.isInFrame) {
-    if (!(material = drawGate.pick(meshInfo))) {
-      return null;
-    }
-  } else if (selection.pass == 'd' && !activeMaterialOf(meshInfo).ok_.r && !(meshInfo.liteMaterial && meshInfo.liteMaterial.ok_.r)) {
+  if (selection.pass == 'd' && !activeMaterialOf(meshInfo).ok_.r && !(meshInfo.liteMaterial && meshInfo.liteMaterial.ok_.r)) {
     return null;
   }
-  if (!currentTicket.r && !(selection.pass == 'r' && drawGate && drawGate.isInFrame)) {
-    if (!(meshInfo.needsFullShader && meshInfo.z > 90)) {
-      currentTicket.see(meshInfo.liteMaterial ? 3 : 2);
-    }
+  if (!currentTicket.r) {
+    currentTicket.see(meshInfo.liteMaterial ? 3 : 2);
     if (meshInfo.liteMaterial && !meshInfo.liteMaterial.ok_.r) {
       meshInfo.liteMaterial.ok_.see(4);
     }
@@ -231,12 +199,7 @@ export function selectMeshes(pass: string, passCamera: Camera, cascadeIndex: num
   selection.cascadeIndex = cascadeIndex;
   selection.shadowCasterFilter = shadowCasterFilter;
   selection.drawnCount = 0;
-  selection.minSizeRatio =
-    pass == 'd'
-      ? 0
-      : (Math.tan(((passCamera as PerspectiveCamera).fov * Math.PI) / 360) / renderHeight) *
-        1.2 *
-        (postProcessingState.usesInlineGrade ? (leanMode.on ? 9 : pass == 'r' ? 4 : player.eyeHeight > 45 ? 2.4 : 1.4) : 1);
+  selection.minSizeRatio = pass == 'd' ? 0 : (Math.tan(((passCamera as PerspectiveCamera).fov * Math.PI) / 360) / renderHeight) * 1.2;
   selection.isTileCenterVisible = 0;
   selection.isLight = isLightDesktop();
   selection.simplifyDistance =

@@ -1,7 +1,6 @@
 import { pendingTileJobs } from '../../../shared/tiles/tile-streaming.ts';
 import { buildQueue } from '../../landmarks/landmark-lod.ts';
 import { placementState } from '../../player/placement.ts';
-import { sequentialJob } from '../../render/shader-queue.ts';
 import { addDetailTile } from '../../tiles/tile-assembly/add-detail-tile.ts';
 import { addTile } from '../../tiles/tile-assembly/add-tile.ts';
 import { enterCityState, isVeilUp } from '../enter-city.ts';
@@ -30,7 +29,6 @@ export function assembleArrivedTiles(loading: Loading, isCityReady: boolean) {
   for (
     const assemblyStart = performance.now(), assemblyBudget = isCityReady && !placementState.pendingJump ? 4 : 14;
     loading.arrivedTiles.length &&
-    !(sequentialJob && isCityReady && !sequentialJob.isCheap) &&
     performance.now() - assemblyStart < assemblyBudget &&
     (placementState.pendingJump || isVeilUp || updateScheduler.job('tile'));
   ) {

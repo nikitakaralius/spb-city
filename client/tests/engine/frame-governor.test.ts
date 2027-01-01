@@ -33,7 +33,7 @@ interface PageState {
 
 type FrameCost = (page: PageState) => number;
 
-interface PagePlan extends Partial<Pick<GovernorHost, 'isMobile' | 'low'>> {
+interface PagePlan extends Partial<Pick<GovernorHost, 'isMobile' | 'slow'>> {
   hasGpuTimer?: boolean;
   frameMs: FrameCost;
   gpuMs?: FrameCost;
@@ -48,9 +48,8 @@ const createPage = async ({ isMobile = false, hasGpuTimer = true, frameMs, gpuMs
   let frames = 0;
   const decide = (...decision: unknown[]) => page.decisions.push([frames, ...decision]);
   const governor = createFrameGovernor({
-    renderer: { getContext: () => createGpuClock(hasGpuTimer, () => gpuMs(page)) } as unknown as GovernorHost['renderer'],
+    timer: hasGpuTimer ? createGpuClock(() => gpuMs(page)) : null,
     isMobile,
-    compilesInSequence: 0 as unknown as boolean,
     on: true,
     apple: false,
     onCadence() {},
@@ -61,7 +60,6 @@ const createPage = async ({ isMobile = false, hasGpuTimer = true, frameMs, gpuMs
     busy: () => false,
     build: () => false,
     queue: () => false,
-    jump: () => 0,
     prep: (nextLevel: number) => decide('prepare', nextLevel),
     size: (scale: number) => decide('scale', (page.scale = scale)),
     economyLevel: (eco: number) => decide('eco', (page.economyLevel = eco)),
@@ -86,15 +84,10 @@ const createPage = async ({ isMobile = false, hasGpuTimer = true, frameMs, gpuMs
   return { page, governor, run };
 };
 
-const createGpuClock = (hasGpuTimer: boolean, gpuMs: () => number) => ({
-  QUERY_RESULT_AVAILABLE: 1,
-  QUERY_RESULT: 2,
-  getExtension: () => (hasGpuTimer ? { TIME_ELAPSED_EXT: 1, GPU_DISJOINT_EXT: 2 } : null),
-  getParameter: () => false,
-  createQuery: () => ({}),
-  beginQuery() {},
-  endQuery() {},
-  getQueryParameter: (query: unknown, parameter: number) => (parameter === 1 ? true : gpuMs() * 1e6),
+const createGpuClock = (gpuMs: () => number) => ({
+  begin: () => ({ isTime: true, from: 0, to: 0, answer: null }),
+  end() {},
+  read: () => gpuMs(),
 });
 
 test('InitialResolutionScale_PhoneByGpuWeakness_StartsBlurrier', async () => {
@@ -246,14 +239,14 @@ test('Step_PhoneScreenHolds30_KeepsSharpnessAt30', async () => {
   ]);
 });
 
-test('Reset_WeakPhone_HalvesFrameRateAtLowestSharpness', async () => {
+test('Reset_WeakPhone_HalvesFrameRateAtLowSharpness', async () => {
   // Arrange
-  const { page, governor } = await createPage({ isMobile: true, frameMs: () => FRAME, low: () => true });
+  const { page, governor } = await createPage({ isMobile: true, frameMs: () => FRAME, slow: () => true });
 
   // Act
   governor.reset();
 
   // Assert
-  assert.equal(governor.resolutionStep, 9);
+  assert.equal(governor.resolutionStep, 7);
   assert.deepEqual(page.decisions, [[0, 'half', true]]);
 });

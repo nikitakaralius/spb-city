@@ -13,18 +13,18 @@ import {
   Vector2,
   WebGLRenderTarget,
 } from 'three';
-import type { Camera, WebGLRenderer } from 'three';
 import type { ScreenPass } from './exposure.ts';
 import type { SharedUniforms } from './shared-uniforms.ts';
 import type { UniformMap } from './three-internals.ts';
 import type { PassCamera } from './draw-pass.ts';
+import type { Renderer } from '../gpu/renderer.ts';
 
 /** карта сверху: высоты и освещённость для отражённого света */
 /** Рисует город одним проходом: 'm' основной, 'd' глубина для теней, 'r' отражение. */
 export type DrawScene = (pass: string, camera: PassCamera, cascadeIndex?: number) => void;
 
 export class TopDownAmbientMap {
-  declare renderer: WebGLRenderer;
+  declare renderer: Renderer;
   declare sharedUniforms: SharedUniforms;
   declare pass: ScreenPass;
   declare draw: DrawScene;
@@ -41,7 +41,7 @@ export class TopDownAmbientMap {
   declare a: RawShaderMaterial;
   declare b: RawShaderMaterial;
 
-  constructor(renderer: WebGLRenderer, uniforms: SharedUniforms, pass: ScreenPass, drawScene: DrawScene, isLite: boolean) {
+  constructor(renderer: Renderer, uniforms: SharedUniforms, pass: ScreenPass, drawScene: DrawScene, isLite: boolean) {
     Object.assign(this, {
       renderer,
       sharedUniforms: uniforms,

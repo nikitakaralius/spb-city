@@ -69,6 +69,17 @@ impl Engine {
         Ok(Self { gpu: Gpu::new(device, queue, Some(Screen { surface, config }), Shared::new([])), about })
     }
 
+    /// Выполняется, когда видеокарта отвалилась сама.
+    pub fn lost(&self) -> js_sys::Promise {
+        js_sys::Promise::new(&mut |resolve, _| {
+            self.gpu.device.set_device_lost_callback(move |reason, message| {
+                if reason != DeviceLostReason::Destroyed {
+                    resolve.call1(&JsValue::NULL, &message.into()).ok();
+                }
+            });
+        })
+    }
+
     #[wasm_bindgen(getter)]
     pub fn about(&self) -> String {
         self.about.clone()

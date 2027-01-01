@@ -4,7 +4,7 @@ import { gs, renderPixelRatio, setSetting } from './graphics-settings.ts';
 import { createLookStick } from './look-stick.ts';
 import { createGraphicsPanel } from './graphics-panel.ts';
 import { queryElement } from '../boot/page-context.ts';
-import { isMobile, renderer, resizeRender } from '../render/webgl-renderer.ts';
+import { isMobile, resizeRender } from '../render/renderer.ts';
 import { enterCity } from '../boot/enter-city.ts';
 import { applySettingChange, chooseQuality, frameCounters, qualityLevelState, requestedQuality } from '../boot/quality-level.ts';
 import { showToast, toggleHud, updateHud } from './hud.ts';
@@ -55,7 +55,6 @@ export function setupControls() {
     },
     watch: (isWatching: boolean) => {
       qualityLevelState.isWatchingStats = isWatching;
-      renderer.info.autoReset = !isWatching;
     },
     stat: () => frameCounters,
   });

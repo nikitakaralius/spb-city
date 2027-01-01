@@ -5,13 +5,14 @@ import { clearTarget, makeByteTarget, makeSingleMeshScene } from './pass-targets
 import { flowAt } from './river-flow.ts';
 import { SHORE_REACH, SHORE_SPAN, createShoreQuads } from './shore-quads.ts';
 import type { Buildings } from '../../../shared/city/decode/buildings.ts';
-import type { Camera, RawShaderMaterial, WebGLRenderTarget, WebGLRenderer } from 'three';
+import type { Camera, RawShaderMaterial, WebGLRenderTarget } from 'three';
 import type { City } from '../../../shared/city/decode.ts';
 import type { PierIndex } from '../../city/bridge-piers.ts';
 import type { Player } from '../../player/placement.ts';
 import type { ShoreQuads } from './shore-quads.ts';
 import type { WaterObstacleTest } from '../../city/water-obstacles.ts';
 import type { WaterUniforms } from './water-uniforms.ts';
+import type { Renderer } from '../../gpu/renderer.ts';
 
 const findTilesAround = (centerX: number, centerY: number) => {
   const tileKeys = new Set<number>();
@@ -104,7 +105,7 @@ const addFloodedBuildings = ({ addShoreSegment }: ShoreQuads, buildings: Buildin
 interface ShoreMapParts {
   city: City;
   player: Player;
-  renderer: WebGLRenderer;
+  renderer: Renderer;
   uniforms: WaterUniforms;
   shoreMaterial: RawShaderMaterial;
   passCamera: Camera;

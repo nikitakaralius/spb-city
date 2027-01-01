@@ -8,7 +8,8 @@ import {
   UnsignedByteType,
   WebGLRenderTarget,
 } from 'three';
-import type { RawShaderMaterial, RenderTargetOptions, WebGLRenderer } from 'three';
+import type { RawShaderMaterial, RenderTargetOptions } from 'three';
+import type { Renderer } from '../../gpu/renderer.ts';
 
 export const makeByteTarget = (width: number, height: number, options: RenderTargetOptions = {}) =>
   new WebGLRenderTarget(width, height, {
@@ -29,7 +30,7 @@ export const makeRippleTarget = () =>
     anisotropy: 4,
   });
 
-export const clearTarget = (renderer: WebGLRenderer, target: WebGLRenderTarget | null) => {
+export const clearTarget = (renderer: Renderer, target: WebGLRenderTarget | null) => {
   renderer.setRenderTarget(target);
   renderer.setClearColor(0, 0);
   renderer.clear();

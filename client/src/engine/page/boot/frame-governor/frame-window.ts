@@ -5,7 +5,6 @@ import type { FrameSamples, Governor } from './governor-state.ts';
 /** игра на паузе или закрыта меню: незаконченные пробы и замеры не считаются */
 const forgetInactiveFrames = (governor: Governor) => {
   const { samples, quality, phone } = governor;
-  phone.jumpRecord = null;
   if (phone.trial) {
     if (!phone.trial.economyLevel) {
       quality.step = phone.trial.step!;

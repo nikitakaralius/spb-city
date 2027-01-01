@@ -1,6 +1,6 @@
 import type { SharedUniforms, makeUniform } from '../render/shared-uniforms.ts';
 import type { createScreenMaterial } from '../render/post-processing.ts';
-import type { createColorTarget } from '../render/webgl-renderer.ts';
+import type { createColorTarget } from '../render/renderer.ts';
 import { BufferGeometry, Camera, Mesh, Scene } from 'three';
 import { createPassMaterials } from './surface-effects/pass-materials.ts';
 import { createWaterPanorama } from './surface-effects/panorama.ts';
@@ -17,7 +17,8 @@ import type { PierIndex } from '../city/bridge-piers.ts';
 import type { Player } from '../player/placement.ts';
 import type { ScreenPass } from '../render/exposure.ts';
 import type { WaterObstacleTest } from '../city/water-obstacles.ts';
-import type { WebGLRenderTarget, WebGLRenderer } from 'three';
+import type { WebGLRenderTarget } from 'three';
+import type { Renderer } from '../gpu/renderer.ts';
 
 /** берега, кильватер, рябь, панорама отражений, меш воды */
 export type WaterEffects = ReturnType<typeof createWaterEffects>;
@@ -27,7 +28,7 @@ interface WaterEffectsParts {
   useObliqueClip: boolean;
   /** раз в сколько кадров обновлять панораму отражений */
   rate: () => number;
-  renderer: WebGLRenderer;
+  renderer: Renderer;
   sharedUniforms: SharedUniforms;
   city: City;
   makeUniform: MakeUniform;
@@ -35,7 +36,6 @@ interface WaterEffectsParts {
   createScreenMaterial: CreateScreenMaterial;
   pass: ScreenPass;
   player: Player;
-  mustCompileInSequence: boolean;
   wet: PierIndex;
   isWaterBlocked: WaterObstacleTest;
   water: (x: number, y: number) => boolean;
@@ -57,7 +57,6 @@ export function createWaterEffects({
   createScreenMaterial: makeScreenMaterial,
   pass: runPass,
   player,
-  mustCompileInSequence: isSyncCompile,
   wet: waterObstacles,
   isWaterBlocked: floatingBoxes,
   water: isWater,
@@ -79,13 +78,11 @@ export function createWaterEffects({
   const { trackShip, addSplashRing, renderWakes } = createShipWakes({ isMobile, player, renderer, uniforms, wakeMaterial, passCamera });
   let isReady = false;
   let rippleTarget: WebGLRenderTarget | null = null;
-  if (!isSyncCompile) {
-    const warmupScene = new Scene();
-    for (const material of [rippleBakeMaterial, shoreMaterial, wakeMaterial, blurMaterial]) {
-      warmupScene.add(new Mesh(new BufferGeometry(), material));
-    }
-    renderer.compileAsync(warmupScene, passCamera).then(() => (isReady = true));
+  const warmupScene = new Scene();
+  for (const material of [rippleBakeMaterial, shoreMaterial, wakeMaterial, blurMaterial]) {
+    warmupScene.add(new Mesh(new BufferGeometry(), material));
   }
+  renderer.compileAsync(warmupScene).then(() => (isReady = true));
   let geometryLevel = -1;
   const SEGMENTS_BY_LEVEL = [isMobile ? 52 : 72, 128, 220];
   const setGeometryLevel = (seaMesh: EngineMesh, level: number) => {
@@ -144,12 +141,9 @@ export function createWaterEffects({
       }
       return isReady;
     },
-    frame(seaMesh: EngineMesh, level: number, isForced: Flag, fov: number, viewHeight: number, isLowDetail: Flag) {
+    frame(seaMesh: EngineMesh, level: number, fov: number, viewHeight: number, isLowDetail: Flag) {
       if (!isReady) {
-        if (!isSyncCompile || !isForced) {
-          return;
-        }
-        isReady = true;
+        return;
       }
       setGeometryLevel(seaMesh, isLowDetail ? 0 : level);
       uniforms.uPx.value = (2 * Math.tan((fov * Math.PI) / 360)) / viewHeight;

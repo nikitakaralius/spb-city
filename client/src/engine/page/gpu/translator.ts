@@ -1,3 +1,5 @@
+import { engineFile } from './engine.ts';
+
 export interface Order {
   key: string;
   values: string;
@@ -18,7 +20,7 @@ interface Background {
   postMessage(order: Order): void;
 }
 
-const startWorker = (): Background => new Worker(new URL('gpu/translator.js', document.baseURI), { type: 'module' }) as unknown as Background;
+const startWorker = (): Background => new Worker(engineFile('translator.js'), { type: 'module' }) as unknown as Background;
 
 /** Переводит шейдеры в фоновом потоке, чтобы кадры не вставали. Не завёлся поток: игра переводит сама. */
 export const createTranslator = (create = startWorker) => {

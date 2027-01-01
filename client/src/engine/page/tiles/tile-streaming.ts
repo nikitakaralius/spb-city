@@ -3,7 +3,7 @@ import { CITY_MIN_X, CITY_MIN_Y, TILE_COLUMNS, TILE_ROWS, TILE_SIZE, tileIndexAt
 import { quality } from '../boot/quality.ts';
 import { gs } from '../ui/graphics-settings.ts';
 import { createMotionTracker, viewDistanceForAltitude } from './streaming-priority.ts';
-import { isMobile } from '../render/webgl-renderer.ts';
+import { isMobile } from '../render/renderer.ts';
 import { enterCityState, isVeilUp } from '../boot/enter-city.ts';
 import { isLightDesktop, qualityLevel, qualityLevelState } from '../boot/quality-level.ts';
 import { dropTile } from './tile-assembly.ts';

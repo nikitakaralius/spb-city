@@ -1,7 +1,7 @@
 import { discardSamples } from './frame-samples.ts';
 import { LONG_AGO } from './governor-state.ts';
 import { applyResolution, switchLevel } from './quality-control.ts';
-import { workMs } from './submit-probe.ts';
+import { workMs } from './work-time.ts';
 import type { Governor } from './governor-state.ts';
 
 /** экран держит 30: экономить незачем, картинка снова самая резкая */

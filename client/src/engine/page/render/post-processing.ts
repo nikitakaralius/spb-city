@@ -4,8 +4,7 @@ import screenVertex from '../shaders/postprocess/screen.vert.glsl';
 import { ExposureAdapter } from './exposure.ts';
 import { createPostPipeline } from './post-pipeline.ts';
 import { sharedUniforms } from './shared-uniforms.ts';
-import { colorBufferType, inlineGrade, msaaSamples, mustCompileInSequence, renderer } from './webgl-renderer.ts';
-import { requestedQuality } from '../boot/quality-level.ts';
+import { renderer } from './renderer.ts';
 import type { Camera } from 'three';
 import type { PostPipeline } from './post-pipeline.ts';
 import type { UniformMap } from './three-internals.ts';
@@ -13,7 +12,6 @@ import type { UniformMap } from './three-internals.ts';
 export const postProcessingState = {
   exposureSnapFrames: 1,
   exposureDt: 0,
-  usesInlineGrade: undefined as boolean | undefined,
 };
 
 export let postPipeline: PostPipeline;
@@ -45,9 +43,6 @@ export function startPostProcessing() {
   postPipeline = createPostPipeline({
     renderer,
     sharedUniforms,
-    maxSamples: msaaSamples,
-    colorBufferType,
-    mustCompileInSequence,
   });
   screenScene = postPipeline.scene;
   screenMesh = postPipeline.mesh;
@@ -55,5 +50,4 @@ export function startPostProcessing() {
   runScreenPass = postPipeline.pass;
   exposureAdapter = new ExposureAdapter(runScreenPass);
   neutralExposure.needsUpdate = true;
-  postProcessingState.usesInlineGrade = !!inlineGrade && !requestedQuality;
 }

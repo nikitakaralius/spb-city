@@ -4,8 +4,7 @@ import { gs } from '../../ui/graphics-settings.ts';
 import { shipSpecs } from '../../traffic/ships.ts';
 import { currentSky, dayStateState } from '../../weather/day-state.ts';
 import { sharedUniforms } from '../shared-uniforms.ts';
-import { renderHeight } from '../webgl-renderer.ts';
-import { enterCityState } from '../../boot/enter-city.ts';
+import { renderHeight } from '../renderer.ts';
 import { isLightDesktop } from '../../boot/quality-level.ts';
 import { streetTrafficState } from '../../traffic/street-traffic.ts';
 import { placementState, player } from '../../player/placement.ts';
@@ -14,7 +13,7 @@ import { boatModeState } from '../../player/boat-mode.ts';
 import { movementState } from '../../player/movement.ts';
 import { riverFestivalState } from '../../places/river-festival.ts';
 import { clamp, lerp } from '../../../shared/math/scalar.ts';
-import { renderFrameState, camera, gpuProfiler } from '../render-frame.ts';
+import { renderFrameState, camera } from '../render-frame.ts';
 
 /** время и сила волн по погоде и наводнению */
 export const stepSea = () => {
@@ -77,18 +76,11 @@ export const stepWaterEffects = (dt: number) => {
       ? boatModeState.boatSpeed * Math.max(0.2, 1 - movementState.locomotion.boatState.air * 4)
       : boatModeState.boatSpeed,
   );
-  if (gpuProfiler) {
-    gpuProfiler.a('f');
-  }
   renderFrameState.waterEffects.frame(
     renderFrameState.waterMesh,
     gs.water,
-    enterCityState.isWorldReady,
     camera.fov,
     renderHeight,
     isLightDesktop(),
   );
-  if (gpuProfiler) {
-    gpuProfiler.z('f');
-  }
 };

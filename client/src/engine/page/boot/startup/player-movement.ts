@@ -27,7 +27,7 @@ import { createParticles } from '../../render/particles.ts';
 import { renderFrameState } from '../../render/render-frame.ts';
 import { requestShader } from '../../render/shader-queue.ts';
 import { sharedUniforms } from '../../render/shared-uniforms.ts';
-import { isMobile, mustCompileInSequence } from '../../render/webgl-renderer.ts';
+import { isMobile } from '../../render/renderer.ts';
 import { detailTiles, tileStreamingState, tiles } from '../../tiles/tile-streaming.ts';
 import { movingCars, standingCars, streetTrafficState } from '../../traffic/street-traffic.ts';
 import { gs } from '../../ui/graphics-settings.ts';
@@ -100,10 +100,8 @@ export function setUpPlayerMovement() {
 
 /** шейдеры людей, которых ещё не видно */
 export function requestPeopleShaders() {
-  if (!mustCompileInSequence) {
-    requestShader(personVertex, personFragment, '').want(isMobile ? 2 : 2.5);
-    if (isMobile) {
-      requestShader(crowdVertex, crowdFragment, '').want(2.4);
-    }
+  requestShader(personVertex, personFragment, '').want(isMobile ? 2 : 2.5);
+  if (isMobile) {
+    requestShader(crowdVertex, crowdFragment, '').want(2.4);
   }
 }

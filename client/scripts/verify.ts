@@ -1,4 +1,4 @@
-// Все проверки перед отправкой в main: типы, тесты, сервер, сборка.
+// Все проверки перед отправкой в main: типы, тесты, сервер, движок, сборка.
 import { spawn } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -14,6 +14,7 @@ interface Check {
 
 const client = fileURLToPath(new URL('../', import.meta.url));
 const server = fileURLToPath(new URL('../../server/', import.meta.url));
+const engine = fileURLToPath(new URL('../../webgpu/', import.meta.url));
 const logs = new URL('../.shots/verify/', import.meta.url);
 const TAIL = 40;
 
@@ -28,6 +29,14 @@ const checks: Check[] = [
       [server, 'cargo', 'fmt', '--check'],
       [server, 'cargo', 'clippy', '--locked', '--all-targets', '--', '-D', 'warnings'],
       [server, 'cargo', 'test', '--locked'],
+    ],
+  },
+  {
+    title: 'движок',
+    commands: [
+      [engine, 'cargo', 'fmt', '--check'],
+      [engine, 'cargo', 'clippy', '--locked', '--all-targets', '--', '-D', 'warnings'],
+      [engine, 'cargo', 'test', '--locked'],
     ],
   },
 ];

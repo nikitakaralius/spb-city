@@ -1,14 +1,12 @@
-import { HalfFloatType } from 'three';
-import { gs } from '../../ui/graphics-settings.ts';
 import { currentSky, dayStateState } from '../../weather/day-state.ts';
 import { sharedUniforms } from '../shared-uniforms.ts';
-import { colorBufferType, inlineGrade, renderHeight, renderWidth, renderer } from '../webgl-renderer.ts';
+import { renderer } from '../renderer.ts';
 import { qualityLevelState, requestedQuality } from '../../boot/quality-level.ts';
-import { exposureAdapter, neutralExposure, postPipeline, postProcessingState } from '../post-processing.ts';
+import { exposureAdapter, postPipeline, postProcessingState } from '../post-processing.ts';
 import { drawPass } from '../draw-pass.ts';
 import { clamp, lerp } from '../../../shared/math/scalar.ts';
 import { trackOwnVehicle, trackTraffic } from './motion-tracks.ts';
-import { renderFrameState, camera, gpuProfiler } from '../render-frame.ts';
+import { renderFrameState, camera } from '../render-frame.ts';
 import type { CameraPose } from './camera-pose.ts';
 import type { Flag } from '../../../shared/math/scalar.ts';
 import type { Texture } from 'three';
@@ -51,41 +49,10 @@ export const fillGrade = () => {
   grade.sat = currentSky.saturation;
 };
 
-/** сцена сразу на экран: цвет считают сами материалы */
-export function drawInlineGraded(dt: number) {
-  const grade = gradeSettings;
-  grade.exposureStops = gs.ev;
-  grade.warm = gs.warm;
-  grade.lens = gs.lens;
-  inlineGrade!.begin(grade, renderWidth, renderHeight);
-  if (gpuProfiler && gpuProfiler.activePhase) {
-    gpuProfiler.isolate(() => drawPass('m', camera));
-  }
-  if (gpuProfiler) {
-    gpuProfiler.a('m');
-  }
-  renderer.setRenderTarget(null);
-  renderer.clear();
-  drawPass('m', camera);
-  postPipeline.unjit(camera);
-  inlineGrade!.end(grade, renderWidth, renderHeight, exposureKey(), dt || 0.016, postProcessingState.exposureSnapFrames > 0);
-  if (gpuProfiler) {
-    gpuProfiler.z('m');
-    gpuProfiler.z('x');
-  }
-  postProcessingState.exposureSnapFrames =
-    Math.abs(currentSky.azimuthDegrees - dayStateState.targetSky.azimuthDegrees) > 1 || renderFrameState.framesSinceReset < 40
-      ? 1
-      : postProcessingState.exposureSnapFrames - 1;
-}
-
 /** подстраивает экспозицию и заполняет настройки сборки кадра */
 const adaptExposure = (grade: GradeSettings, dt: number) => {
   postProcessingState.exposureDt += dt || 0.016;
-  if (
-    colorBufferType == HalfFloatType &&
-    (requestedQuality || postProcessingState.exposureSnapFrames > 0 || renderFrameState.framesSinceReset % 3 == 0)
-  ) {
+  if (requestedQuality || postProcessingState.exposureSnapFrames > 0 || renderFrameState.framesSinceReset % 3 == 0) {
     exposureAdapter.step(
       postPipeline.sceneTarget!.texture,
       currentSky.exp,
@@ -99,7 +66,7 @@ const adaptExposure = (grade: GradeSettings, dt: number) => {
     Math.abs(currentSky.azimuthDegrees - dayStateState.targetSky.azimuthDegrees) > 1 || renderFrameState.framesSinceReset < 40
       ? 1
       : postProcessingState.exposureSnapFrames - 1;
-  grade.ev = colorBufferType == HalfFloatType ? exposureAdapter.texture : neutralExposure;
+  grade.ev = exposureAdapter.texture;
   grade.night = currentSky.night;
   grade.shOn = qualityLevelState.economyLevel < 2;
   grade.sunOn = currentSky.night < 0.6 && currentSky.wet < 0.5;
@@ -113,20 +80,10 @@ const adaptExposure = (grade: GradeSettings, dt: number) => {
 
 /** сцена в буфер, затем постобработка */
 export function drawPostProcessed(dt: number, pose: CameraPose) {
-  if (gpuProfiler && gpuProfiler.activePhase) {
-    gpuProfiler.isolate(() => drawPass('m', camera));
-  }
-  if (gpuProfiler) {
-    gpuProfiler.a('m');
-  }
   renderer.setRenderTarget(postPipeline.sceneTarget);
   renderer.clear();
   drawPass('m', camera);
   postPipeline.unjit(camera);
-  if (gpuProfiler) {
-    gpuProfiler.z('m');
-    gpuProfiler.a('p');
-  }
   const grade = gradeSettings;
   adaptExposure(grade, dt);
   if (renderFrameState.framesSinceReset < 2) {
@@ -137,8 +94,4 @@ export function drawPostProcessed(dt: number, pose: CameraPose) {
     trackTraffic(pose.position);
   }
   postPipeline.run(camera, grade);
-  if (gpuProfiler) {
-    gpuProfiler.z('p');
-    gpuProfiler.z('x');
-  }
 }

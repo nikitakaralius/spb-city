@@ -1,4 +1,3 @@
-import { metroLines } from '../metro-data.ts';
 import { arrivalMessage } from './captions.ts';
 import { nextStationName, stepForTrain } from './route.ts';
 import type { Flag } from '../../../shared/math/scalar.ts';
@@ -103,9 +102,6 @@ export const createTrainDriver = ({ context, metro, setStation, spawnCrowd }: Tr
     if (isRiding && train.trackOffset < -190) {
       train.phase = 'tun';
       train.phaseTimer = 9;
-      if (context.slow) {
-        metro.prep!(metroLines[metro.lineIndex][metro.stationIndex + metro.dir!]);
-      }
     } else if (train.trackOffset < -420) {
       train.phase = 'away';
       train.phaseTimer = 11 + Math.random() * 9;

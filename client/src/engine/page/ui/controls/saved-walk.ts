@@ -4,7 +4,7 @@ import { timeOfDayPresets } from '../../render/time-of-day.ts';
 import { VIEWPOINTS } from '../../city/viewpoints.ts';
 import { queryElement } from '../../boot/page-context.ts';
 import { dayStateState, setTimeOfDay, snapSky } from '../../weather/day-state.ts';
-import { enterCity, enterCityState, isContextLost, saveResumeState } from '../../boot/enter-city.ts';
+import { enterCity, enterCityState, isGpuLost, saveResumeState } from '../../boot/enter-city.ts';
 import { jumpWhenReady, placePlayer, placementState, player, setPlayerMode } from '../../player/placement.ts';
 import { streetNameAt } from '../../city/ground-height.ts';
 import { isMapOpen } from '../city-map.ts';
@@ -67,7 +67,7 @@ export function setupSavedWalk() {
     };
   }
   setInterval(() => {
-    if (!isContextLost) {
+    if (!isGpuLost) {
       saveResumeState();
     }
     if (!(!placementState.hasEntered || placementState.playerMode == 'intro' || isMapOpen)) {

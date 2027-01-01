@@ -1,21 +1,15 @@
-import { placementState } from '../../player/placement.ts';
-import { bakeQuietUntil, materialBaker, stepMaterialBake } from '../../render/materials.ts';
+import { materialBaker, stepMaterialBake } from '../../render/materials.ts';
 import {
   compileScheduler,
   compilingCount,
-  hasSequentialWork,
   pendingTickets,
-  pumpSequentialQueue,
   pumpShaderQueue,
-  sequentialJob,
   shaderQueueState,
   shaderWarmupShaderQueue,
   urgentShadersLeft,
 } from '../../render/shader-queue.ts';
-import { isMobile, mustCompileInSequence } from '../../render/webgl-renderer.ts';
-import { areTilesReady } from '../../tiles/tile-streaming.ts';
+import { isMobile } from '../../render/renderer.ts';
 import { isVeilUp } from '../enter-city.ts';
-import { qualityLevel } from '../quality-level.ts';
 import { reportStage } from '../telemetry.ts';
 import { requestDesktopShaders, requestLiteShaders } from './shader-requests.ts';
 import type { LoopState } from './frame-loop.ts';
@@ -37,24 +31,13 @@ export function requestNextShaders(loop: LoopState, precompilePromise: Promise<u
 }
 
 /** доля сборки шейдеров и материалов в этом кадре */
-export function stepShaders(loop: LoopState, now: number, elapsed: number) {
+export function stepShaders(loop: LoopState, elapsed: number) {
   if (
-    mustCompileInSequence &&
-    (sequentialJob ||
-      (!loop.areStartTilesReady &&
-        (loop.isCityReady || !areTilesReady(loop.startSpot[1], loop.startSpot[2], 900, qualityLevel < 1 ? 400 : 500)) &&
-        (!isVeilUp || placementState.playerMode == 'intro')))
-  ) {
-    pumpSequentialQueue();
-  }
-  if (
-    mustCompileInSequence
-      ? !sequentialJob && now > bakeQuietUntil && (!materialBaker.texture || isVeilUp || !hasSequentialWork())
-      : loop.isCityReady &&
-        (compileScheduler
-          ? !compilingCount &&
-            (isVeilUp ? !materialBaker.texture || !compileScheduler.need(pendingTickets) : compileScheduler.canBakeMaterial(pendingTickets))
-          : materialBaker.left > (isMobile ? 4 : 11) || !materialBaker.texture || (!urgentShadersLeft() && !(isMobile && compilingCount)))
+    loop.isCityReady &&
+    (compileScheduler
+      ? !compilingCount &&
+        (isVeilUp ? !materialBaker.texture || !compileScheduler.need(pendingTickets) : compileScheduler.canBakeMaterial(pendingTickets))
+      : materialBaker.left > (isMobile ? 4 : 11) || !materialBaker.texture || (!urgentShadersLeft() && !(isMobile && compilingCount)))
   ) {
     stepMaterialBake();
   }
@@ -62,10 +45,9 @@ export function stepShaders(loop: LoopState, now: number, elapsed: number) {
     compileScheduler.frame(elapsed, compilingCount > 0);
   }
   if (
-    !mustCompileInSequence &&
-    (loop.isCityReady
+    loop.isCityReady
       ? performance.now() > shaderQueueState.shaderPumpQuietUntil || (compileScheduler && compileScheduler.holes(pendingTickets))
-      : loop.areFirstShadersReady)
+      : loop.areFirstShadersReady
   ) {
     pumpShaderQueue(loop.isCityReady ? 0 : isVeilUp ? (isMobile ? 9 : 3.1) : 0.8);
   }

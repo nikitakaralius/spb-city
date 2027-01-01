@@ -17,7 +17,7 @@ import { buildPropGeometry, propGeometries } from '../../props/prop-geometries.t
 import { createMaterial } from '../../render/materials.ts';
 import { scene } from '../../render/mesh-registry.ts';
 import { makeUniform } from '../../render/shared-uniforms.ts';
-import { isMobile, renderHeight } from '../../render/webgl-renderer.ts';
+import { isMobile, renderHeight } from '../../render/renderer.ts';
 import { isWeakAndLow } from '../../tiles/tile-streaming.ts';
 import { carLightsGeometry } from '../../traffic/car-effects.ts';
 import carLightsFragment from '../../traffic/shaders/car-lights.frag.glsl';

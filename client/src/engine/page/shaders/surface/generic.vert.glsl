@@ -9,11 +9,7 @@ void main(){vec4 w=uMat*vec4(aP.xyz*uS,1);
  int l_=uMat[0][0]>2.?int(aP.w+.5):0;w.xyz+=vec3(l_>>6&7,l_>>9&7,l_>>12&7)*uS; // общий кусок грубых (lmfar.js): младшие биты места
 #endif
  vP=w.xyz+modelMatrix[3].xyz;vN=normalize(mat3(uMat)*aN.xyz);vK=aK/255.;vT=aT*uS;int m_=int(aP.w+.5);vM=m_&63;if(vM==25){vec3 w_=vP-uCam;float ds=length(w_),hw=max(.016,ds*.0008);
-#ifdef PHV
- /* мелкая картинка: провод не тоньше точки экрана, иначе идёт пунктиром; лишняя толщина уходит в прозрачность */hw=max(hw,1.15*ds/(uRes.y*length(vec3(uVP[0][1],uVP[1][1],uVP[2][1]))));vT=vec2(.016/hw*smoothstep(420.,200.,ds),0);
-#else
  hw=max(.016,ds*1.04/max(uRes.y,300.));vT=vec2(.032/hw*smoothstep(420.,200.,ds),sign(aT.y));/* компьютер: полоса в две точки со скатом к краям, краску даёт доля провода в ней — без лесенки и без пунктира */
-#endif
  vP+=normalize(cross(normalize(aN.xyz),w_))*hw*sign(aT.y);}if((vM==29||vM==34&&aK.b<111.)&&uWinter>.5||(vM==30||vM==31)&&uWinter<.5||vM==32&&uNight<.5)vP=uCam;gl_Position=uVP*vec4(vP,1);if(vM==18)gl_Position.z-=1e-6*gl_Position.w; // стёкла моделей не спорят со стеной издалека
 #ifdef DECAL
  gl_Position.z-=.00002*gl_Position.w+.0004;

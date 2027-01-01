@@ -1,7 +1,6 @@
 import { vertexFormat, widen } from './formats.ts';
 import type { BufferAttribute, BufferGeometry, InterleavedBuffer, InterleavedBufferAttribute, TypedArray } from 'three';
 import type { Engine } from './engine.ts';
-import type { StandIn } from './context.ts';
 
 type Source = BufferAttribute | InterleavedBuffer;
 
@@ -55,7 +54,6 @@ const sourceOf = (attribute: BufferAttribute | InterleavedBufferAttribute) =>
 
 interface Parts {
   engine: Engine;
-  standIn: StandIn;
   /** отправить накопленное: там читают буфер, который сейчас перепишут */
   flush(): void;
   /** номер текущей отправки */
@@ -65,7 +63,7 @@ interface Parts {
 }
 
 /** Вершины и индексы игры: загружает новое, обновляет изменённое. */
-export const createBuffers = ({ engine, standIn, flush, turn, discard }: Parts) => {
+export const createBuffers = ({ engine, flush, turn, discard }: Parts) => {
   const stored = new WeakMap<Source, StoredBuffer>();
   const layouts = new WeakMap<BufferGeometry, Layout>();
   const ids = new Map<string, number>();
@@ -88,9 +86,7 @@ export const createBuffers = ({ engine, standIn, flush, turn, discard }: Parts) 
     }
     source.clearUpdateRanges();
     buffer.version = source.version;
-    standIn.uploading = array;
     (source as BufferAttribute).onUploadCallback();
-    standIn.uploading = null;
   };
 
   /** Буфер массива, свежий. */

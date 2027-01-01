@@ -40,3 +40,10 @@ export const showOutOfMemoryScreen = () =>
     '',
     'Попробовать ещё раз',
   );
+
+/** Видеокарты нет или браузер ей не пользуется. */
+export const showNoGpuMessage = () => {
+  document.body.classList.add('nogl');
+  document.getElementById('st')!.textContent =
+    'Браузер рисует без видеокарты, и город не запустится. Открой настройки браузера, раздел «Система», включи графическое (аппаратное) ускорение и перезапусти браузер.';
+};

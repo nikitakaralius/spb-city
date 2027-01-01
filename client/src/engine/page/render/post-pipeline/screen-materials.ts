@@ -1,9 +1,10 @@
 import { BufferAttribute, BufferGeometry, Camera, GLSL3, Mesh, RawShaderMaterial, Scene } from 'three';
 import screenVertex from '../../shaders/postprocess/screen.vert.glsl';
 import postPrecisionPrefix from '../../shaders/post-effects/precision.glsl';
-import type { Material, ShaderMaterialParameters, WebGLRenderTarget, WebGLRenderer } from 'three';
+import type { Material, ShaderMaterialParameters, WebGLRenderTarget } from 'three';
 import type { PostUniforms } from './uniforms.ts';
 import type { UniformMap } from '../three-internals.ts';
+import type { Renderer } from '../../gpu/renderer.ts';
 
 /** рисование на весь экран и кэш материалов: собирает шейдер заранее и держит прежний, пока новый не готов */
 export type ScreenMaterials = ReturnType<typeof createScreenMaterials>;
@@ -14,12 +15,11 @@ interface PassMaterialConfig {
 }
 
 interface ScreenMaterialsParts {
-  renderer: WebGLRenderer;
+  renderer: Renderer;
   uniforms: PostUniforms;
-  compileSynchronously: boolean;
 }
 
-export function createScreenMaterials({ renderer, uniforms, compileSynchronously }: ScreenMaterialsParts) {
+export function createScreenMaterials({ renderer, uniforms }: ScreenMaterialsParts) {
   const quadScene = new Scene();
   const quadMesh = new Mesh(
     new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)),
@@ -52,18 +52,14 @@ export function createScreenMaterials({ renderer, uniforms, compileSynchronously
     const info = material.userData;
     if (info.r === undefined) {
       info.r = 0;
-      if (compileSynchronously) {
-        info.r = 1;
-      } else {
-        const compileScene = new Scene();
-        compileScene.add(new Mesh(quadMesh.geometry, material));
-        renderer.compileAsync(compileScene, quadCamera).then(
-          () => {
-            info.r = 1;
-          },
-          () => {},
-        );
-      }
+      const compileScene = new Scene();
+      compileScene.add(new Mesh(quadMesh.geometry, material));
+      renderer.compileAsync(compileScene).then(
+        () => {
+          info.r = 1;
+        },
+        () => {},
+      );
     }
     return info.r;
   };
@@ -75,13 +71,11 @@ export function createScreenMaterials({ renderer, uniforms, compileSynchronously
     renderer.setRenderTarget(target);
     renderer.render(quadScene, quadCamera);
   };
-  const gl = renderer.getContext() as WebGL2RenderingContext;
-  const invalidAttachments = [gl.COLOR_ATTACHMENT0];
   const drawFresh = (material: Material, target: WebGLRenderTarget | null) => {
     quadMesh.material = material;
     renderer.setRenderTarget(target);
     if (target) {
-      gl.invalidateFramebuffer(gl.FRAMEBUFFER, invalidAttachments);
+      renderer.forgetColor();
     }
     renderer.render(quadScene, quadCamera);
   };

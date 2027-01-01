@@ -1,14 +1,14 @@
-import type { GpuFence, GpuFences } from './material-bake.ts';
 import type { Vector3 } from 'three';
 import type { Flag } from '../../shared/math/scalar.ts';
+import type { Question } from '../gpu/questions.ts';
+import type { Renderer } from '../gpu/renderer.ts';
 
 /** запрос видимости GPU и когда перерисовывать отражения */
 export type OcclusionProbe = ReturnType<typeof createOcclusionProbe>;
 
-export function createOcclusionProbe(gl: WebGL2RenderingContext, fences: GpuFences | false, isBusy: () => boolean) {
-  let fence: GpuFence | null = null;
-  let query: WebGLQuery | null = null;
-  let queryState: number | boolean = false;
+export function createOcclusionProbe(sight: Renderer['sight']) {
+  let question: Question | null = null;
+  let isAsking = false;
   let lastVisibleFrame = -1000000000;
   let frame = 0;
   let drawnFrame = -1000000000;
@@ -26,37 +26,23 @@ export function createOcclusionProbe(gl: WebGL2RenderingContext, fences: GpuFenc
       return probe.off || frame - lastVisibleFrame < 9;
     },
     begin() {
-      if (!(queryState || probe.off)) {
-        query ??= gl.createQuery();
-        gl.beginQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE, query);
-        queryState = 2;
+      if (!question && !probe.off) {
+        question = sight.begin();
+        isAsking = true;
       }
     },
     end() {
-      if (queryState == 2) {
-        gl.endQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE);
-        queryState = 1;
-        if (fences) {
-          fence = fences.mark();
-        }
+      if (isAsking) {
+        sight.end();
+        isAsking = false;
       }
     },
     step() {
-      if (fences) {
-        if (isBusy()) {
-          return;
-        }
-        if (fence) {
-          if (!fences.done(fence)) {
-            return;
-          }
-          fence = null;
-        }
-      }
       frame++;
-      if (queryState == 1 && gl.getQueryParameter(query!, gl.QUERY_RESULT_AVAILABLE)) {
-        queryState = false;
-        if (gl.getQueryParameter(query!, gl.QUERY_RESULT)) {
+      const isSeen = question && sight.read(question);
+      if (isSeen !== null) {
+        question = null;
+        if (isSeen) {
           lastVisibleFrame = frame;
         }
       }

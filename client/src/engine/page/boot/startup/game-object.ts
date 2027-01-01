@@ -44,20 +44,17 @@ import { citySound } from '../../player/surroundings.ts';
 import { boardTram, leaveTram, riddenTram, rideNearestTram, tramModeState } from '../../player/tram-mode.ts';
 import { canBoardCar, carState, fleet, isCarMarked, playerCar, startDriving } from '../../player/vehicle-modes.ts';
 import { propGeometries } from '../../props/prop-geometries.ts';
-import { batchState, drawPass, farShaderDistances, horizonOcclusion } from '../../render/draw-pass.ts';
+import { drawPass, farShaderDistances, horizonOcclusion } from '../../render/draw-pass.ts';
 import { liteFragmentFor, materialBaker, shaderIdOf } from '../../render/materials.ts';
 import { meshes } from '../../render/mesh-registry.ts';
 import { postPipeline } from '../../render/post-processing.ts';
-import { camera, gpuProfiler, renderFrame, renderFrameState, waterProbe } from '../../render/render-frame.ts';
+import { camera, renderFrame, renderFrameState, waterProbe } from '../../render/render-frame.ts';
 import {
   compileScheduler,
   compilingCount,
   hintedCompilingCount,
   isWantedOrHinted,
   pendingTickets,
-  sequentialJob,
-  sequentialPriority,
-  sequentialTickets,
   shaderRank,
   shaderTickets,
   urgentCompilingCount,
@@ -67,7 +64,7 @@ import { plainShadowMode } from '../../render/shadow-maps.ts';
 import { sharedUniforms } from '../../render/shared-uniforms.ts';
 import { streetLightsState } from '../../render/street-lights.ts';
 import { timeOfDayPresets } from '../../render/time-of-day.ts';
-import { isMobile, mustCompileInSequence, renderer, resizeRender } from '../../render/webgl-renderer.ts';
+import { isMobile, renderer, resizeRender } from '../../render/renderer.ts';
 import { isWallShaderFull, tileAssemblyState } from '../../tiles/tile-assembly.ts';
 import { areTilesReady, detailTiles, missingTileCount, tileStreamingState, tiles } from '../../tiles/tile-streaming.ts';
 import { leanMode, setLeanMode, visibilityState } from '../../tiles/visibility.ts';
@@ -110,7 +107,6 @@ const describeRendering = () => ({
   shaderTickets,
   shaderRank,
   pfOf: liteFragmentFor,
-  gpuProfiler,
   farShaderDistances,
   leanMode,
   wkSet: setLeanMode,
@@ -125,7 +121,6 @@ const describeRendering = () => ({
   },
   watch: (isWatching: boolean) => {
     qualityLevelState.isWatchingStats = isWatching;
-    renderer.info.autoReset = !isWatching;
   },
   waterProbe,
   getLandmarkEntries: () => landmarkEntries,
@@ -161,13 +156,6 @@ const describeRendering = () => ({
       .slice(0, 6)
       .join('; '),
   ],
-  get sequentialShadersLeft() {
-    const now = performance.now();
-    return sequentialTickets.filter((ticket) => sequentialPriority(ticket, now) > 0).length + (sequentialJob ? 1 : 0);
-  },
-  get wantedSequentialShaders() {
-    return sequentialTickets.filter((ticket) => ticket.w > 0).length;
-  },
   get full() {
     return isWallShaderFull || (isMobile && !qualityLevel && !!tileAssemblyState.pendingWallUpgrade);
   },
@@ -199,9 +187,8 @@ const describeRendering = () => ({
     resizeRender();
   },
   renderer,
-  batchStats: batchState,
   get left() {
-    return missingTileCount + (mustCompileInSequence ? 0 : urgentShadersLeft());
+    return missingTileCount + urgentShadersLeft();
   },
   get landmarkWorker() {
     return landmarkLodState.currentLandmarkWorker();

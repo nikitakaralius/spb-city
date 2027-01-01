@@ -61,7 +61,6 @@ export type PreparedLandmarkRequest = LandmarkBuildRequest & { prof: ReturnType<
 
 interface TextureJob {
   foliageAtlasSize: 1024 | 2048;
-  canvasOptions: CanvasRenderingContext2DSettings;
   landmarkRequest?: undefined;
   raw?: undefined;
 }
@@ -102,7 +101,7 @@ type PostReply = (reply: WorkerReply, transfer?: Transferable[]) => void;
 onmessage = (incoming: MessageEvent<WorkerJob>) => {
   const message = incoming.data;
   if (message.foliageAtlasSize) {
-    const facadeAtlas = buildFacadeAtlas(message.canvasOptions);
+    const facadeAtlas = buildFacadeAtlas();
     const foliageAtlas = buildFoliageAtlas(message.foliageAtlasSize);
     (postMessage as PostReply)([facadeAtlas, foliageAtlas], [facadeAtlas.buffer, foliageAtlas.buffer]);
     return;

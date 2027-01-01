@@ -4,7 +4,7 @@ import { quayLampPoints } from './night-lights.ts';
 import { mastWarningLights } from '../../shared/landmarks/southern-details.ts';
 import { currentSky } from '../weather/day-state.ts';
 import { sharedUniforms } from './shared-uniforms.ts';
-import { renderer } from './webgl-renderer.ts';
+import { renderer } from './renderer.ts';
 import { detailTiles, tiles } from '../tiles/tile-streaming.ts';
 import { player } from '../player/placement.ts';
 import { collisionState } from '../player/collision.ts';

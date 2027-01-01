@@ -21,7 +21,7 @@ export const race: {
   enabled: boolean;
   driving: boolean;
   traffic: RaceTraffic | null;
-  map?: {readonly active:boolean; mini(paint: Painter, options: CanvasRenderingContext2DSettings): void};
+  map?: {readonly active:boolean; mini(paint: Painter): void};
 } = {enabled: !!room, driving: false, traffic: null};
 
 export const gridJump = Symbol('server grid');

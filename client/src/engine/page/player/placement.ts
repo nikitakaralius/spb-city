@@ -9,7 +9,7 @@ import { VIEWPOINTS } from '../city/viewpoints.ts';
 import { getSpotViewpoint } from '../places/sightlines.ts';
 import { queryElement } from '../boot/page-context.ts';
 import { dayStateState, setTimeOfDay } from '../weather/day-state.ts';
-import { isMobile } from '../render/webgl-renderer.ts';
+import { isMobile } from '../render/renderer.ts';
 import { coverWithSnapshot, enterCity, isVeilUp } from '../boot/enter-city.ts';
 import { frameStats, qualityLevel, updateScheduler } from '../boot/quality-level.ts';
 import { isWallShaderFull } from '../tiles/tile-assembly.ts';

@@ -1,10 +1,9 @@
 import { race } from '../../race/mode.ts';
-import { hooks } from '../../../../game.ts';
 import { initHideButtonsToggle } from '../hide-buttons.ts';
 import { VIEWPOINTS } from '../../city/viewpoints.ts';
 import { queryElement } from '../../boot/page-context.ts';
 import { setRain, setTimeOfDay, setWeather } from '../../weather/day-state.ts';
-import { isMobile } from '../../render/webgl-renderer.ts';
+import { isMobile } from '../../render/renderer.ts';
 import { enterCity, enterCityState } from '../../boot/enter-city.ts';
 import { qualityLevelState } from '../../boot/quality-level.ts';
 import { startMotorcade } from '../../traffic/street-traffic.ts';
