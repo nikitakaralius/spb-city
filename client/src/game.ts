@@ -20,7 +20,7 @@ import { createHooks } from './engine-hooks.ts';
 import { startJet } from './jet/index.ts';
 import { startParachutes } from './jet/parachutes.ts';
 import { startMusic } from './music/index.ts';
-import { chooseServer } from './net/address.ts';
+import { chooseServer, isLocal } from './net/address.ts';
 import { startKillMark } from './kill/index.ts';
 import { startNet } from './net/index.ts';
 import { createPeople } from './people/index.ts';
@@ -166,4 +166,11 @@ const start = (game: Game, { crowd, look }: HookLinks) => {
   return { jet, car, crash, drawWorld, drawSky, drawCityMap: (kit: CityMapKit) => battle?.drawCityMap(kit), health, footwork, net, people, police: { ...(police ?? lawless), drawMap, lights }, weapon };
 };
 
-export const hooks: Hooks = createHooks({ prepare, start, battle: battling });
+/** На своём компьютере части игры видны снаружи: через них её проверяет `npm run play`. */
+const startInSight: typeof start = (game, links) => {
+  const parts = start(game, links);
+  if (isLocal(location)) globalThis.__parts = parts;
+  return parts;
+};
+
+export const hooks: Hooks = createHooks({ prepare, start: startInSight, battle: battling });

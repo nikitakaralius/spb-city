@@ -4,6 +4,9 @@ declare const __SPB_MODELS__: Record<string, { count: number; buffer: string }>;
 /** игра на странице, её ставит startup.ts */
 declare var __spb: ReturnType<typeof import('./engine/page/boot/startup/game-object.ts').createGameObject> | undefined;
 
+/** части игры, видны только на своём компьютере, см. src/game.ts */
+declare var __parts: import('./game.ts').GameParts | undefined;
+
 /** отладка: оставить дома и дороги такими, как в данных */
 declare var NOCLEAR: boolean | undefined;
 

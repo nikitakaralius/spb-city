@@ -349,7 +349,7 @@ export const startWeapon = (game: Game, { people, gunModels, witness, onShot, as
   }, hud);
 
   return {
-    weapons: WEAPONS, icons: ICONS, state, ammo, people, world, sound: voice,
+    weapons: WEAPONS, icons: ICONS, state, ammo, arsenal, people, world, sound: voice,
     owned: arsenal.owned,
     openCrate: loot.open,
     /** Раскладывает вещи по ящикам боя. */
