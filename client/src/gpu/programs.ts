@@ -17,8 +17,11 @@ interface Row {
   attributes: { format: string; offset: number; shaderLocation: number }[];
 }
 
-/** Собирает строки вершин: столбцы из одного массива идут одним буфером. Чего у сетки нет, читается нулём. */
-export const arrangeRows = (attributes: ProgramAbout['attributes'], columns: Layout['columns']) => {
+/**
+ * Собирает строки вершин: столбцы из одного массива идут одним буфером. Чего у сетки нет, читается нулём.
+ * Точка рисуется квадратом: её данные общие для четырёх углов, а данные экземпляра общие для всех точек вызова.
+ */
+export const arrangeRows = (attributes: ProgramAbout['attributes'], columns: Layout['columns'], isPoints = false) => {
   const rows: Row[] = [];
   const names: (string | null)[] = [];
   for (const { name, location } of attributes) {
@@ -29,7 +32,8 @@ export const arrangeRows = (attributes: ProgramAbout['attributes'], columns: Lay
       rows[same].attributes.push(attribute);
       continue;
     }
-    rows.push({ stride: column?.stride ?? 0, step: column?.isInstanced ? 'instance' : 'vertex', attributes: [attribute] });
+    const isPerDraw = isPoints && column?.isInstanced;
+    rows.push({ stride: isPerDraw ? 0 : (column?.stride ?? 0), step: isPoints || column?.isInstanced ? 'instance' : 'vertex', attributes: [attribute] });
     names.push(column ? name : null);
   }
   return { rows, names };
@@ -55,7 +59,7 @@ export const createPrograms = (engine: Engine) => {
     try {
       const id = engine.program(vertex, fragment, integers, isSoft);
       const about = JSON.parse(engine.describe(id)) as ProgramAbout;
-      const { rows, names } = arrangeRows(about.attributes, columns);
+      const { rows, names } = arrangeRows(about.attributes, columns, about.is_points);
       stats.programs++;
       return { ...about, id, rowNames: names, rowsText: JSON.stringify(rows) };
     } catch (error) {

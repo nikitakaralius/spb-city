@@ -52,7 +52,9 @@ interface Ready {
   use: Use;
   item: Item;
   buffers: StoredBuffer[];
-  offsets: number[];
+  /** шаг строк: по нему точки сдвигаются к своему началу, а гирлянда к своему дереву */
+  strides: number[];
+  isPerInstance: boolean[];
   index: StoredBuffer | null;
   isWide: boolean;
   first: number;
@@ -308,20 +310,22 @@ export const createGpuRenderer = (engine: Engine, canvas: HTMLCanvasElement, sha
     if (!use) return null;
     const { columns } = buffers.layoutOf(geometry);
     const stored: StoredBuffer[] = [];
-    const offsets: number[] = [];
+    const strides: number[] = [];
+    const isPerInstance: boolean[] = [];
     let vertices = Infinity;
     for (const name of use.program.rowNames) {
       if (name === null) {
         stored.push(zero);
       } else {
-        const { source, isInstanced: isPerInstance } = columns[name];
+        const { source, isInstanced: isOwn, stride } = columns[name];
+        strides[stored.length] = stride;
+        isPerInstance[stored.length] = isOwn;
         const attribute = geometry.attributes[name];
         const buffer = buffers.store(source, false, attribute.itemSize, attribute.normalized);
         stored.push(buffer);
-        if (isPerInstance) instances = Math.min(instances, buffer.rows);
+        if (isOwn) instances = Math.min(instances, buffer.rows);
         else vertices = Math.min(vertices, buffer.rows);
       }
-      offsets.push(0);
     }
     const index = geometry.index ? buffers.store(geometry.index, true, 1, false) : null;
     const limit = geometry.index ? geometry.index.count : Math.min(vertices, geometry.attributes.position?.count ?? Infinity);
@@ -330,7 +334,7 @@ export const createGpuRenderer = (engine: Engine, canvas: HTMLCanvasElement, sha
     const end = Math.min(drawRange.start + drawRange.count, limit, group ? group.start + group.count : Infinity);
     const count = end - first;
     if (!(count > 0) || count === Infinity || !(instances > 0)) return null;
-    return { use, item, buffers: stored, offsets, index, isWide: geometry.index?.array instanceof Uint32Array, first, count, instances };
+    return { use, item, buffers: stored, strides, isPerInstance, index, isWide: geometry.index?.array instanceof Uint32Array, first, count, instances };
   };
 
   const ownFor = (use: Use, { material, object }: Item) => {
@@ -351,7 +355,7 @@ export const createGpuRenderer = (engine: Engine, canvas: HTMLCanvasElement, sha
     return start;
   };
 
-  const emit = ({ use, item, buffers: stored, offsets, index, isWide, first, count, instances }: Ready) => {
+  const emit = ({ use, item, buffers: stored, strides, isPerInstance, index, isWide, first, count, instances }: Ready) => {
     const { object, material } = item;
     if (use.turn !== turn || use.own < 0) {
       use.turn = turn;
@@ -367,11 +371,11 @@ export const createGpuRenderer = (engine: Engine, canvas: HTMLCanvasElement, sha
       pipeline = use.mirrored ||= programs.pipelineFor(use.program, material, use.state, use.classes, at.to, true);
     const own = ownFor(use, item);
     const isPoints = use.program.is_points;
-    commands.push(DRAW, pipeline, use.bindings, use.shared * 4, own * 4);
-    commands.push(index?.id ?? 0, isWide ? 4 : 2, isPoints ? 0 : first, isPoints ? 4 : count, isPoints ? count : instances, stored.length);
-    for (let i = 0; i < stored.length; i++) {
-      stored[i].usedIn = turn;
-      commands.push(stored[i].id, offsets[i]);
+    for (const buffer of stored) buffer.usedIn = turn;
+    for (let copy = 0; copy < (isPoints ? instances : 1); copy++) {
+      commands.push(DRAW, pipeline, use.bindings, use.shared * 4, own * 4);
+      commands.push(index?.id ?? 0, isWide ? 4 : 2, isPoints ? 0 : first, isPoints ? 4 : count, isPoints ? count : instances, stored.length);
+      for (let i = 0; i < stored.length; i++) commands.push(stored[i].id, isPoints ? (isPerInstance[i] ? copy : first) * (strides[i] ?? 0) : 0);
     }
     if (index) index.usedIn = turn;
     info.render.calls++;
