@@ -1,6 +1,6 @@
 import { createFarShot, directionTo } from '../weapon/far-shot.ts';
 import { WEAPONS } from '../weapon/catalog.ts';
-import { VOICES } from '../weapon/modules/workshop.ts';
+import { voiceOf } from '../weapon/modules/workshop.ts';
 import { CAUSE, WOUND } from '../police/patrol/marksmanship.ts';
 import { isHead } from '../kill/reward.ts';
 import { createFightScreen } from './fight-screen.ts';
@@ -140,7 +140,7 @@ export const createFight = ({ game, weapon, health, peers, figures, cars, office
         const from = figures.muzzle(id) ?? [shooter.x, shooter.height + CHEST, -shooter.y];
         const ends = rays.map(({ x, y, height }) => [x, height, -y]);
         peers.recoil(id);
-        showShot!({ name: VOICES[caliber] ?? name, shooter, distance: Math.hypot(shooter.x - game.player.x, shooter.y - game.player.y), from, ends, quiet });
+        showShot!({ name: voiceOf(name as WeaponName, caliber), shooter, distance: Math.hypot(shooter.x - game.player.x, shooter.y - game.player.y), from, ends, quiet });
         ends.forEach((to, i: number) => land(from, to, rays[i], name as WeaponName));
       },
       /** Стреляет полиция другого игрока: в него самого или в кого-то ещё в розыске. */

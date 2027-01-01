@@ -73,7 +73,7 @@ const assemble = (name: WeaponName, fitted: Fitted): Assembled => {
     },
     view: { ...view, time: view.time * factors.aimTime },
     parts: options.filter(({ part, replaces }) => part && !replaces).map(({ part }) => swaps[part!]?.part ?? part!),
-    moved: Object.fromEntries(working.filter(({ slot, option }) => moves[slot] && option.part).map(({ slot, option }) => [option.part!, moves[slot]])),
+    moved: Object.fromEntries(working.flatMap(({ slot, option: { part } }) => (part && (moves[slot] || moves[part]) ? [[part, (moves[slot] ?? 0) + (moves[part] ?? 0)]] : []))),
     idle: hidden,
     handBack: moves.grip ?? 0,
     points: Object.fromEntries(chosen.map(({ slot, option }) => [slot, along(option.at ?? RACKS[name][slot].at, moves[slot])])),

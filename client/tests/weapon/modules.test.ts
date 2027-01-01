@@ -96,6 +96,19 @@ test('Modules_EveryPart_ExistsInModel', () => {
   assert.deepEqual(missing.map(({ weapon, option }) => `${weapon} ${option.name}`), []);
 });
 
+test('Stocks_AnyWeapon_LeaveIronSightsOpen', () => {
+  // Arrange
+  const { modules: shared, ...guns } = JSON.parse(packGuns(new URL('../../models/', import.meta.url)));
+  const stocks = NAMES.flatMap((name) => (RACKS[name].stock?.options ?? []).flatMap(({ part }) => (part ? [{ name, part }] : [])));
+  const topOf = ({ name, part }: (typeof stocks)[number]) => buildModules(name, guns[name], shared, [0, -0.1, 0, 0, 0, 1, 1, 1, 1], [part])[part].reduce((top, value, i) => (i % 9 === 1 ? Math.max(top, value) : top), -1);
+
+  // Act
+  const blocking = stocks.filter((stock) => topOf(stock) > RACKS[stock.name].sight.options[0].view!.sight![1]);
+
+  // Assert
+  assert.deepEqual(blocking, []);
+});
+
 /** Магазины под свой патрон оружия. */
 const sameRounds = (name: WeaponName) => RACKS[name].magazine.options.filter(({ weapon }) => !weapon?.caliber);
 
@@ -255,15 +268,16 @@ test('Refit_SmallerMagazine_ReturnsExtraRoundsToReserve', () => {
 test('Modules_BarrelOfAnotherLength_ReachesAsServerCounts', () => {
   // Arrange
   const source = readFileSync(new URL('../../../server/src/weapons.rs', import.meta.url), 'utf8');
-  const expected = Object.fromEntries([...source.matchAll(/Barrel::(\w+) => ([\d.]+),/g)].map(([, name, reach]) => [name.toLowerCase(), Number(reach)]));
-  const options = RACKS.rifle.guard.options;
+  const rules = Object.fromEntries([...source.matchAll(/Barrel::(\w+)( if own\.rays > 1)? => ([\d.]+),/g)].map(([, name, pellets, reach]) => [name.toLowerCase() + (pellets ? 'Pellets' : ''), Number(reach)]));
+  const reachOf = (name: WeaponName, barrel: string) => (WEAPONS[name].pellets && rules[`${barrel}Pellets`]) || rules[barrel];
+  const options = NAMES.flatMap((name) => RACKS[name].guard.options.map((option) => ({ name, option })));
 
   // Act
-  const reaches = options.map(({ weapon = {}, factors = {} }) => [weapon.barrel ?? 'usual', factors.reach ?? 1]);
+  const reaches = options.map(({ name, option: { weapon = {}, factors = {} } }) => ({ name, barrel: weapon.barrel ?? 'usual', reach: factors.reach ?? 1 }));
 
   // Assert
-  assert.ok(reaches.every(([barrel, reach]) => expected[barrel] === reach));
-  assert.equal(new Set(reaches.map(([barrel]) => barrel)).size, 3);
+  assert.deepEqual(reaches.filter(({ name, barrel, reach }) => reachOf(name, barrel) !== reach), []);
+  assert.equal(new Set(reaches.map(({ barrel }) => barrel)).size, 3);
 });
 
 test('Modules_LongAndShortBarrel_CarryMuzzleDeviceWithThem', () => {

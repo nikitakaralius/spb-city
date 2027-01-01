@@ -4,7 +4,7 @@
 
 Файлы не изменены. Цвета и сборка обвеса: `scripts/gun-models.ts`.
 
-Модели автора notcplkerry, лицензия CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), автора обязательно указывать. Мы меняем цвета и убираем невидимые детали:
+Модели автора notcplkerry, лицензия CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), автора обязательно указывать. Мы меняем цвета и размер, убираем невидимые детали, режем стволы и приклады и переставляем их с одной модели на другую:
 
 - `AK12_notcplkerry.glb`, Low-Poly AK-12: https://sketchfab.com/3d-models/c4a69e36c59a480092d5ac91673713f0
 - `AK_Hexagon_notcplkerry.glb`, Low-Poly AK "Hexagon" Handguard: https://sketchfab.com/3d-models/11f11546b0774b4092a22bed3c4b1842
@@ -20,6 +20,13 @@
 - `SCAR_Parts_notcplkerry.glb`, Low-Poly FN SCAR-H, SF inspired attachments: https://sketchfab.com/3d-models/6687ac94f30d4d8abd0fb3df6924c650
 - `AKM_notcplkerry.glb`, Low-Poly AKM: https://sketchfab.com/3d-models/773a78655a814e368cf6e5613971e84d
 - `Vityaz_notcplkerry.glb`, Low-Poly PP-19-01 "Vityaz": https://sketchfab.com/3d-models/2ee5373d0a32400db59a2e2cc66dcefd
+- `AKS74UN_notcplkerry.glb`, Low-Poly AKS-74UN: https://sketchfab.com/3d-models/e1d00e84c61b41a8ad8261ee75705cd3
+- `RPK16_notcplkerry.glb`, Low-Poly RPK-16: https://sketchfab.com/3d-models/7e703e3c830b434faccff29a58b5ada5
+- `RPK74M_notcplkerry.glb`, Low-Poly RPK-74m: https://sketchfab.com/3d-models/b8759f232d704ac99efeff773aa88118
+- `G18_notcplkerry.glb`, Low-Poly G18 / G18C: https://sketchfab.com/3d-models/ba7ae122e50145be88910694a2912bfc
+- `SCAR_PR_notcplkerry.glb`, Low-Poly FN SCAR-H PR: https://sketchfab.com/3d-models/336291d429fd40958d1e460d9f04cbc1
+- `SCAR_L_notcplkerry.glb`, Low-Poly FN SCAR-L: https://sketchfab.com/3d-models/d4054099e34a435590efe61bd5328814
+- `Drum308_notcplkerry.glb`, Low-Poly .308 Drum Magazine: https://sketchfab.com/3d-models/4acf799d7ec04383ae664937224d3537
 
 Модели автора TastyTony, лицензия CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), автора обязательно указывать. Мы разрезаем их на детали, поворачиваем, меняем размер, ширину и цвета:
 
@@ -32,3 +39,4 @@
 - `Saiga12_TastyTony.glb`, Low-Poly Saiga 12k: https://sketchfab.com/3d-models/e9887136eaf14be396bdbea54f76ff3d
 - `SVCh_TastyTony.glb`, Low-Poly SVCh 308: https://sketchfab.com/3d-models/739390f40fef4b22ac9a71b72f7a95b8
 - `Honey_Badger_TastyTony.glb`, Low-Poly AAC Honey Badger: https://sketchfab.com/3d-models/cb2f959d048944c7bc5bde2f2be8bae4
+- `Bizon_TastyTony.glb`, Low-Poly PP-19 Bizon, только магазин: https://sketchfab.com/3d-models/2f44d073d5de456dac2728cb1a44f171

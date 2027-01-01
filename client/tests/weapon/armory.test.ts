@@ -9,6 +9,7 @@ import { placeParts } from '../../src/weapon/parts.ts';
 import { createTrigger, pull, step, take } from '../../src/weapon/trigger.ts';
 import { barrelOf } from '../../src/net/guns.ts';
 import { createModules } from '../../src/weapon/modules.ts';
+import { RACKS } from '../../src/weapon/modules/catalog.ts';
 import { startRig } from '../support/weapon-rig.ts';
 import type { WeaponName } from '../../src/weapon/catalog.ts';
 import type { Reload } from '../../src/weapon/reload/plan.ts';
@@ -47,10 +48,11 @@ test('Catalog_EveryWeapon_MatchesServerRules', () => {
   const expected = serverRules();
 
   // Act
-  const built = Object.fromEntries(['nine', 'heavy'].map((caliber) => {
+  const rebuilt = (Object.keys(WEAPONS) as WeaponName[]).flatMap((name) => RACKS[name].magazine.options.filter(({ weapon }) => weapon?.caliber).map((option) => ({ name, option })));
+  const built = Object.fromEntries(rebuilt.map(({ name, option }) => {
     const modules = createModules();
-    modules.fit('rifle', 'magazine', caliber);
-    return [`rifle_${caliber}`, modules.weapon('rifle')];
+    modules.fit(name, 'magazine', option.name);
+    return [`${name}_${option.weapon!.caliber}`, modules.weapon(name)];
   }));
   const actual = Object.fromEntries(Object.entries({ ...WEAPONS, ...built }).map(([name, { interval, pellets = 1, range = 350, damage, falloff }]) =>
     [name, { interval: Math.round(interval * 1000), rays: pellets, range, damage, falloff }]));

@@ -20,22 +20,6 @@ const RIFLE: Rules = Rules {
     damage: 18.0,
     falloff: (40.0, 130.0, 0.5),
 };
-/// M4, пересобранная под пистолетный патрон.
-const RIFLE_NINE: Rules = Rules {
-    interval: 64.0,
-    rays: 1,
-    range: 200.0,
-    damage: 15.0,
-    falloff: (18.0, 60.0, 0.45),
-};
-/// M4, пересобранная под крупный патрон.
-const RIFLE_HEAVY: Rules = Rules {
-    interval: 360.0,
-    rays: 1,
-    range: 350.0,
-    damage: 55.0,
-    falloff: (60.0, 200.0, 0.6),
-};
 const PISTOL: Rules = Rules {
     interval: 170.0,
     rays: 1,
@@ -142,6 +126,111 @@ const SVCH: Rules = Rules {
     falloff: (180.0, 450.0, 0.7),
 };
 
+/// M4 под пистолетный патрон.
+const RIFLE_LIGHT: Rules = Rules {
+    interval: 64.0,
+    rays: 1,
+    range: 200.0,
+    damage: 15.0,
+    falloff: (18.0, 60.0, 0.45),
+};
+/// M4 под крупный патрон.
+const RIFLE_HEAVY: Rules = Rules {
+    interval: 360.0,
+    rays: 1,
+    range: 350.0,
+    damage: 55.0,
+    falloff: (60.0, 200.0, 0.6),
+};
+/// АК-12 под 7,62: АК-15.
+const AK12_HEAVY: Rules = Rules {
+    interval: 130.0,
+    rays: 1,
+    range: 380.0,
+    damage: 30.0,
+    falloff: (55.0, 160.0, 0.55),
+};
+/// АКМ под 5,45: АК-74.
+const AKM_LIGHT: Rules = Rules {
+    interval: 100.0,
+    rays: 1,
+    range: 350.0,
+    damage: 20.0,
+    falloff: (40.0, 130.0, 0.5),
+};
+/// SCAR под 5,56.
+const SCAR_LIGHT: Rules = Rules {
+    interval: 90.0,
+    rays: 1,
+    range: 350.0,
+    damage: 18.0,
+    falloff: (40.0, 130.0, 0.5),
+};
+/// APC9 под .45.
+const APC9_HEAVY: Rules = Rules {
+    interval: 95.0,
+    rays: 1,
+    range: 150.0,
+    damage: 24.0,
+    falloff: (12.0, 40.0, 0.35),
+};
+/// Помповое ружьё с пулями.
+const SHOTGUN_SLUG: Rules = Rules {
+    interval: 800.0,
+    rays: 1,
+    range: 150.0,
+    damage: 90.0,
+    falloff: (30.0, 90.0, 0.5),
+};
+/// AA-12 с пулями.
+const AA12_SLUG: Rules = Rules {
+    interval: 260.0,
+    rays: 1,
+    range: 150.0,
+    damage: 45.0,
+    falloff: (20.0, 70.0, 0.4),
+};
+/// Сайга с пулями.
+const SAIGA_SLUG: Rules = Rules {
+    interval: 340.0,
+    rays: 1,
+    range: 150.0,
+    damage: 60.0,
+    falloff: (25.0, 80.0, 0.45),
+};
+/// MRAD под .308.
+const MRAD_LIGHT: Rules = Rules {
+    interval: 800.0,
+    rays: 1,
+    range: 600.0,
+    damage: 85.0,
+    falloff: (200.0, 500.0, 0.7),
+};
+/// СВЧ под .338.
+const SVCH_HEAVY: Rules = Rules {
+    interval: 750.0,
+    rays: 1,
+    range: 600.0,
+    damage: 95.0,
+    falloff: (350.0, 600.0, 0.8),
+};
+/// Glock, стреляющий очередью.
+const PISTOL_AUTO: Rules = Rules {
+    interval: 60.0,
+    rays: 1,
+    range: 150.0,
+    damage: 16.0,
+    falloff: (10.0, 35.0, 0.3),
+};
+/// Beretta, стреляющая очередью.
+const BERETTA_AUTO: Rules = Rules {
+    interval: 70.0,
+    rays: 1,
+    range: 160.0,
+    damage: 18.0,
+    falloff: (12.0, 40.0, 0.35),
+};
+
 pub fn rules(weapon: Weapon) -> Option<&'static Rules> {
     match weapon {
         Weapon::Empty => None,
@@ -166,17 +255,28 @@ pub fn rules(weapon: Weapon) -> Option<&'static Rules> {
 
 /// Правила для пересобранного оружия. None, если такого собрать нельзя.
 pub fn built(weapon: Weapon, caliber: Caliber, barrel: Barrel) -> Option<Rules> {
-    if weapon != Weapon::Rifle && (caliber != Caliber::Own || barrel != Barrel::Usual) {
-        return None;
-    }
-    let base = match caliber {
-        Caliber::Own => *rules(weapon)?,
-        Caliber::Nine => RIFLE_NINE,
-        Caliber::Heavy => RIFLE_HEAVY,
+    let own = rules(weapon)?;
+    let base = match (weapon, caliber) {
+        (_, Caliber::Own) => own,
+        (Weapon::Rifle, Caliber::Light) => &RIFLE_LIGHT,
+        (Weapon::Rifle, Caliber::Heavy) => &RIFLE_HEAVY,
+        (Weapon::Ak12, Caliber::Heavy) => &AK12_HEAVY,
+        (Weapon::Akm, Caliber::Light) => &AKM_LIGHT,
+        (Weapon::Scar, Caliber::Light) => &SCAR_LIGHT,
+        (Weapon::Apc9, Caliber::Heavy) => &APC9_HEAVY,
+        (Weapon::Shotgun, Caliber::Slug) => &SHOTGUN_SLUG,
+        (Weapon::Aa12, Caliber::Slug) => &AA12_SLUG,
+        (Weapon::Saiga, Caliber::Slug) => &SAIGA_SLUG,
+        (Weapon::Mrad, Caliber::Light) => &MRAD_LIGHT,
+        (Weapon::Svch, Caliber::Heavy) => &SVCH_HEAVY,
+        (Weapon::Pistol, Caliber::Auto) => &PISTOL_AUTO,
+        (Weapon::Beretta, Caliber::Auto) => &BERETTA_AUTO,
+        _ => return None,
     };
     Some(base.reaching(match barrel {
         Barrel::Usual => 1.0,
         Barrel::Short => 0.6,
+        Barrel::Long if own.rays > 1 => 1.4,
         Barrel::Long => 1.9,
     }))
 }
@@ -218,11 +318,21 @@ mod tests {
     }
 
     #[test]
-    fn barrel_changes_reach_of_rifle_only() {
-        let damage = |barrel| built(Weapon::Rifle, Caliber::Own, barrel).unwrap().damage(70.0, false);
-        assert!(damage(Barrel::Short) < damage(Barrel::Usual) && damage(Barrel::Usual) < damage(Barrel::Long));
-        assert!(built(Weapon::Pistol, Caliber::Own, Barrel::Long).is_none());
-        assert!(built(Weapon::Pistol, Caliber::Heavy, Barrel::Usual).is_none());
+    fn barrel_changes_reach() {
+        for weapon in [Weapon::Rifle, Weapon::Saiga] {
+            let damage = |barrel| built(weapon, Caliber::Own, barrel).unwrap().damage(20.0, false);
+            let far = |barrel| built(weapon, Caliber::Own, barrel).unwrap().damage(70.0, false);
+            assert!(damage(Barrel::Short) <= damage(Barrel::Usual) && damage(Barrel::Usual) <= damage(Barrel::Long));
+            assert!(damage(Barrel::Short) + far(Barrel::Short) < damage(Barrel::Long) + far(Barrel::Long));
+        }
+    }
+
+    #[test]
+    fn weapon_takes_only_its_own_rounds() {
+        assert!(built(Weapon::Shotgun, Caliber::Slug, Barrel::Usual).is_some());
+        assert!(built(Weapon::Pistol, Caliber::Slug, Barrel::Usual).is_none());
+        assert!(built(Weapon::Barrett, Caliber::Light, Barrel::Usual).is_none());
+        assert!(built(Weapon::Empty, Caliber::Own, Barrel::Usual).is_none());
     }
 
     #[test]

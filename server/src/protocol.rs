@@ -57,7 +57,13 @@ choice!(Weapon {
     Saiga,
     Svch
 });
-choice!(Caliber { Own, Nine, Heavy });
+choice!(Caliber {
+    Own,
+    Light,
+    Heavy,
+    Slug,
+    Auto
+});
 choice!(Barrel { Usual, Short, Long });
 choice!(Module {
     Dot,

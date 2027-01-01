@@ -21,8 +21,8 @@ export const FINDS = {
   standard: { title: 'Средний магазин', options: ['standard', 'carrier'] },
   long: { title: 'Большой магазин', options: ['long'] },
   light: { title: 'Лёгкое цевьё', options: ['light'] },
-  compact: { title: 'Набор ПП', options: ['compact', 'pdw', 'bare', 'nine'] },
-  marksman: { title: 'Набор снайпера', options: ['marksman', 'steady', 'heavy'] },
+  compact: { title: 'Набор ПП', options: ['compact', 'pdw', 'bare', 'small', 'auto'] },
+  marksman: { title: 'Набор снайпера', options: ['marksman', 'steady', 'heavy', 'slug'] },
   drum: { title: 'Барабан', options: ['drum'] },
 } satisfies Record<Module, FindKind>;
 

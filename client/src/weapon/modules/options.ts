@@ -59,22 +59,13 @@ interface OwnMuzzle {
 export const muzzles = (name: WeaponName, { standard, tip, choke, brake, own }: { standard: string; tip?: number; choke?: boolean; brake?: boolean; own?: OwnMuzzle }): ModuleRow => {
   const quiet = own?.tip ? { muzzle: add([0, MOUNTS[name].bore[1], 0], [0, 0, own.tip]) } : muzzleAt(name, SUPPRESSOR.reach);
   const options: ModuleOption[] = [
-    { name: 'hider', title: standard, tip, part: own?.hider, good: ['без минусов'], bad: [] },
+    { name: 'hider', title: standard, tip, part: own?.hider, ...(!own && { icon: { part: 'guard', above: -1 } }), good: ['без минусов'], bad: [] },
     { name: 'suppressor', title: 'Глушитель', part: own?.suppressor ?? 'suppressor', good: SUPPRESSOR.good, bad: SUPPRESSOR.bad, weapon: { ...quiet, quiet: true }, factors: { flash: 0.12, aimTime: 1.15, sway: 1.25 } },
   ];
   if (choke) options.push({ name: 'choke', title: 'Чок', part: 'choke', good: ['дробь летит кучнее'], bad: ['дольше целиться'], weapon: muzzleAt(name, CHOKE_REACH), factors: { cone: 0.68, hip: 0.8, aimTime: 1.12 } });
   else if (!brake) options.push({ name: 'compensator', title: 'Компенсатор', part: 'compensator', good: ['меньше подбрасывает'], bad: ['больше разброс', 'ярче вспышка'], weapon: muzzleAt(name, COMPENSATOR_REACH), factors: { climb: 0.6, kick: 0.75, cone: 1.35, flash: 1.45 } });
-  return { title: 'Ствол', side: 'left', at: add(MOUNTS[name].bore, [0, 0, -0.04]), options };
+  return { title: 'Насадка', side: 'left', at: add(MOUNTS[name].bore, [0, 0, -0.04]), options };
 };
-
-/** Цевьё: родное и лёгкое с окнами. */
-export const guards = (at: number[], { part, title }: { part: string; title: string }): ModuleRow => ({
-  title: 'Цевьё', side: 'corner', at,
-  options: [
-    { name: 'guard', title: 'Родное', part: 'guard', good: ['без минусов'], bad: [] },
-    { name: 'light', title, part, good: ['быстрее вскидывается'], bad: ['сильнее подбрасывает'], factors: { aimTime: 0.88, climb: 1.12 } },
-  ],
-});
 
 export const grips = (name: WeaponName): ModuleRow => ({
   title: 'Рукоять', side: 'down', at: add(MOUNTS[name].grip!, [0, -0.026, 0]),
@@ -103,7 +94,7 @@ export const bipods = (name: WeaponName): ModuleRow => ({
   ],
 });
 
-const roundsOf = (count: number) => `${count} ${count % 10 > 1 && count % 10 < 5 && Math.floor(count / 10) !== 1 ? 'патрона' : 'патронов'}`;
+export const roundsOf = (count: number) => `${count} ${count % 10 > 1 && count % 10 < 5 && Math.floor(count / 10) !== 1 ? 'патрона' : 'патронов'}`;
 
 /** Маленький магазин лёгкий, большой тянет оружие вниз: с ним дольше всё. С большим магазином пистолета бежать легче, чем с автоматным. */
 const LIGHT = { reload: 0.75, aimTime: 0.92, pace: 1.04 };
