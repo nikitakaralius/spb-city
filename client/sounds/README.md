@@ -2,7 +2,7 @@
 
 - `*-shot-*.m4a`: The Free Firearm Sound Library (пистолет: Bersa, `rifle`: AR-15, `shotgun`: Mossberg, `beretta`: Walther PPQ, `mp9`: ППШ, `apc9`: Carl Gustav M45, `scar`: АК-47, `aa12`: Benelli Nova, `mrad`: Tikka T3, `barrett`: винтовка Мосина, `ak12`: СКС, `akm`: АК-47, `vityaz`: Colt M1911, `pp2000`: Smith & Wesson 642, `saiga`: Winchester Model 12, `svch`: M1917), https://opengameart.org/content/the-free-firearm-sound-library
 - `ak12`, `akm`, `vityaz`, `pp2000`, `saiga`, `svch`, `*-shot-*.m4a`: запись из библиотеки выше сложена с выстрелом похожего оружия из неё же (`ak12`: `rifle`, `akm`: `svch`, `vityaz`: `apc9`, `pp2000`: `beretta`, `saiga`: `shotgun`, `svch`: `mrad`), лязгом `rifle-bolt` и низким толчком: синтез. Хвост прижат, чтобы в очереди был слышен каждый выстрел
-- `ak-magazineOut.m4a`, `ak-magazineIn.m4a`, `ak-bolt.m4a`: собраны из `rifle-magazine*` и `rifle-bolt`
+- `ak-magazineOut.m4a`, `ak-magazineIn.m4a`, `ak-bolt.m4a`, `ak-slam.m4a` (перезарядка Калашникова и тяжёлого оружия): АК https://freesound.org/s/674742/ и https://freesound.org/s/675008/, Узи https://freesound.org/s/677160/ (serøutōnin--deprivəd), Галил https://freesound.org/s/276963/ (GFL7), удар `rifle-bolt`, звон: синтез
 - `pistol-magazine*.m4a`, `pistol-bolt.m4a`: https://opengameart.org/content/handgun-reload-sound-effect
 - `rifle-magazine*.m4a`, `rifle-bolt.m4a`: https://opengameart.org/content/gun-reload-sounds
 - `shotgun-shell-*.m4a`, `shotgun-pump.m4a`: https://opengameart.org/content/shotgun-reload-sound-effects

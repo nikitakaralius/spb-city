@@ -7,7 +7,7 @@ export interface GunClip {
 
 const BRASS = ['casing-1', 'casing-2', 'casing-3', 'casing-4'];
 
-/** Щелчки приставного магазина и затвора: у тяжёлого оружия те же записи звучат ниже. */
+/** Щелчки приставного магазина и затвора: у каждого оружия те же записи звучат на своей высоте. */
 const handling = (name: string, rate: number, heft = 1): Record<string, GunClip> => ({
   [`${name}-magazineOut`]: { files: ['rifle-magazineOut'], level: 0.32 * heft, rate },
   [`${name}-magazineIn`]: { files: ['rifle-magazineIn'], level: 0.45 * heft, rate },
@@ -20,12 +20,12 @@ const suppressed = (name: string, count: number, level: number): Record<string, 
   [`${name}-quiet`]: { files: Array.from({ length: count }, (_, i) => `${name}-quiet-${i + 1}`), level },
 });
 
-/** Железо Калашникова: магазин щёлкает зацепом и защёлкой, рама лязгает назад и вперёд. */
-const clanking = (name: string, rate: number, heft = 1): Record<string, GunClip> => ({
-  ...handling(name, rate, heft),
-  [`${name}-magazineOut`]: { files: ['ak-magazineOut'], level: 0.42 * heft, rate },
-  [`${name}-magazineIn`]: { files: ['ak-magazineIn'], level: 0.55 * heft, rate },
-  [`${name}-bolt`]: { files: ['ak-bolt'], level: 0.6 * heft, rate },
+/** Звонкое железо: магазин щёлкает зацепом и защёлкой. Ниже 0.9 записи не замедлять, иначе лязг глохнет. */
+const clanking = (name: string, rate: number, bolt: 'ak-bolt' | 'ak-slam' = 'ak-slam'): Record<string, GunClip> => ({
+  [`${name}-magazineOut`]: { files: ['ak-magazineOut'], level: 0.42, rate },
+  [`${name}-magazineIn`]: { files: ['ak-magazineIn'], level: 0.5, rate },
+  [`${name}-bolt`]: { files: [bolt], level: 0.5, rate },
+  [`${name}-raise`]: { files: ['ak-magazineOut'], level: 0.14, rate },
 });
 
 export const SOUNDS: Record<string, GunClip> = {
@@ -76,35 +76,35 @@ export const SOUNDS: Record<string, GunClip> = {
   ...handling('apc9', 1.07),
   'apc9-casing': { files: BRASS, level: 0.3, rate: 1.1 },
   'scar-shot': { files: ['scar-shot-1', 'scar-shot-2'], level: 1.05 },
-  ...handling('scar', 0.9, 1.1),
+  ...clanking('scar', 0.96),
   'scar-casing': { files: BRASS, level: 0.32, rate: 0.86 },
   'aa12-shot': { files: ['aa12-shot-1', 'aa12-shot-2'], level: 1.15 },
-  ...handling('aa12', 0.78, 1.2),
+  ...clanking('aa12', 0.91),
   'aa12-casing': { files: ['shotgun-casing-1', 'shotgun-casing-2'], level: 0.3 },
   'mrad-shot': { files: ['mrad-shot-1', 'mrad-shot-2'], level: 1.35 },
-  ...handling('mrad', 0.88, 1.1),
+  ...clanking('mrad', 0.98),
   'mrad-pump': { files: ['mrad-bolt'], level: 0.42 },
   'mrad-casing': { files: BRASS, level: 0.34, rate: 0.78 },
   'barrett-shot': { files: ['barrett-shot-1', 'barrett-shot-2'], level: 1.6 },
-  ...handling('barrett', 0.72, 1.3),
+  ...clanking('barrett', 0.9),
   'barrett-casing': { files: BRASS, level: 0.42, rate: 0.64 },
   'ak12-shot': { files: ['ak12-shot-1', 'ak12-shot-2', 'ak12-shot-3'], level: 0.92 },
-  ...clanking('ak12', 1.04, 0.95),
+  ...clanking('ak12', 1.03, 'ak-bolt'),
   'ak12-casing': { files: BRASS, level: 0.3, rate: 0.95 },
   'akm-shot': { files: ['akm-shot-1', 'akm-shot-2', 'akm-shot-3'], level: 1.25 },
-  ...clanking('akm', 0.94, 1.1),
+  ...clanking('akm', 0.97, 'ak-bolt'),
   'akm-casing': { files: BRASS, level: 0.31, rate: 0.93 },
   'vityaz-shot': { files: ['vityaz-shot-1', 'vityaz-shot-2', 'vityaz-shot-3'], level: 0.8 },
-  ...clanking('vityaz', 1.14, 0.9),
+  ...clanking('vityaz', 1.08, 'ak-bolt'),
   'vityaz-casing': { files: BRASS, level: 0.3, rate: 1.1 },
   'pp2000-shot': { files: ['pp2000-shot-1', 'pp2000-shot-2', 'pp2000-shot-3'], level: 0.8 },
-  ...handling('pp2000', 1.18, 0.92),
+  ...clanking('pp2000', 1.1),
   'pp2000-casing': { files: BRASS, level: 0.3, rate: 1.12 },
   'saiga-shot': { files: ['saiga-shot-1', 'saiga-shot-2', 'saiga-shot-3'], level: 1.45 },
-  ...clanking('saiga', 0.86, 1.15),
+  ...clanking('saiga', 0.92, 'ak-bolt'),
   'saiga-casing': { files: ['shotgun-casing-1', 'shotgun-casing-2'], level: 0.3 },
   'svch-shot': { files: ['svch-shot-1', 'svch-shot-2', 'svch-shot-3'], level: 1.45 },
-  ...clanking('svch', 0.9, 1.1),
+  ...clanking('svch', 0.94),
   'svch-casing': { files: BRASS, level: 0.33, rate: 0.82 },
   dry: { files: ['pistol-magazineOut'], level: 0.4, rate: 1.5 },
   pickup: { files: ['shotgun-shell-2'], level: 0.3, rate: 0.9 },

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { beforeEach, test } from 'node:test';
 
+import { SOUNDS } from '../../src/weapon/gun-sound/table.ts';
 import { matchesGolden } from '../support/golden.ts';
 import { loadGunSound } from '../support/subjects/gun-sound.ts';
 import { createAudio } from '../support/weapon-audio.ts';
@@ -222,4 +223,15 @@ test('Play_ShotAndReload_GoToSeparateOutputs', async () => {
 
   // Assert
   assert.deepEqual(audio.played.map(({ heard }) => heard), [true, false]);
+});
+
+test('Play_ReloadOfAnyWeapon_IsNotSlowedDownToDullThud', () => {
+  // Arrange
+  const reload = /-(magazineOut|magazineIn|bolt)$/;
+
+  // Act
+  const slowed = Object.entries(SOUNDS).filter(([name, { rate = 1 }]) => reload.test(name) && rate < 0.88);
+
+  // Assert
+  assert.deepEqual(slowed, []);
 });
