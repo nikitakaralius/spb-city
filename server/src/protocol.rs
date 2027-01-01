@@ -1,6 +1,6 @@
 use crate::wire::{Angle, choice, messages, record};
 
-pub const VERSION: u16 = 27;
+pub const VERSION: u16 = 28;
 
 pub type PlayerId = u16;
 
@@ -80,7 +80,12 @@ choice!(Module {
     Light,
     Compact,
     Marksman,
-    Drum
+    Silent,
+    Folding,
+    Steady,
+    Drum,
+    Small,
+    Heavy
 });
 choice!(Reason { Version, Full });
 choice!(Daytime {

@@ -60,7 +60,7 @@ const choose = (rig: Rig, slot: string, option: string) => {
   rig.click();
 };
 
-test('Has_NothingFound_OnlyStandardModules', () => {
+test('Has_NothingFound_OnlyStandardModulesAndBareStock', () => {
   // Arrange
   const stash = createStash();
 
@@ -68,7 +68,22 @@ test('Has_NothingFound_OnlyStandardModules', () => {
   const open = NAMES.flatMap((name) => optionsOf(name).filter(({ slot, option }) => stash.has(name, slot, option)).map(({ slot, option }) => [name, slot, option]));
 
   // Assert
-  assert.ok(open.every(([name, slot, option]) => RACKS[name as WeaponName][slot].options[0].name === option));
+  assert.ok(open.every(([name, slot, option]) => RACKS[name as WeaponName][slot].options[0].name === option || option === 'bare'));
+});
+
+test('Has_OneFind_OpensOneModuleOfWeapon', () => {
+  // Arrange
+  const opened = (find: FindName, name: WeaponName) => {
+    const [before, after] = [createStash(), createStash()];
+    after.add(find);
+    return optionsOf(name).filter(({ slot, option }) => after.has(name, slot, option) && !before.has(name, slot, option)).length;
+  };
+
+  // Act
+  const counts = ALL.map((find) => ({ find, most: Math.max(...NAMES.map((name) => opened(find, name))) }));
+
+  // Assert
+  assert.deepEqual(counts.filter(({ most }) => most !== 1), []);
 });
 
 test('Has_EverythingFound_OpensEveryModuleOfEveryWeapon', () => {

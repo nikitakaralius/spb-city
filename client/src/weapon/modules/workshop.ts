@@ -65,7 +65,7 @@ export const rifleBarrels: ModuleRow = {
     shortBarrel(0.1),
     longBarrel(0.144),
     {
-      name: 'pdw', title: 'С глушителем', part: 'pdwBarrel', moves: { grip: HAND_BACK }, hides: ['muzzle'], swaps: { irons: { part: 'flipIrons', view: { sight: [0, 0.062, 0.12], distance: 0.08, zoom: 0.2 } } },
+      name: 'silent', title: 'С глушителем', part: 'pdwBarrel', moves: { grip: HAND_BACK }, hides: ['muzzle'], swaps: { irons: { part: 'flipIrons', view: { sight: [0, 0.062, 0.12], distance: 0.08, zoom: 0.2 } } },
       good: ['тебя не слышно издалека', 'нет вспышки', 'быстрее вскидывается'], bad: ['слабее вдали'],
       weapon: { muzzle: [0, 0, -0.31], quiet: true, barrel: 'short', ...fedFrom([grip[0], grip[1], grip[2] + HAND_BACK], { place: [-0.004, -0.125, 0], bolt: [-0.03, -0.014, 0.065] }) },
       factors: { aimTime: 0.82, hip: 0.75, pace: 1.03, reach: REACH.short, flash: 0.1, cone: 1.25 },
@@ -167,7 +167,7 @@ const [SHORT, LONG, DRUM, SMALL, BIG, AUTO] = [{ guard: ['compact'] }, { guard: 
 /** Что получилось из модулей. Подходит первая сборка сверху. */
 const RECIPES: Partial<Record<WeaponName, Recipe[]>> = {
   rifle: [
-    { title: 'Honey Badger', needs: { guard: ['pdw'], stock: ['pdw'], magazine: ['short', 'standard', 'long'] } },
+    { title: 'Honey Badger', needs: { guard: ['silent'], stock: ['pdw'], magazine: ['short', 'standard', 'long'] } },
     { title: 'Colt 9 мм', needs: SMALL },
     { title: 'Beowulf .50', needs: BIG },
     { title: 'M4 LSW', needs: { ...DRUM, ...LONG } },

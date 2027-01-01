@@ -30,7 +30,7 @@ const HEAVY: [Weapon; 6] = [
     Weapon::Aa12,
     Weapon::Saiga,
 ];
-const MODULES: [Module; 15] = [
+const MODULES: [Module; 20] = [
     Module::Dot,
     Module::Holographic,
     Module::Magnifier,
@@ -45,7 +45,12 @@ const MODULES: [Module; 15] = [
     Module::Light,
     Module::Compact,
     Module::Marksman,
+    Module::Silent,
+    Module::Folding,
+    Module::Steady,
     Module::Drum,
+    Module::Small,
+    Module::Heavy,
 ];
 
 /// В остальных клетках ящика нет. В маленьком месте ящики стоят во всех.
@@ -56,7 +61,7 @@ const GUN: f32 = 0.55;
 const SECOND_GUN: f32 = 0.12;
 const KIT: f32 = 0.35;
 /// Сколько модулей в обычном ящике и в богатом.
-const FEW: [usize; 10] = [0, 0, 0, 0, 1, 1, 1, 1, 2, 2];
+const FEW: [usize; 10] = [0, 0, 1, 1, 1, 1, 1, 2, 2, 2];
 const MANY: [usize; 3] = [2, 2, 3];
 /// Клетка у самого края места ещё годится.
 const EDGE: f32 = 30.0;
@@ -169,6 +174,6 @@ mod tests {
         assert!(heavy < 0.4, "{heavy}");
         assert!(holds(&[Weapon::Mrad, Weapon::Barrett]) < 0.05);
         let share = modules as f32 / stocks.len() as f32;
-        assert!((0.8..1.2).contains(&share), "{share}");
+        assert!((1.0..1.5).contains(&share), "{share}");
     }
 }

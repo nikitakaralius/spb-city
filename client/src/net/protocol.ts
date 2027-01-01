@@ -2,7 +2,7 @@
 import { angle, bool, choice, createDecoder, createEncoder, f32, f64, list, record, text, u16, u8 } from './wire.ts';
 import type { MessageOf, ValueOf } from './wire.ts';
 
-export const VERSION = 27;
+export const VERSION = 28;
 
 const Game = choice(['city', 'battle']);
 export type Game = ValueOf<typeof Game>;
@@ -56,7 +56,7 @@ const Park = record({ x: f32, y: f32, height: f32, yaw: angle });
 export type Park = ValueOf<typeof Park>;
 const Heal = record({ amount: u8 });
 export type Heal = ValueOf<typeof Heal>;
-const Module = choice(['dot', 'holographic', 'magnifier', 'scope', 'suppressor', 'compensator', 'vertical', 'angled', 'pointer', 'standard', 'long', 'light', 'compact', 'marksman', 'drum']);
+const Module = choice(['dot', 'holographic', 'magnifier', 'scope', 'suppressor', 'compensator', 'vertical', 'angled', 'pointer', 'standard', 'long', 'light', 'compact', 'marksman', 'silent', 'folding', 'steady', 'drum', 'small', 'heavy']);
 export type Module = ValueOf<typeof Module>;
 const Pack = record({ weapons: list(Weapon), kits: u8, modules: list(Module) });
 export type Pack = ValueOf<typeof Pack>;

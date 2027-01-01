@@ -303,7 +303,8 @@ test('Title_ModulesOfAnotherGun_NamesWhatWasBuilt', () => {
   const found = modules.title('rifle');
 
   // Act
-  for (const slot of ['guard', 'stock']) modules.fit('rifle', slot, 'pdw');
+  modules.fit('rifle', 'guard', 'silent');
+  modules.fit('rifle', 'stock', 'pdw');
 
   // Assert
   assert.deepEqual([found, modules.title('rifle'), modules.weapon('rifle').quiet], ['M4A1', 'Honey Badger', true]);
