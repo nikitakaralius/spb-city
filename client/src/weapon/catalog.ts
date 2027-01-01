@@ -1,4 +1,4 @@
-import { magazineReload, pistol, PUMP_TIME, rifle, RIFLE_GRAB, shotgun } from './reload.ts';
+import { kalashnikovReload, magazineReload, pistol, PUMP_TIME, rifle, RIFLE_GRAB, shotgun } from './reload.ts';
 import type { Weapon as Carried } from '../net/protocol.ts';
 import type { Reload } from './reload/plan.ts';
 
@@ -70,6 +70,12 @@ const fedFrom = (grip: number[], { place, bolt, tempo, byHand }: Feeding) => {
   return { grip, grab: from(place)!, reload: magazineReload({ grab: from(place)!, bolt: from(bolt), tempo, byHand }) };
 };
 
+/** Перезарядка Калашникова: handle, рукоятка затвора справа. */
+const rockedInto = (grip: number[], { place, handle, tempo }: { place: number[]; handle: number[]; tempo?: number }) => {
+  const from = (point: number[]) => point.map((value, i) => value - grip[i]);
+  return { grip, grab: from(place), reload: kalashnikovReload({ grab: from(place), handle: from(handle), tempo }) };
+};
+
 /**
  * Урон и дальность те же, что на сервере: server/src/weapons.rs.
  * falloff: [полный урон до, дальше уже не падает, какая доля остаётся], в метрах.
@@ -128,33 +134,33 @@ export const WEAPONS: Record<WeaponName, Weapon> = {
     hand: REST, ...fedFrom([0, -0.011, -0.1], { place: [-0.004, -0.13, 0.1], bolt: [-0.055, 0.02, 0.1], tempo: 1.4 }),
   },
   ak12: {
-    title: 'АК-12', automatic: true, interval: 0.1, damage: 20, range: 380, falloff: [45, 140, 0.5], capacity: 30, reserve: 120,
-    at: [0.094, -0.115, -0.3], turn: [0.015, 0.05, 0], muzzle: [0, 0.0055, -0.35], slideTravel: 0.045, climb: 0.0092, spread: 0.006, flash: 0.12, port: [0.026, 0.024, -0.03], toss: 1.15, smoke: { heat: 0.17, puffs: 2 }, punch: 9, force: 3.2,
-    hand: REST, ...fedFrom([0, -0.053, -0.157], { place: [-0.004, -0.12, -0.03], bolt: [-0.04, 0.024, -0.05] }),
+    title: 'АК-12', automatic: true, interval: 0.092, damage: 20, range: 380, falloff: [45, 140, 0.5], capacity: 30, reserve: 120,
+    at: [0.094, -0.115, -0.3], turn: [0.015, 0.05, 0], muzzle: [0, 0.0055, -0.35], slideTravel: 0.065, climb: 0.0086, spread: 0.006, flash: 0.14, port: [0.026, 0.024, -0.03], toss: 1.5, smoke: { heat: 0.2, puffs: 2 }, punch: 10, force: 3.2,
+    hand: REST, ...rockedInto([0, -0.053, -0.157], { place: [-0.004, -0.12, -0.03], handle: [0.034, 0.035, -0.122], tempo: 0.95 }),
   },
   akm: {
-    title: 'АКМ', automatic: true, interval: 0.125, damage: 26, range: 350, falloff: [35, 110, 0.5], capacity: 30, reserve: 90,
-    at: [0.096, -0.121, -0.33], turn: [0.015, 0.05, 0], muzzle: [0, 0.0175, -0.37], slideTravel: 0.045, climb: 0.0142, spread: 0.007, flash: 0.15, port: [0.026, 0.03, 0.01], toss: 1.25, smoke: { heat: 0.22, puffs: 3 }, punch: 11, force: 3.6,
-    hand: REST, ...fedFrom([0, -0.049, -0.157], { place: [-0.004, -0.115, -0.03], bolt: [-0.045, 0.026, 0], tempo: 1.05 }),
+    title: 'АКМ', automatic: true, interval: 0.15, damage: 34, range: 350, falloff: [35, 110, 0.5], capacity: 30, reserve: 90,
+    at: [0.096, -0.121, -0.33], turn: [0.015, 0.05, 0], muzzle: [0, 0.0175, -0.37], slideTravel: 0.075, climb: 0.019, spread: 0.007, flash: 0.21, port: [0.026, 0.03, 0.01], toss: 1.9, smoke: { heat: 0.36, puffs: 4 }, punch: 16, force: 5,
+    hand: REST, ...rockedInto([0, -0.049, -0.157], { place: [-0.004, -0.115, -0.03], handle: [0.04, 0.028, -0.042], tempo: 1.05 }),
   },
   vityaz: {
-    title: 'Витязь', automatic: true, interval: 0.08, damage: 17, range: 220, falloff: [20, 65, 0.45], capacity: 30, reserve: 120,
-    at: [0.09, -0.112, -0.27], turn: [0.015, 0.05, 0], muzzle: [0, 0.0138, -0.23], slideTravel: 0.035, climb: 0.0052, spread: 0.007, flash: 0.1, port: [0.021, 0.03, 0.01], toss: 1, smoke: { heat: 0.12, puffs: 2 }, punch: 6, force: 2.4,
-    hand: REST, ...fedFrom([0, -0.045, -0.118], { place: [-0.004, -0.13, -0.025], bolt: [-0.036, 0.03, 0.01] }),
+    title: 'Витязь', automatic: true, interval: 0.09, damage: 20, range: 220, falloff: [20, 65, 0.45], capacity: 30, reserve: 120,
+    at: [0.09, -0.112, -0.27], turn: [0.015, 0.05, 0], muzzle: [0, 0.0138, -0.23], slideTravel: 0.055, climb: 0.0052, spread: 0.007, flash: 0.115, port: [0.021, 0.03, 0.01], toss: 1.3, smoke: { heat: 0.12, puffs: 2 }, punch: 7, force: 2.6,
+    hand: REST, ...rockedInto([0, -0.045, -0.118], { place: [-0.004, -0.13, -0.025], handle: [0.031, 0.022, -0.029], tempo: 0.95 }),
   },
   pp2000: {
-    title: 'ПП-2000', automatic: true, interval: 0.09, damage: 19, range: 170, falloff: [12, 40, 0.35], capacity: 20, reserve: 120, boltLocks: true,
-    at: [0.084, -0.105, -0.25], turn: [0.01, 0.045, 0], muzzle: [0, 0.0225, -0.196], slideTravel: 0.032, climb: 0.0085, spread: 0.009, flash: 0.08, port: [0.016, 0.026, -0.005], toss: 1, smoke: { heat: 0.12, puffs: 3 }, punch: 6, force: 2.2,
+    title: 'ПП-2000', automatic: true, interval: 0.11, damage: 25, range: 170, falloff: [12, 40, 0.35], capacity: 20, reserve: 120, boltLocks: true,
+    at: [0.084, -0.105, -0.25], turn: [0.01, 0.045, 0], muzzle: [0, 0.0225, -0.196], slideTravel: 0.045, climb: 0.0112, spread: 0.009, flash: 0.115, port: [0.016, 0.026, -0.005], toss: 1.25, smoke: { heat: 0.2, puffs: 3 }, punch: 9, force: 3,
     hand: REST, ...fedFrom([0, -0.045, -0.12], { place: [-0.004, -0.15, 0.008], bolt: [-0.036, 0.026, -0.02], tempo: 0.9 }),
   },
   saiga: {
-    title: 'Сайга-12', automatic: false, interval: 0.34, damage: 11, capacity: 8, reserve: 32, pellets: 8, range: 50, falloff: [9, 24, 0],
-    at: [0.1, -0.135, -0.32], turn: [0, 0.03, 0], muzzle: [0, 0.0314, -0.332], slideTravel: 0.05, climb: 0.026, spread: 0.043, flash: 0.17, port: [0.024, 0.034, 0], toss: 0.8, smoke: { heat: 0.7, puffs: 7 }, punch: 3, force: 2.5,
-    hand: REST, ...fedFrom([0, -0.031, -0.18], { place: [-0.004, -0.12, -0.025], bolt: [-0.036, 0.034, 0], tempo: 1.12 }),
+    title: 'Сайга-12', automatic: false, interval: 0.34, damage: 13, capacity: 8, reserve: 32, pellets: 8, range: 50, falloff: [9, 24, 0],
+    at: [0.1, -0.135, -0.32], turn: [0, 0.03, 0], muzzle: [0, 0.0314, -0.332], slideTravel: 0.08, climb: 0.034, spread: 0.043, flash: 0.25, port: [0.024, 0.034, 0], toss: 1.3, smoke: { heat: 0.9, puffs: 9 }, punch: 4, force: 3.2,
+    hand: REST, ...rockedInto([0, -0.031, -0.18], { place: [-0.004, -0.12, -0.025], handle: [0.039, 0.028, -0.046], tempo: 1.1 }),
   },
   svch: {
     title: 'СВЧ', automatic: false, interval: 0.45, damage: 55, range: 600, falloff: [180, 450, 0.7], capacity: 10, reserve: 40, boltLocks: true,
-    at: [0.104, -0.122, -0.41], turn: [0.01, 0.045, 0], muzzle: [0, 0.0172, -0.435], slideTravel: 0.055, climb: 0.027, spread: 0.0025, flash: 0.17, port: [0.024, 0.02, 0.03], toss: 1.1, smoke: { heat: 0.5, puffs: 5 }, punch: 15, force: 5,
+    at: [0.104, -0.122, -0.41], turn: [0.01, 0.045, 0], muzzle: [0, 0.0172, -0.435], slideTravel: 0.08, climb: 0.032, spread: 0.0025, flash: 0.23, port: [0.024, 0.02, 0.03], toss: 1.6, smoke: { heat: 0.7, puffs: 7 }, punch: 18, force: 6,
     hand: REST, ...fedFrom([0, -0.011, -0.165], { place: [-0.004, -0.095, 0.03], bolt: [-0.036, 0.02, 0.03], tempo: 1.15 }),
   },
 };

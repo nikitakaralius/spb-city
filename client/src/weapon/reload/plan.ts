@@ -18,6 +18,8 @@ export interface ReloadPose {
   gun: Placing;
   hand: Placing;
   magazine: MagazinePlace;
+  /** насколько рука отвела затвор, от 0 до 1 */
+  slide?: number;
 }
 
 /** с какой скоростью и вращением падает старый магазин */
@@ -53,6 +55,7 @@ interface PlanSpec {
   gun: CurveKey[];
   hand: CurveKey[];
   magazine: (now: number) => MagazinePlace;
+  slide?: (now: number) => number;
 }
 
 export const ZERO = [0, 0, 0];
@@ -64,9 +67,9 @@ export const RELEASE: Nudge = { lift: -0.004, pitch: 0.012, roll: -0.03 };
 
 const toPose = (values: number[]) => ({ shift: values.slice(0, 3), turn: values.slice(3, 6) });
 
-export const createPlan = ({ gun, hand, magazine, steps, duration }: PlanSpec): Plan => {
+export const createPlan = ({ gun, hand, magazine, slide, steps, duration }: PlanSpec): Plan => {
   const [gunAt, handAt] = [createCurve(gun), createCurve(hand)];
-  return { duration, steps, pose: (now: number) => ({ gun: toPose(gunAt(now)), hand: toPose(handAt(now)), magazine: magazine(now) }) };
+  return { duration, steps, pose: (now: number) => ({ gun: toPose(gunAt(now)), hand: toPose(handAt(now)), magazine: magazine(now), ...(slide && { slide: slide(now) }) }) };
 };
 
 export const atTempo = ({ duration, steps, pose }: Plan, tempo: number): Plan => ({

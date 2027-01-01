@@ -66,8 +66,8 @@ export const takeInHands = (stance: HoldState, weapon?: Weapon) =>
 export const poseOf = (weapon: Weapon, reload: TriggerState['reload']): ReloadPose =>
   reload ? reload.pose(reload.time) : { gun: { shift: REST, turn: REST }, hand: { shift: weapon.hand, turn: REST }, magazine: weapon.pump ? 'none' : 'fitted' };
 
-export const followPose = (stance: HoldState, { gun, hand }: ReloadPose, dt: number) => {
-  stance.slide *= Math.exp(-dt * 24);
+export const followPose = (stance: HoldState, { gun, hand, slide = 0 }: ReloadPose, dt: number) => {
+  stance.slide = Math.max(slide, stance.slide * Math.exp(-dt * 24));
   stance.tilt = mix(stance.tilt, gun.turn, approach(dt, 24));
   stance.lift = mix(stance.lift, gun.shift, approach(dt, 24));
   stance.hand = mix(stance.hand, hand.shift, approach(dt, 45));
