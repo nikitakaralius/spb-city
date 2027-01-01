@@ -5,7 +5,7 @@ import { matchesGolden } from '../support/golden.ts';
 import { loadHipfire } from '../support/subjects/hipfire.ts';
 import { createWorld } from '../support/world.ts';
 import type { WeaponName } from '../../src/weapon/catalog.ts';
-import type { Movement } from '../../src/weapon/accuracy.ts';
+import type { Movement } from '../../src/weapon/unsteady.ts';
 
 type Hipfire = typeof import('../../src/weapon/hipfire.ts');
 
@@ -65,7 +65,7 @@ test('Step_InAir_WidensByAirSpread', () => {
   const cone = settle(hipfire, 'pistol', { speed: 0, air: true }, 3);
 
   // Assert
-  near(cone, 0.034 + 0.05);
+  near(cone, 0.034 + 0.075);
 });
 
 test('Step_JumpAndLand_OpensFasterThanCloses', () => {
@@ -78,8 +78,8 @@ test('Step_JumpAndLand_OpensFasterThanCloses', () => {
   const left = settle(hipfire, 'pistol', still, 0.1) - 0.034;
 
   // Assert
-  near(opened, 0.05 * (1 - Math.exp(-2)));
-  near(left, 0.05 * Math.exp(-0.7));
+  near(opened, 0.075 * (1 - Math.exp(-3)));
+  near(left, 0.075 * Math.exp(-0.4));
 });
 
 test('Shot_Once_AddsBloom', () => {

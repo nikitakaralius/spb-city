@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { AIMED, createAccuracy, createSway } from '../../src/weapon/accuracy.ts';
 import { WEAPONS } from '../../src/weapon/catalog.ts';
 import type { WeaponName } from '../../src/weapon/catalog.ts';
-import type { Movement } from '../../src/weapon/accuracy.ts';
+import type { Movement } from '../../src/weapon/unsteady.ts';
 
 const STEP = 1 / 60;
 const STILL = { speed: 0, air: false };
