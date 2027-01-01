@@ -2,11 +2,11 @@ use std::collections::BTreeSet;
 use std::fmt::Write;
 
 use crate::protocol::{
-    Bag, Bags, Board, Cars, Change, Circle, City, ClientMessage, Crates, Daytime, Died, Dot, Finish, Fired, Flight,
-    Force, Game, Harm, Heal, Healed, Hello, Left, Lift, Lifted, Mode, Module, Motion, Mount, Neighbor, Officer,
-    Overview, Pack, Park, Parked, Patrol, Person, Phase, Ping, Placed, Pong, Ram, Rammed, Ray, Ready, Reason, Refused,
-    Replied, Reply, Rope, Roped, Round, Scene, Scooter, Scooters, ServerMessage, Shot, Snapshot, Stance, Stock, Struck,
-    Take, Taken, VERSION, Wanted, Weapon, Weather, Welcome, Wounded, Zone,
+    Bag, Bags, Barrel, Board, Caliber, Cars, Change, Circle, City, ClientMessage, Crates, Daytime, Died, Dot, Finish,
+    Fired, Flight, Force, Game, Harm, Heal, Healed, Hello, Left, Lift, Lifted, Mode, Module, Motion, Mount, Neighbor,
+    Officer, Overview, Pack, Park, Parked, Patrol, Person, Phase, Ping, Placed, Pong, Ram, Rammed, Ray, Ready, Reason,
+    Refused, Replied, Reply, Rope, Roped, Round, Scene, Scooter, Scooters, ServerMessage, Shot, Snapshot, Stance,
+    Stock, Struck, Take, Taken, VERSION, Wanted, Weapon, Weather, Welcome, Wounded, Zone,
 };
 use crate::wire::{Angle, Shape};
 
@@ -299,6 +299,8 @@ pub fn examples() -> String {
             "shoot",
             ClientMessage::Shoot(Shot {
                 weapon: Weapon::Shotgun,
+                caliber: Caliber::Own,
+                barrel: Barrel::Usual,
                 quiet: false,
                 rays: rays.clone(),
             })
@@ -383,6 +385,7 @@ pub fn examples() -> String {
             ServerMessage::Fired(Fired {
                 id: 3,
                 weapon: Weapon::Rifle,
+                caliber: Caliber::Own,
                 quiet: true,
                 rays,
             })

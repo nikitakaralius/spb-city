@@ -6,9 +6,9 @@ use spb_server::battle::Settings;
 use spb_server::config::Config;
 use spb_server::http::router;
 use spb_server::protocol::{
-    Change, City, ClientMessage, Daytime, Force, Game, Harm, Hello, Mode, Motion, Officer, Ping, Ram, Ray, Reason,
-    Reply, Rope, Roped, Scene, ServerMessage, Shot, Snapshot, Stance, Take, Taken, VERSION, Wanted, Weapon, Weather,
-    Welcome,
+    Barrel, Caliber, Change, City, ClientMessage, Daytime, Force, Game, Harm, Hello, Mode, Motion, Officer, Ping, Ram,
+    Ray, Reason, Reply, Rope, Roped, Scene, ServerMessage, Shot, Snapshot, Stance, Take, Taken, VERSION, Wanted,
+    Weapon, Weather, Welcome,
 };
 use spb_server::wire::Angle;
 use spb_server::world::Limits;
@@ -180,6 +180,8 @@ async fn shots_are_seen_wound_and_kill() {
         };
         let shot = Shot {
             weapon: Weapon::Pistol,
+            caliber: Caliber::Own,
+            barrel: Barrel::Usual,
             quiet: false,
             rays: vec![ray],
         };
@@ -307,6 +309,8 @@ async fn police_is_seen_fires_and_can_be_shot_by_others() {
 
     let shot = Shot {
         weapon: Weapon::Pistol,
+        caliber: Caliber::Own,
+        barrel: Barrel::Usual,
         quiet: false,
         rays: vec![Ray { officer: 3, ..ray }],
     };
@@ -545,6 +549,8 @@ async fn jet_pass_and_explosion_reach_another_client() {
     pilot
         .send(ClientMessage::Shoot(Shot {
             weapon: Weapon::Empty,
+            caliber: Caliber::Own,
+            barrel: Barrel::Usual,
             quiet: false,
             rays: vec![ray(0), ray(other.id)],
         }))

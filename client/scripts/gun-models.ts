@@ -163,6 +163,13 @@ const SHARED: Record<string, Piece> = {
   pointer: { file: 'Laser_East', move: keep, colors: { M_PCL_Flat_Grey_Darker: ACCENT, 'M_PCL_Flat_Red.Brick': [0.9, 0.05, 0.03] } },
 };
 
+/** Детали, из которых собирают разные M4. */
+const fromM4 = (move: Move, ...only: string[]): Piece => ({ file: 'M4A1_notcplkerry', move, colors: M4, only });
+const fromM4Parts = (move: Move, ...only: string[]): Piece => ({ file: 'M4_Parts_notcplkerry', move, colors: M4, only });
+const fromHoney = (...only: string[]): Piece => ({ file: 'Honey_Badger_TastyTony', move: keep, colors: {}, only });
+/** Ствол длиннее: вытянута только часть впереди цевья. */
+const longer: Move = ([x, y, z]) => [x, y, z < -0.3 ? -0.3 + (z + 0.3) * 2.8 : z];
+
 /** Само оружие без модулей. */
 const GUNS: Record<string, GunSource> = {
   pistol: {
@@ -173,7 +180,7 @@ const GUNS: Record<string, GunSource> = {
     parts: {
       bolt_carrier: 'slide', bolt: 'slide',
       ...without('carryhandle', 'rear_sight', 'rear_sight_base', 'gas_block', 'flash_hider', 'magazine', 'follower', 'M855 - light AP'),
-      ...without('handguard_upper', 'handguard_lower', 'handguard_cap_rear', 'handguard_cap_front', 'heeatshield'),
+      ...without('handguard_upper', 'handguard_lower', 'handguard_cap_rear', 'handguard_cap_front', 'heeatshield', 'barrel', 'gas_tube', 'buttstock', 'buffer_tube'),
     },
     pieces: [{ file: 'M4A1_notcplkerry', move: keep, colors: M4 }, { file: 'M4_Magazines_notcplkerry', move: shift(-0.1, 0, 0.2), colors: M4, part: 'magazine', only: ['PMAG_30', 'floorplate'] }],
     modules: {
@@ -181,11 +188,22 @@ const GUNS: Record<string, GunSource> = {
         { file: 'M4A1_notcplkerry', move: keep, colors: M4, only: ['gas_block'] },
         { file: 'M4_Parts_notcplkerry', move: shift(0, 0, -0.1), colors: M4, only: ['sights', 'rear_sight'] },
       ],
-      guard: { file: 'M4_Parts_notcplkerry', move: shift(0.1, -0.3, 0), colors: M4, only: ['M4A1_RIS', 'M4A1_RIS_lower'] },
+      guard: [fromM4(keep, 'barrel'), fromM4Parts(shift(0.1, -0.3, 0), 'M4A1_RIS', 'M4A1_RIS_lower')],
       classic: [
         { file: 'M4A1_notcplkerry', move: keep, colors: { ...M4, polymer: POLYMER }, only: ['handguard_upper', 'handguard_lower', 'handguard_cap_rear', 'handguard_cap_front'] },
-        { file: 'M4_Parts_notcplkerry', move: shift(0.1, 0, 0.084), colors: M4, only: ['gas_block'] },
+        fromM4(keep, 'barrel'), fromM4Parts(shift(0.1, 0, 0.084), 'gas_block'),
       ],
+      shortBarrel: [fromM4Parts(keep, 'barrel'), fromM4Parts(shift(0.1, -0.1, 0), 'Mk18_RIS', 'Mk18_RIS_lower')],
+      longBarrel: [fromM4(longer, 'barrel'), fromM4Parts(shift(0.1, -0.3, 0), 'M4A1_RIS', 'M4A1_RIS_lower')],
+      pdwBarrel: fromHoney('guard', 'suppressor'),
+      stock: fromM4(keep, 'buttstock', 'buffer_tube'),
+      noStock: fromM4(keep, 'buffer_tube'),
+      pdwStock: fromHoney('stock'),
+      steadyStock: { file: 'SCAR_notcplkerry', move: shift(0, 0, -0.045), colors: { ...SCAR, tan_stock: TAN }, only: ['stock_base', 'stock', 'stock_butt', 'shoulder_pad'] },
+      flipIrons: flipUp(0, 0.005, 0),
+      drumMagazine: { file: 'M4_Magazines_notcplkerry', move: shift(0, 0, 0.715), colors: M4, only: ['Magpul_PMAG_D60'] },
+      nineMagazine: { file: 'APC9_TastyTony', move: keep, colors: {}, only: ['magazine'] },
+      heavyMagazine: { file: 'M4_Magazines_notcplkerry', move: shift(-0.3, 0, 0.2), colors: { ...M4, polymer: TAN }, only: ['PMAG_10'] },
       hider: { file: 'M4A1_notcplkerry', move: keep, colors: M4, only: ['flash_hider'] },
       ownSuppressor: { file: 'M4_Parts_notcplkerry', move: keep, colors: M4, only: ['suppressor'] },
       shortMagazine: { file: 'M4_Magazines_notcplkerry', move: shift(0, 0, 0.1), colors: M4, only: ['magazine_20rnd'] },

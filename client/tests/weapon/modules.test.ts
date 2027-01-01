@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { packGuns } from '../../scripts/gun-models.ts';
@@ -38,13 +39,13 @@ test('Modules_SightGripAndMagazineFitted_WeaponAsInCatalog', () => {
   assert.ok(Object.values(factors).every((factor) => factor === 1));
 });
 
-test('Modules_AnyOption_KeepsWhatServerChecks', () => {
+test('Modules_OptionChangesWhatServerChecks_TellsCaliber', () => {
   // Arrange
   const fields = ['damage', 'interval', 'range', 'falloff', 'pellets'];
   const options = everyOption();
 
   // Act
-  const changed = options.filter(({ option: { weapon = {} } }) => fields.some((field) => field in weapon));
+  const changed = options.filter(({ option: { weapon = {} } }) => !('caliber' in weapon) && fields.some((field) => field in weapon));
 
   // Assert
   assert.deepEqual(changed, []);
@@ -95,13 +96,16 @@ test('Modules_EveryPart_ExistsInModel', () => {
   assert.deepEqual(missing.map(({ weapon, option }) => `${weapon} ${option.name}`), []);
 });
 
+/** Магазины под свой патрон оружия. */
+const sameRounds = (name: WeaponName) => RACKS[name].magazine.options.filter(({ weapon }) => !weapon?.caliber);
+
 test('Rack_AnyWeapon_IsFoundWithSmallestMagazine', () => {
   // Arrange
   const capacityOf = (name: WeaponName, weapon: { capacity?: number } = {}) => weapon.capacity ?? WEAPONS[name].capacity;
 
   // Act
   const wrong = NAMES.filter((name) => {
-    const [first, ...others] = RACKS[name].magazine.options.map(({ weapon }) => capacityOf(name, weapon));
+    const [first, ...others] = sameRounds(name).map(({ weapon }) => capacityOf(name, weapon));
     return others.some((capacity) => capacity < first);
   });
 
@@ -184,7 +188,7 @@ test('Fit_Magazines_BiggerAlwaysCostsSpeed', () => {
 
   // Act
   const free = NAMES.filter((name) => name !== 'shotgun').filter((name) => {
-    const track = RACKS[name].magazine.options.map((option) => costs(name, option.name));
+    const track = sameRounds(name).map((option) => costs(name, option.name));
     return track.slice(1).some((cost, i) => cost.some((value, axis) => value <= track[i][axis]));
   });
 
@@ -212,7 +216,7 @@ test('Fit_AnotherSight_ReplacesOldAtOnce', () => {
   const [before, done, after] = [modules.parts('rifle'), modules.fit('rifle', 'sight', 'collimator'), modules.parts('rifle')];
 
   // Assert
-  assert.deepEqual([before, done, after], [['irons', 'hider', 'guard'], true, ['collimator', 'hider', 'guard']]);
+  assert.deepEqual([before, done, after], [['irons', 'guard', 'hider', 'stock'], true, ['collimator', 'guard', 'hider', 'stock']]);
 });
 
 test('Fit_SameModule_ChangesNothing', () => {
@@ -246,4 +250,48 @@ test('Refit_SmallerMagazine_ReturnsExtraRoundsToReserve', () => {
 
   // Assert
   assert.deepEqual([smaller, bigger], [{ loaded: 20, reserve: 70 }, store]);
+});
+
+test('Modules_BarrelOfAnotherLength_ReachesAsServerCounts', () => {
+  // Arrange
+  const source = readFileSync(new URL('../../../server/src/weapons.rs', import.meta.url), 'utf8');
+  const expected = Object.fromEntries([...source.matchAll(/Barrel::(\w+) => ([\d.]+),/g)].map(([, name, reach]) => [name.toLowerCase(), Number(reach)]));
+  const options = RACKS.rifle.guard.options;
+
+  // Act
+  const reaches = options.map(({ weapon = {}, factors = {} }) => [weapon.barrel ?? 'usual', factors.reach ?? 1]);
+
+  // Assert
+  assert.ok(reaches.every(([barrel, reach]) => expected[barrel] === reach));
+  assert.equal(new Set(reaches.map(([barrel]) => barrel)).size, 3);
+});
+
+test('Modules_LongAndShortBarrel_CarryMuzzleDeviceWithThem', () => {
+  // Arrange
+  const modules = createModules();
+  const seen = () => ({ muzzle: modules.weapon('rifle').muzzle[2], moved: Object.values(modules.moved('rifle'))[0] ?? 0 });
+  const usual = seen();
+
+  // Act
+  const [short, long] = ['compact', 'marksman'].map((barrel) => {
+    modules.fit('rifle', 'guard', barrel);
+    return seen();
+  });
+
+  // Assert
+  assert.ok(long.muzzle < usual.muzzle && usual.muzzle < short.muzzle);
+  for (const { muzzle, moved } of [short, long]) assert.ok(Math.abs(muzzle - usual.muzzle - moved) < 1e-9);
+});
+
+test('Title_ModulesOfAnotherGun_NamesWhatWasBuilt', () => {
+  // Arrange
+  const modules = createModules();
+  const found = modules.title('rifle');
+
+  // Act
+  for (const slot of ['guard', 'stock']) modules.fit('rifle', slot, 'pdw');
+
+  // Assert
+  assert.deepEqual([found, modules.title('rifle'), modules.weapon('rifle').quiet], ['M4A1', 'Honey Badger', true]);
+  assert.deepEqual(modules.idle('rifle'), ['muzzle']);
 });

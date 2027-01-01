@@ -1,4 +1,5 @@
 import { bipods, grips, guards, lasers, magazines, muzzles, shells, sights } from './options.ts';
+import { M4 } from './workshop.ts';
 import type { AimView } from '../aim.ts';
 import type { Weapon, WeaponName } from '../catalog.ts';
 import type { Factors } from '../modules.ts';
@@ -22,6 +23,12 @@ export interface ModuleOption {
   view?: Partial<AimView>;
   weapon?: Partial<Weapon>;
   factors?: Partial<Factors>;
+  /** на сколько метров сдвигает модули других рядов вдоль ствола */
+  moves?: Record<string, number>;
+  /** ряды, которые с ним не работают */
+  hides?: string[];
+  /** вместо какой детали рисовать другую и как тогда целиться */
+  swaps?: Record<string, { part: string; view: Partial<AimView> }>;
 }
 
 export interface ModuleRow {
@@ -45,13 +52,7 @@ export type Rack = Record<string, ModuleRow>;
  * at: место модуля на оружии, side: рука крестовины.
  */
 export const RACKS: Record<WeaponName, Rack> = {
-  rifle: {
-    sight: sights('rifle', { native: 'holographic', irons: { sight: [0, 0.063, 0.125], distance: 0.055, zoom: 0.2, about: { part: 'irons' } }, others: ['holographic', 'collimator', 'magnifier'] }),
-    muzzle: muzzles('rifle', { standard: 'Пламегаситель', own: { hider: 'hider', suppressor: 'ownSuppressor', tip: -0.545 } }),
-    guard: guards([0, 0, -0.2], { part: 'classic', title: 'Классика' }),
-    grip: grips('rifle'),
-    magazine: magazines([0, -0.1, 0.015], { standard: 30, long: 45, short: 20 }),
-  },
+  rifle: M4,
   pistol: {
     sight: sights('pistol', { native: 'reflex', irons: { sight: [0, 0.0398, 0.06], distance: 0.19, zoom: 0.12, about: { icon: { part: 'slide', above: 0.034 } } }, others: ['reflex'], rides: 'slide' }),
     muzzle: muzzles('pistol', { standard: 'Голый ствол', tip: -0.085 }),

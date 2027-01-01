@@ -192,3 +192,22 @@ test('Reload_LongMagazine_LoadsFortyFive', async () => {
   // Assert
   assert.deepEqual(rig.weapon.ammo.rifle, { loaded: 45, reserve: 105 });
 });
+
+test('Shoot_HeavyMagazine_FiresOneRoundOfTenAndTellsServerCaliber', async () => {
+  // Arrange
+  const rig = await start();
+  rig.key('KeyX');
+  choose(rig, 'magazine', 'heavy');
+  rig.seconds(1);
+  rig.key('KeyX');
+  rig.seconds(0.5);
+
+  // Act
+  rig.press();
+  rig.seconds(1.5);
+  rig.lift();
+
+  // Assert
+  assert.equal(rig.weapon.ammo.rifle.loaded, 9);
+  assert.deepEqual(rig.shots.map(({ caliber }) => caliber), ['heavy']);
+});

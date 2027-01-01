@@ -26,6 +26,8 @@ interface Shown {
   near: Tile | null;
   fitted: Fitted;
   points: Record<string, number[]>;
+  title: string;
+  idle: string[];
 }
 
 const ICON = { width: 116, height: 46 };
@@ -49,6 +51,7 @@ export const createBenchScreen = (meshes: (name: WeaponName) => MeshParts) => {
   document.body.append(root);
   const cursor = create('div', { className: 'cursor' });
   const about = create('p');
+  const built = create('h3');
   let [tiles, lines, hiding, described]: [ShownTile[], Line[], number | undefined, Tile | null] = [[], [], 0, null];
 
 
@@ -100,7 +103,7 @@ export const createBenchScreen = (meshes: (name: WeaponName) => MeshParts) => {
         const edge = { up: [0, 1], down: [0, -1], left: [1, 0], right: [-1, 0], corner: [0, -1] }[side];
         return { slot, ...createLine(svg), from: [middle.x + (edge[0] * TILE.width * scale) / 2, middle.y + (edge[1] * TILE.height * scale) / 2] };
       });
-      root.append(cursor, about);
+      root.append(built, cursor, about);
       root.hidden = false;
       root.offsetWidth;
       root.classList.add('on');
@@ -112,13 +115,16 @@ export const createBenchScreen = (meshes: (name: WeaponName) => MeshParts) => {
       hiding = setTimeout(() => (root.hidden = true), CLOSING) as unknown as number;
     },
     /** near: плитка под курсором, fitted: что стоит, points: где модули видны на экране, от его середины. */
-    show({ pointer, near, fitted, points }: Shown) {
+    show({ pointer, near, fitted, points, title, idle }: Shown) {
+      if (built.textContent !== title) built.textContent = title;
       at(cursor, ...(pointer as Vec2));
       for (const { element, slot, option } of tiles) {
         element.classList.toggle('near', near?.slot === slot && near.option === option);
-        element.classList.toggle('fitted', fitted[slot] === option);
+        element.classList.toggle('fitted', fitted[slot] === option && !idle.includes(slot));
+        element.classList.toggle('idle', idle.includes(slot));
       }
       for (const { slot, line, dot, from } of lines) {
+        for (const mark of [line, dot]) mark.toggleAttribute('hidden', idle.includes(slot));
         const to = points[slot];
         const [half, middle] = [innerWidth / 2, innerHeight / 2];
         for (const [key, value] of Object.entries({ x1: from[0] + half, y1: from[1] + middle, x2: to[0] + half, y2: to[1] + middle })) line.setAttribute(key, value.toFixed(1));

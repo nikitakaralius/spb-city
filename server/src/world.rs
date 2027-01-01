@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use crate::health::{Health, Rules};
 use crate::protocol::{Dot, Mode, Motion, Neighbor, Officer, Person, PlayerId, Ram, Ray, Rope, Shot};
-use crate::weapons::rules;
+use crate::weapons::built;
 
 const NAME_LENGTH: usize = 20;
 const CITY_RADIUS: f32 = 100_000.0;
@@ -319,7 +319,7 @@ impl World {
             }
             None
         } else {
-            Some(rules(shot.weapon)?)
+            Some(built(shot.weapon, shot.caliber, shot.barrel)?)
         };
         let limit = rules.map_or(33, |r| r.rays);
         if !(1..=limit).contains(&shot.rays.len())
@@ -545,7 +545,7 @@ fn tidy(name: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::protocol::{Mode, Ray, Stance, Weapon};
+    use crate::protocol::{Barrel, Caliber, Mode, Ray, Stance, Weapon};
     use crate::wire::Angle;
 
     const LIMITS: Limits = Limits {
@@ -772,6 +772,8 @@ mod tests {
         };
         Shot {
             weapon,
+            caliber: Caliber::Own,
+            barrel: Barrel::Usual,
             quiet: false,
             rays: targets.iter().map(ray).collect(),
         }

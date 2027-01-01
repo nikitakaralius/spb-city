@@ -16,7 +16,7 @@ const GUNS = ['pistol', 'rifle', 'shotgun', 'beretta', 'mp9', 'apc9', 'scar', 'a
 /** Сменные модули и, если затвор передёргивают, отдельная правая рука. */
 const EXTRA = Object.fromEntries(GUNS.map((name) => {
   const options = Object.values(RACKS[name]).flatMap((row) => row.options);
-  const wanted = options.flatMap(({ part, hand }) => [part, hand]).filter((part) => part && !PARTS.includes(part)) as string[];
+  const wanted = options.flatMap(({ part, hand, swaps = {} }) => [part, hand, ...Object.values(swaps).map((swap) => swap.part)]).filter((part) => part && !PARTS.includes(part)) as string[];
   return [name, [...new Set([...wanted, ...(name === 'mrad' ? ['right'] : [])])]];
 }));
 

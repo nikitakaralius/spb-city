@@ -41,7 +41,8 @@ use crate::battle::bots::walk::Walk;
 use crate::battle::bots::wheel::Leg;
 use crate::battle::plane::passenger;
 use crate::protocol::{
-    Circle, Flight, Lift, Mode, Motion, Pack, Park, Parked, PlayerId, Rammed, Shot, Stance, Stock, Weapon, Zone,
+    Barrel, Caliber, Circle, Flight, Lift, Mode, Motion, Pack, Park, Parked, PlayerId, Rammed, Shot, Stance, Stock,
+    Weapon, Zone,
 };
 use crate::random::Dice;
 
@@ -434,6 +435,8 @@ impl Bodies<'_> {
         let hit = hit_chance(bot, gun, target, now - bot.ready);
         Some(Shot {
             weapon: gun.weapon,
+            caliber: Caliber::Own,
+            barrel: Barrel::Usual,
             quiet: false,
             rays: aim_rays(bot, gun, target, hit, dice),
         })

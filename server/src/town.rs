@@ -31,12 +31,19 @@ impl Town {
         let Some(harmed) = self.world.shoot(id, &shot, now) else {
             return;
         };
-        let Shot { weapon, quiet, rays } = shot;
+        let Shot {
+            weapon,
+            caliber,
+            quiet,
+            rays,
+            ..
+        } = shot;
         self.mail.send(
             To::Near(id),
             ServerMessage::Fired(Fired {
                 id,
                 weapon,
+                caliber,
                 quiet,
                 rays,
             }),

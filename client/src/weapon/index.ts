@@ -76,7 +76,7 @@ interface GunOptions {
   people: People;
   gunModels: GunModels;
   witness: Witness;
-  onShot?: (name: WeaponName, hits: Hit[], quiet: boolean) => void;
+  onShot?: (name: WeaponName, hits: Hit[], quiet: boolean, built: Pick<Weapon, 'caliber' | 'barrel'>) => void;
   askCrate?: (cell: Cell) => unknown;
   footwork?: Footing;
   battle?: boolean;
@@ -161,7 +161,7 @@ export const startWeapon = (game: Game, { people, gunModels, witness, onShot, as
     const hits = volley(weapon, optics.eye(), directions);
     for (const { point } of hits) state.tracers.push({ from: muzzle, to: point, age: 0 });
     shots++;
-    onShot?.(state.name!, hits, Boolean(weapon.quiet));
+    onShot?.(state.name!, hits, Boolean(weapon.quiet), weapon);
     if (!weapon.cycle) eject();
     Object.assign(stance, { slide: 1, flash: 1, flashTurn: Math.random() * 3 });
     recoil.shot(modules.factors(state.name!).kick);
@@ -171,7 +171,7 @@ export const startWeapon = (game: Game, { people, gunModels, witness, onShot, as
     smoke.shot(muzzle, optics.barrel(placeNow()), weapon.smoke);
     stance.rise += weapon.climb * (0.8 + Math.random() * 0.4);
     game.player.yaw += spread(weapon.climb * 0.45);
-    voice.play(weapon.quiet ? 'quiet' : 'shot', state.name);
+    voice.play(weapon.quiet ? 'quiet' : 'shot', weapon.voice ?? state.name);
   };
 
   const reload = () => {
@@ -318,7 +318,7 @@ export const startWeapon = (game: Game, { people, gunModels, witness, onShot, as
     state.tracers = age(state.tracers, TRACER_LIFE, dt);
     const freeHand = { place: sprint.hand(game.player.bobPhase || 0), share: sprint.raise };
     bench.show(held!);
-    const fitted = { magazine: modules.magazine(state.name!), parts: modules.parts(state.name!), riders: modules.riders(state.name!), hand: modules.hand(state.name!) };
+    const fitted = { magazine: modules.magazine(state.name!), parts: modules.parts(state.name!), riders: modules.riders(state.name!), hand: modules.hand(state.name!), moved: modules.moved(state.name!), handBack: modules.handBack(state.name!) };
     draw({ state, weapon, modules: fitted, stance, held: held!, view, magazine: pose.magazine, freeHand, aim: aim.value, smoke: smoke.state, fallen });
   };
 

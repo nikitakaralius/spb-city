@@ -106,7 +106,7 @@ const start = (game: Game, { crowd, look }: HookLinks) => {
   const weapon = attempt('оружие', () => startWeapon(game, {
     people, gunModels: gunModels as unknown as GunModels, battle: battling, footwork: footwork ?? undefined,
     witness: (men, scared) => police?.witness(men, scared),
-    onShot: (name, hits, quiet) => net?.shot(name, hits, quiet),
+    onShot: (name, hits, quiet, built) => net?.shot(name, hits, quiet, built),
     askCrate: (cell) => net?.takeCrate(cell),
   }));
   const killMark = weapon && attempt('череп за убийство', () => startKillMark(weapon.sound.play));

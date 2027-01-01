@@ -37,7 +37,7 @@ const ORANGE = [0.62, 0.17, 0.035];
 
 export const MOUNTS: Record<WeaponName, Mount> = {
   rifle: {
-    rail: [0, 0.03, 0.05], bore: [0, 0, -0.365], girth: 1, away: 0.1, grip: [0, -0.028, -0.17], laser: [0, -0.028, -0.225], paint: [COYOTE, COYOTE_DARK],
+    rail: [0, 0.03, 0.05], bore: [0, 0, -0.365], girth: 1, away: 0.24, grip: [0, -0.028, -0.17], laser: [0, -0.028, -0.225], paint: [COYOTE, COYOTE_DARK],
   },
   pistol: {
     rail: [0, 0.035, 0.026], bore: [0, 0.0248, -0.117], girth: 0.8, away: -0.1, laser: [0, -0.002, -0.08], paint: [COYOTE, GRAPHITE],

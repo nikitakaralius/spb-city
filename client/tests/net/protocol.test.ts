@@ -23,7 +23,7 @@ test('браузер пишет те же байты, что и сервер', (
   assert.equal(hex(encode.hello({ version: 1, name: 'Никита', game: 'battle', ticket: '7f' })), examples.hello);
   assert.equal(hex(encode.move(MOTION)), examples.move);
   assert.equal(hex(encode.ping({ stamp: 1e12 })), examples.ping);
-  assert.equal(hex(encode.shoot({ weapon: 'shotgun', quiet: false, rays: [RAY] })), examples.shoot);
+  assert.equal(hex(encode.shoot({ weapon: 'shotgun', caliber: 'own', barrel: 'usual', quiet: false, rays: [RAY] })), examples.shoot);
   assert.equal(hex(encode.harm({ left: 70 })), examples.harm);
   assert.equal(hex(encode.rope({ held: true, x: 12.5, y: -8, height: 21.5 })), examples.rope);
   assert.equal(hex(encode.police({ officers: [OFFICER] })), examples.police);
@@ -77,7 +77,7 @@ test('браузер читает сообщения сервера', () => {
   assert.deepEqual(decode(buffer('left')), { type: 'left', id: 300 });
   assert.deepEqual(decode(buffer('overview')), { type: 'overview', dots: [{ id: 1, mode: 'walk', x: 1, y: -2 }] });
   assert.deepEqual(decode(buffer('pong')), { type: 'pong', stamp: 1, time: 2 });
-  assert.deepEqual(decode(buffer('fired')), { type: 'fired', id: 3, weapon: 'rifle', quiet: true, rays: [RAY] });
+  assert.deepEqual(decode(buffer('fired')), { type: 'fired', id: 3, weapon: 'rifle', caliber: 'own', quiet: true, rays: [RAY] });
   assert.deepEqual(decode(buffer('struck')), { type: 'struck', by: 3, left: 84 });
   assert.deepEqual(decode(buffer('died')), { type: 'died', id: 9, by: 3, weapon: 'rifle' });
   assert.deepEqual(decode(buffer('replied')), { type: 'replied', id: 3, number: 5, ray: RAY });

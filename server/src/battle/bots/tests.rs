@@ -7,7 +7,7 @@ use crate::battle::bots::cover::Covers;
 use crate::battle::bots::gun::Gun;
 use crate::battle::bots::point::is_inside;
 use crate::battle::bots::senses::spot_target;
-use crate::protocol::{Take, Weapon};
+use crate::protocol::{Barrel, Caliber, Take, Weapon};
 use crate::wire::Angle;
 
 const STEP: f64 = 1000.0 / 60.0;
@@ -503,6 +503,8 @@ fn bot_hears_a_shot_nearby_and_a_quiet_one_only_beside() {
     let mut yard = Yard::armed(Field::vacant(WIDTH), &[at(150.0, 150.0), at(150.0, 180.0)]);
     let shot = |quiet| Shot {
         weapon: Weapon::Rifle,
+        caliber: Caliber::Own,
+        barrel: Barrel::Usual,
         quiet,
         rays: Vec::new(),
     };

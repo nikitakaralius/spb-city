@@ -21,11 +21,17 @@ export const FINDS = {
   standard: { title: 'Средний магазин', options: ['standard', 'carrier'] },
   long: { title: 'Большой магазин', options: ['long'] },
   light: { title: 'Лёгкое цевьё', options: ['light'] },
+  compact: { title: 'Набор ПП', options: ['compact', 'pdw', 'bare', 'nine'] },
+  marksman: { title: 'Набор снайпера', options: ['marksman', 'steady', 'heavy'] },
+  drum: { title: 'Барабан', options: ['drum'] },
 } satisfies Record<Module, FindKind>;
 
 export type FindName = Module;
 
 export type Stash = ReturnType<typeof createStash>;
+
+/** Меняют характер оружия, поэтому сами не встают. */
+const CHOSEN = new Set<FindName | undefined>(['long', 'compact', 'marksman', 'drum']);
 
 const NAMES = Object.keys(FINDS) as FindName[];
 
@@ -62,7 +68,7 @@ export const createStash = ({ all = false } = {}) => {
     /** Чем занять пустые места оружия: место и модуль. Большой магазин сам не встаёт: за него платят скоростью, а снять его с телефона нечем. */
     spare: (name: WeaponName, fitted: Record<string, string>) =>
       Object.entries(RACKS[name]).flatMap(([slot, { options: [standard, ...others] }]) => {
-        const option = fitted[slot] === standard.name && others.find((other) => other.name !== 'long' && has(name, slot, other.name));
+        const option = fitted[slot] === standard.name && others.find((other) => !CHOSEN.has(findOf(other.name)) && has(name, slot, other.name));
         return option ? [[slot, option.name]] : [];
       }),
     reset() {

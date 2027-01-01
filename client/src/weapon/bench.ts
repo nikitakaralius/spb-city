@@ -9,7 +9,7 @@ import type { Modules } from './modules.ts';
 import type { Held } from './projection.ts';
 
 interface BenchParts {
-  modules: Pick<Modules, 'rack' | 'points' | 'fitted'>;
+  modules: Pick<Modules, 'rack' | 'points' | 'fitted' | 'title' | 'idle'>;
   meshes: (name: WeaponName) => MeshParts;
   /** найден ли модуль */
   has: (name: WeaponName, slot: string, option: string) => boolean;
@@ -82,7 +82,7 @@ export const createBench = ({ modules, meshes, has, onOpen, onFit }: BenchParts)
     show(held: Held) {
       if (!name) return;
       const points = Object.fromEntries(Object.entries(modules.points(name)).map(([slot, at]) => [slot, seen(held, at)]));
-      screen.show({ pointer, near: near(), fitted: modules.fitted(name), points });
+      screen.show({ pointer, near: near(), fitted: modules.fitted(name), points, title: modules.title(name), idle: modules.idle(name) });
     },
   };
 };

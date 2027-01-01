@@ -1,5 +1,6 @@
 import { toClip } from '../shared/clip.ts';
 import { clamp } from '../shared/math.ts';
+import { add } from '../shared/vectors.ts';
 import { reticleAt } from './aim.ts';
 import { WEAPONS } from './catalog.ts';
 import { lightFor, smokeColor } from './light.ts';
@@ -30,6 +31,9 @@ interface FittedParts {
   parts: string[];
   /** из них те, что ездят с затвором */
   riders: string[];
+  /** сдвиг деталей и левой руки вдоль ствола */
+  moved: Record<string, number>;
+  handBack: number;
 }
 
 interface Frame {
@@ -87,8 +91,11 @@ export const createPicture = (game: Pick<Game, 'camera' | 'sharedUniforms' | 'ge
   };
 
   /** Деталь магазина зависит от модуля, а сдвигают её одинаково. */
-  const fitModules = ({ magazine: placed, ...gun }: Record<string, PartPlace | null>, { magazine, parts: fitted, riders }: FittedParts): Record<string, PartPlace | null> =>
-    ({ ...gun, ...Object.fromEntries(fitted.map((part) => [part, riders.includes(part) ? gun.slide : {}])), [magazine]: placed });
+  const fitModules = ({ magazine: placed, ...gun }: Record<string, PartPlace | null>, { magazine, parts: fitted, riders, moved }: FittedParts): Record<string, PartPlace | null> =>
+    ({ ...gun, ...Object.fromEntries(fitted.map((part) => [part, riders.includes(part) ? gun.slide : { shift: [0, 0, moved[part] ?? 0] }])), [magazine]: placed });
+
+  /** Рука нарисована у обычного цевья, а держит короткое. */
+  const handBack = ({ shift = [0, 0, 0], turn, pivot }: PartPlace, by: number): PartPlace => ({ shift: add(shift, [0, 0, by]), turn, pivot: pivot && add(pivot, [0, 0, -by]) });
 
   /** modules: что навешано на оружие: magazine, деталь в шахте, hand, левая рука, и parts, остальные детали. */
   return ({ state, weapon, modules, stance, held, view, magazine, freeHand, aim, smoke, fallen }: Frame) => {
@@ -103,7 +110,8 @@ export const createPicture = (game: Pick<Game, 'camera' | 'sharedUniforms' | 'ge
     const { gun, hand } = placeParts(weapon, state, stance, magazine);
     drawParts(state.name!, { ...held, parts: fitModules(gun, modules) });
     const free = freeHand.share > 0.01 && placeFreeHand(weapon, held, stance, freeHand.place, freeHand.share);
-    if (free || hand) drawParts(state.name!, { ...held, ...free, parts: { [modules.hand]: free ? free.parts.hand : hand } });
+    const grasp = free ? free.parts.hand : hand;
+    if (grasp) drawParts(state.name!, { ...held, ...free, parts: { [modules.hand]: handBack(grasp, modules.handBack) } });
     (view.lens ? drawLens : drawReticle)(view, held, aim, lens);
     for (const item of fallen) {
       const { parts, ...place } = placeFallenMagazine(WEAPONS[item.name], item);

@@ -125,10 +125,10 @@ export const startRig = async ({ world, overrides, guests, askCrate, battle = fa
   const lockPointer = (element: Element | null) => Object.defineProperty(document, 'pointerLockElement', { value: element, configurable: true });
   lockPointer(document.body);
   const witnessed: { people: Man[]; scared: Man[] }[] = [];
-  const shots: { name: WeaponName; hits: Hit[]; quiet: boolean }[] = [];
+  const shots: { name: WeaponName; hits: Hit[]; quiet: boolean; caliber?: string }[] = [];
 
   const { startWeapon } = await loadWeapon();
-  const weapon: Gun = startWeapon(game, { witness: (men, scared) => witnessed.push({ people: [...men], scared: [...scared] }), onShot: (name, hits, quiet) => shots.push({ name, hits, quiet }), guests: guests as (() => GuestTarget[]) | undefined, askCrate, outfit: outfit as Outfit | undefined, battle });
+  const weapon: Gun = startWeapon(game, { witness: (men, scared) => witnessed.push({ people: [...men], scared: [...scared] }), onShot: (name, hits, quiet, { caliber }) => shots.push({ name, hits, quiet, ...(caliber && { caliber }) }), guests: guests as (() => GuestTarget[]) | undefined, askCrate, outfit: outfit as Outfit | undefined, battle });
 
   const frames = (count: number, each: (frame: number) => void = () => {}) => {
     for (let i = 0; i < count; i++) {

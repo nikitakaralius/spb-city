@@ -54,7 +54,7 @@ test('NearCrate_KeyNotPressed_OnlyOffersWeapon', async () => {
   standAt(rig, 'rifle');
 
   // Assert
-  assert.deepEqual([prompt(rig), slots(rig)], ['AR-15', ['pistol', null]]);
+  assert.deepEqual([prompt(rig), slots(rig)], ['M4A1', ['pistol', null]]);
 });
 
 test('KeyE_NearCrateAlone_TakesWeaponInHandsAtOnce', async () => {
@@ -93,7 +93,7 @@ test('Prompt_NoFreeSlot_NamesBothWeapons', async () => {
   standAt(rig, 'shotgun');
 
   // Assert
-  assert.equal(prompt(rig), 'Дробовик ⇄ AR-15');
+  assert.equal(prompt(rig), 'Дробовик ⇄ M4A1');
 });
 
 test('Loot_Touched_TakesWeapon', async () => {
@@ -222,7 +222,7 @@ test('KeyE_WeaponSwappedInCity_OldOneLiesNearbyAndReturnsWithItsRoundsAndModules
   rig.frames(1);
 
   // Assert
-  assert.deepEqual([swapped, offered], [['pistol', 'shotgun'], 'AR-15 ⇄ Дробовик']);
+  assert.deepEqual([swapped, offered], [['pistol', 'shotgun'], 'M4A1 ⇄ Дробовик']);
   assert.deepEqual([rig.weapon.owned(), rig.weapon.ammo.rifle], [['pistol', 'rifle'], { loaded: 7, reserve: 11 }]);
   assert.equal(rig.weapon.modules.fitted('rifle').magazine, 'long');
   assert.deepEqual(rig.weapon.bags.all().map(({ pack }) => pack.weapons), [['shotgun']]);

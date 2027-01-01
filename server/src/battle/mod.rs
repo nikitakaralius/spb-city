@@ -421,7 +421,13 @@ impl Battle {
             return;
         };
         self.alarm_bots(id, &shot, now);
-        let Shot { weapon, quiet, rays } = shot;
+        let Shot {
+            weapon,
+            caliber,
+            quiet,
+            rays,
+            ..
+        } = shot;
         if let Some(fighter) = self.fighters.get_mut(&id) {
             fighter.weapon = weapon;
         }
@@ -430,6 +436,7 @@ impl Battle {
             ServerMessage::Fired(Fired {
                 id,
                 weapon,
+                caliber,
                 quiet,
                 rays,
             }),

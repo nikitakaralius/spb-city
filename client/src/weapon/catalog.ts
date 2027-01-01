@@ -1,5 +1,5 @@
 import { kalashnikovReload, magazineReload, pistol, PUMP_TIME, shotgun } from './reload.ts';
-import type { Weapon as Carried } from '../net/protocol.ts';
+import type { Barrel, Caliber, Weapon as Carried } from '../net/protocol.ts';
 import type { Reload } from './reload/plan.ts';
 
 export type WeaponName = Exclude<Carried, 'empty'>;
@@ -51,6 +51,11 @@ export interface Weapon {
   reload: Reload;
   /** глушитель */
   quiet?: boolean;
+  /** чьим голосом стреляет, если не своим */
+  voice?: WeaponName;
+  /** чем отличается от найденного: по этому сервер считает урон */
+  caliber?: Caliber;
+  barrel?: Barrel;
 }
 
 /** где держат магазин и куда рука тянется к затвору */
@@ -65,7 +70,7 @@ export const REST = [0, 0, 0];
 const HIDDEN = [-0.08, -0.5, 0.1];
 
 /** Перезарядка оружия с приставным магазином: place, где магазин держат, и bolt, куда рука тянется к затвору. */
-const fedFrom = (grip: number[], { place, bolt, tempo, byHand }: Feeding) => {
+export const fedFrom = (grip: number[], { place, bolt, tempo, byHand }: Feeding) => {
   const from = (point?: number[]) => point && point.map((value: number, i: number) => value - grip[i]);
   return { grip, grab: from(place)!, reload: magazineReload({ grab: from(place)!, bolt: from(bolt), tempo, byHand }) };
 };
@@ -83,7 +88,7 @@ const rockedInto = (grip: number[], { place, handle, tempo }: { place: number[];
  */
 export const WEAPONS: Record<WeaponName, Weapon> = {
   rifle: {
-    title: 'AR-15', automatic: true, interval: 0.085, damage: 18, falloff: [40, 130, 0.5], capacity: 30, reserve: 120, boltLocks: true,
+    title: 'M4A1', automatic: true, interval: 0.085, damage: 18, falloff: [40, 130, 0.5], capacity: 30, reserve: 120, boltLocks: true,
     at: [0.094, -0.09, -0.295], turn: [0.015, 0.05, 0], muzzle: [0, 0, -0.43], slideTravel: 0.06, climb: 0.0078, spread: 0.006, flash: 0.12, port: [0.022, 0.002, 0.03], toss: 1.1, smoke: { heat: 0.16, puffs: 2 }, punch: 8, force: 3,
     hand: REST, ...fedFrom([0, -0.064, -0.17], { place: [-0.004, -0.125, 0], bolt: [-0.03, -0.014, 0.065] }),
   },

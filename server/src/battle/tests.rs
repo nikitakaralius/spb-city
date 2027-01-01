@@ -1,7 +1,7 @@
 use super::*;
 use crate::arenas::{ARENAS, Kind};
 use crate::crates::{BATTLE_CELL, cell_at};
-use crate::protocol::{Bag, Finish, Harm, Module, Ray, Ready, Stance, Stock};
+use crate::protocol::{Bag, Barrel, Caliber, Finish, Harm, Module, Ray, Ready, Stance, Stock};
 use crate::wire::Angle;
 
 const LIMITS: Limits = Limits {
@@ -222,6 +222,8 @@ fn shot_at(target: PlayerId) -> Shot {
     };
     Shot {
         weapon: Weapon::Barrett,
+        caliber: Caliber::Own,
+        barrel: Barrel::Usual,
         quiet: false,
         rays: vec![ray],
     }

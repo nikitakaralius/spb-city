@@ -1,8 +1,9 @@
-use crate::protocol::Weapon;
+use crate::protocol::{Barrel, Caliber, Weapon};
 
 const THROUGH_CAR: f32 = 0.5;
 
 /// Скорострельность и дробь те же, что в браузере: src/weapon/catalog.ts.
+#[derive(Clone, Copy)]
 pub struct Rules {
     pub interval: f64,
     pub rays: usize,
@@ -18,6 +19,22 @@ const RIFLE: Rules = Rules {
     range: 350.0,
     damage: 18.0,
     falloff: (40.0, 130.0, 0.5),
+};
+/// M4, пересобранная под пистолетный патрон.
+const RIFLE_NINE: Rules = Rules {
+    interval: 64.0,
+    rays: 1,
+    range: 200.0,
+    damage: 15.0,
+    falloff: (18.0, 60.0, 0.45),
+};
+/// M4, пересобранная под крупный патрон.
+const RIFLE_HEAVY: Rules = Rules {
+    interval: 360.0,
+    rays: 1,
+    range: 350.0,
+    damage: 55.0,
+    falloff: (60.0, 200.0, 0.6),
 };
 const PISTOL: Rules = Rules {
     interval: 170.0,
@@ -147,7 +164,32 @@ pub fn rules(weapon: Weapon) -> Option<&'static Rules> {
     }
 }
 
+/// Правила для пересобранного оружия. None, если такого собрать нельзя.
+pub fn built(weapon: Weapon, caliber: Caliber, barrel: Barrel) -> Option<Rules> {
+    if weapon != Weapon::Rifle && (caliber != Caliber::Own || barrel != Barrel::Usual) {
+        return None;
+    }
+    let base = match caliber {
+        Caliber::Own => *rules(weapon)?,
+        Caliber::Nine => RIFLE_NINE,
+        Caliber::Heavy => RIFLE_HEAVY,
+    };
+    Some(base.reaching(match barrel {
+        Barrel::Usual => 1.0,
+        Barrel::Short => 0.6,
+        Barrel::Long => 1.9,
+    }))
+}
+
 impl Rules {
+    fn reaching(self, reach: f32) -> Self {
+        let (full, far, least) = self.falloff;
+        Self {
+            falloff: (full * reach, far * reach, least),
+            ..self
+        }
+    }
+
     pub fn damage(&self, distance: f32, in_car: bool) -> f32 {
         let (full, far, least) = self.falloff;
         let power = least + (1.0 - least) * ((far - distance) / (far - full)).clamp(0.0, 1.0);
@@ -173,6 +215,20 @@ mod tests {
         assert_eq!(MRAD.damage(400.0, false), 100.0);
         assert!(BARRETT.damage(600.0, false) > 100.0);
         assert!(RIFLE.damage(200.0, false) < 10.0);
+    }
+
+    #[test]
+    fn barrel_changes_reach_of_rifle_only() {
+        let damage = |barrel| built(Weapon::Rifle, Caliber::Own, barrel).unwrap().damage(70.0, false);
+        assert!(damage(Barrel::Short) < damage(Barrel::Usual) && damage(Barrel::Usual) < damage(Barrel::Long));
+        assert!(built(Weapon::Pistol, Caliber::Own, Barrel::Long).is_none());
+        assert!(built(Weapon::Pistol, Caliber::Heavy, Barrel::Usual).is_none());
+    }
+
+    #[test]
+    fn heavy_rifle_kills_with_two_bullets() {
+        let heavy = built(Weapon::Rifle, Caliber::Heavy, Barrel::Usual).unwrap();
+        assert!(heavy.damage(50.0, false) * 2.0 >= 100.0);
     }
 
     #[test]

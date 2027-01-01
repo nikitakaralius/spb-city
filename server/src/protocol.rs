@@ -57,6 +57,8 @@ choice!(Weapon {
     Saiga,
     Svch
 });
+choice!(Caliber { Own, Nine, Heavy });
+choice!(Barrel { Usual, Short, Long });
 choice!(Module {
     Dot,
     Holographic,
@@ -69,7 +71,10 @@ choice!(Module {
     Pointer,
     Standard,
     Long,
-    Light
+    Light,
+    Compact,
+    Marksman,
+    Drum
 });
 choice!(Reason { Version, Full });
 choice!(Daytime {
@@ -128,6 +133,8 @@ record!(
 );
 record!(Shot {
     weapon: Weapon,
+    caliber: Caliber,
+    barrel: Barrel,
     quiet: bool,
     rays: Vec<Ray>
 });
@@ -273,6 +280,7 @@ record!(Pong { stamp: f64, time: f64 });
 record!(Fired {
     id: PlayerId,
     weapon: Weapon,
+    caliber: Caliber,
     quiet: bool,
     rays: Vec<Ray>
 });

@@ -1,5 +1,6 @@
 import { createFarShot, directionTo } from '../weapon/far-shot.ts';
 import { WEAPONS } from '../weapon/catalog.ts';
+import { VOICES } from '../weapon/modules/workshop.ts';
 import { CAUSE, WOUND } from '../police/patrol/marksmanship.ts';
 import { isHead } from '../kill/reward.ts';
 import { createFightScreen } from './fight-screen.ts';
@@ -9,7 +10,7 @@ import type { Game } from '../engine/page/boot/startup/game-object.ts';
 import type { GuestTarget } from '../people/targets.ts';
 import type { Health } from '../player/health.ts';
 import type { startPolice } from '../police/index.ts';
-import type { WeaponName } from '../weapon/catalog.ts';
+import type { Weapon, WeaponName } from '../weapon/catalog.ts';
 import type { Gun } from '../weapon/index.ts';
 import type { Hit } from '../world/ballistics.ts';
 import type { NetCars } from './cars.ts';
@@ -116,7 +117,7 @@ export const createFight = ({ game, weapon, health, peers, figures, cars, office
       send.reply({ number, ray });
       if (lucky && rival) land(from, to, ray, 'pistol');
     },
-    shot(name: WeaponName, hits: Hit[], quiet = false) {
+    shot(name: WeaponName, hits: Hit[], quiet = false, { caliber = 'own', barrel = 'usual' }: Pick<Weapon, 'caliber' | 'barrel'> = {}) {
       const rays = hits.map((hit) => ({ x: hit.point[0], y: -hit.point[2], height: hit.point[1], ...targetOf(hit) }));
       for (const { target, officer } of rays) {
         if (!officer || target === peers.own) continue;
@@ -124,22 +125,22 @@ export const createFight = ({ game, weapon, health, peers, figures, cars, office
         police()?.accuse('wounded');
       }
       remember(hits);
-      send.shoot({ weapon: name, quiet, rays });
+      send.shoot({ weapon: name, caliber, barrel, quiet, rays });
       if (rays.some(({ target, officer }) => target || officer)) screen.hit(false);
     },
     /** Разрыв снаряда самолёта. Первый луч: место разрыва, остальные: кого он задел. */
     blast(rays: Ray[], quiet: boolean) {
-      send.shoot({ weapon: 'empty', quiet, rays });
+      send.shoot({ weapon: 'empty', caliber: 'own', barrel: 'usual', quiet, rays });
       if (rays.some(({ target }) => target)) screen.hit(false);
     },
     receive: {
-      fired({ id, weapon: name, quiet, rays }: Fired) {
+      fired({ id, weapon: name, caliber, quiet, rays }: Fired) {
         const shooter = peers.place(id);
         if (!weapon || !shooter || !WEAPONS[name as WeaponName]) return;
         const from = figures.muzzle(id) ?? [shooter.x, shooter.height + CHEST, -shooter.y];
         const ends = rays.map(({ x, y, height }) => [x, height, -y]);
         peers.recoil(id);
-        showShot!({ name, shooter, distance: Math.hypot(shooter.x - game.player.x, shooter.y - game.player.y), from, ends, quiet });
+        showShot!({ name: VOICES[caliber] ?? name, shooter, distance: Math.hypot(shooter.x - game.player.x, shooter.y - game.player.y), from, ends, quiet });
         ends.forEach((to, i: number) => land(from, to, rays[i], name as WeaponName));
       },
       /** Стреляет полиция другого игрока: в него самого или в кого-то ещё в розыске. */

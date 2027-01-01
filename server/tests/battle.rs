@@ -6,8 +6,8 @@ use spb_server::battle::Settings;
 use spb_server::config::Config;
 use spb_server::http::router;
 use spb_server::protocol::{
-    Board, ClientMessage, Game, Hello, Mode, Motion, Parked, Phase, PlayerId, Ray, Ready, Reason, Round, ServerMessage,
-    Shot, Stance, VERSION, Weapon, Welcome,
+    Barrel, Board, Caliber, ClientMessage, Game, Hello, Mode, Motion, Parked, Phase, PlayerId, Ray, Ready, Reason,
+    Round, ServerMessage, Shot, Stance, VERSION, Weapon, Welcome,
 };
 use spb_server::wire::Angle;
 use spb_server::world::Limits;
@@ -172,6 +172,8 @@ impl Client {
         };
         let shot = Shot {
             weapon: Weapon::Barrett,
+            caliber: Caliber::Own,
+            barrel: Barrel::Usual,
             quiet: false,
             rays: vec![ray],
         };
