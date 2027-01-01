@@ -1,3 +1,5 @@
+import { fixVisibilityQueries } from './visibility-fix.ts';
+
 /** Движок на Rust: его собирает webgpu/build.sh, на страницу он попадает отдельными файлами. */
 export interface Engine {
   /** JSON: имя видеокарты, её возможности и шаг чисел в буфере */
@@ -16,7 +18,9 @@ export interface Engine {
   sampler(sampling: string): number;
   bindings(program: number, classes: string, textures: Uint32Array, samplers: Uint32Array): number;
   resize(width: number, height: number): void;
-  run(commands: Uint32Array, numbers: Uint8Array): void;
+  run(commands: Uint32Array, numbers: Uint8Array, turn: number, isTimed: boolean): void;
+  /** тройки: номер отправки, миллисекунды, видно ли; -1 там, о чём не спрашивали */
+  answers(): Float64Array;
   finished(): Promise<void>;
 }
 
@@ -56,6 +60,7 @@ let ready: Engine | null = null;
 export const gpuEngine = () => ready;
 
 export const loadEngine = async (canvas: HTMLCanvasElement) => {
+  fixVisibilityQueries(GPUDevice.prototype, GPUCommandEncoder.prototype);
   const address = new URL('gpu/engine.js', document.baseURI).href;
   const module = (await import(address)) as EngineModule;
   await module.default();

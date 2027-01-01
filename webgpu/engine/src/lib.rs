@@ -5,5 +5,6 @@ pub mod gpu;
 #[cfg(target_arch = "wasm32")]
 pub mod page;
 pub mod pipelines;
+mod questions;
 pub mod textures;
 mod tools;

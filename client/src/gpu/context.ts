@@ -1,3 +1,5 @@
+import type { Question, Questions } from './questions.ts';
+
 /**
  * Игра в нескольких местах спрашивает сам WebGL: имя видеокарты, готовность, чтение буферов.
  * В новом движке WebGL нет, на эти вопросы отвечает заглушка.
@@ -5,6 +7,8 @@
 const RENDERER_NAME = 37446;
 const VERTEX_BINDING = 34964;
 const INDEX_BINDING = 34965;
+const TIME_ELAPSED = 35007;
+const QUERY_RESULT_AVAILABLE = 34919;
 const UNSIGNALED = 37144;
 const SIGNALED = 37145;
 
@@ -18,6 +22,10 @@ export const readGpuName = () => {
 };
 
 export interface StandIn {
+  questions: Questions;
+  hasTimer: boolean;
+  /** обвести следующее рисование вопросом, видно ли его */
+  probe(isBegun: boolean): void;
   /** массив, который прямо сейчас уходит в видеокарту */
   uploading: ArrayBufferView | null;
   /** что-то ещё собирается в фоне */
@@ -27,6 +35,7 @@ export interface StandIn {
 }
 
 export const createContext = (name: string, standIn: StandIn) => {
+  const { questions } = standIn;
   let bound: Uint8Array | null = null;
   const context = {
     SYNC_STATUS: 37140,
@@ -38,10 +47,14 @@ export const createContext = (name: string, standIn: StandIn) => {
     RENDERER: 7937,
     LINK_STATUS: 35714,
     QUERY_RESULT: 34918,
-    QUERY_RESULT_AVAILABLE: 34919,
+    QUERY_RESULT_AVAILABLE,
     ANY_SAMPLES_PASSED_CONSERVATIVE: 36202,
-    getExtension: (extension: string) =>
-      extension === 'WEBGL_debug_renderer_info' ? { UNMASKED_RENDERER_WEBGL: RENDERER_NAME } : extension === 'KHR_parallel_shader_compile' ? {} : null,
+    getExtension: (extension: string) => {
+      if (extension === 'WEBGL_debug_renderer_info') return { UNMASKED_RENDERER_WEBGL: RENDERER_NAME };
+      if (extension === 'KHR_parallel_shader_compile') return {};
+      if (extension === 'EXT_disjoint_timer_query_webgl2' && standIn.hasTimer) return { TIME_ELAPSED_EXT: TIME_ELAPSED, GPU_DISJOINT_EXT: 36795 };
+      return null;
+    },
     getParameter: (parameter: number) => {
       if (parameter === RENDERER_NAME || parameter === 7937) return name;
       const source = standIn.uploading;
@@ -61,11 +74,24 @@ export const createContext = (name: string, standIn: StandIn) => {
     },
     isContextLost: () => false,
     getError: () => 0,
-    createQuery: () => ({}),
+    createQuery: () => questions.create(),
     deleteQuery: () => {},
-    beginQuery: () => {},
-    endQuery: () => {},
-    getQueryParameter: () => true,
+    beginQuery: (target: number, question: Question) => {
+      if (target === TIME_ELAPSED) {
+        questions.beginTime(question);
+      } else {
+        questions.askVisible(question);
+        standIn.probe(true);
+      }
+    },
+    endQuery: (target: number) => {
+      if (target === TIME_ELAPSED) questions.endTime();
+      else standIn.probe(false);
+    },
+    getQueryParameter: (question: Question, parameter: number) => {
+      const answer = questions.answer(question);
+      return parameter === QUERY_RESULT_AVAILABLE ? answer !== null : answer;
+    },
     fenceSync: () => ({}),
     deleteSync: () => {},
     getSyncParameter: () => (standIn.isBusy() ? UNSIGNALED : SIGNALED),

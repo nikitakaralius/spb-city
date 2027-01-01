@@ -3,8 +3,9 @@ import { createBuffers } from './buffers.ts';
 import { createContext, readGpuName } from './context.ts';
 import { createImages } from './images.ts';
 import { createPipelineBuilder } from './pipeline-builder.ts';
-import { COPY, CommandList, DRAW, FILL, MIPMAPS, NumberList, PASS, PRESENT, RESOLVE_DEPTH } from './lists.ts';
+import { COPY, CommandList, DRAW, FILL, MIPMAPS, NumberList, PASS, PRESENT, PROBE_BEGIN, PROBE_END, RESOLVE_DEPTH } from './lists.ts';
 import { createPrograms } from './programs.ts';
+import { createQuestions } from './questions.ts';
 import { collectItems } from './scene.ts';
 import { stateKey } from './states.ts';
 import { describeValue, writeValue } from './values.ts';
@@ -79,7 +80,9 @@ export const createGpuRenderer = (engine: Engine, canvas: HTMLCanvasElement, sha
   const commands = new CommandList();
   const list = new NumberList(alignment);
   const builder = createPipelineBuilder(GPUDevice.prototype);
-  const standIn: StandIn = { uploading: null, isBusy: () => builder.pending > 0, forgetColor: () => void (at.isForgotten = true) };
+  const questions = createQuestions(engine, () => turn);
+  const probe = (isBegun: boolean) => commands.push(isBegun ? PROBE_BEGIN : PROBE_END);
+  const standIn: StandIn = { questions, hasTimer: features.includes('timestamp-query'), probe, uploading: null, isBusy: () => builder.pending > 0, forgetColor: () => void (at.isForgotten = true) };
   const context = createContext(readGpuName(), standIn);
   const info = { render: { calls: 0, triangles: 0, points: 0, frame: 0 }, memory: { geometries: 0, textures: 0 }, programs: [], autoReset: true, reset: () => {} };
   const properties = new WeakMap<object, object>();
@@ -100,7 +103,7 @@ export const createGpuRenderer = (engine: Engine, canvas: HTMLCanvasElement, sha
       commands.push(PRESENT, screen.color);
       isScreenDrawn = false;
     }
-    if (commands.length) engine.run(commands.words, list.used);
+    if (commands.length) engine.run(commands.words, list.used, turn, questions.isTimed());
     commands.length = list.length = 0;
     sharedAt = -1;
     turn++;
@@ -365,13 +368,12 @@ export const createGpuRenderer = (engine: Engine, canvas: HTMLCanvasElement, sha
       use.shared = use.program.uses_shared ? sharedFor(use, (material as ShaderMaterial).uniforms) : 0;
       for (const image of use.images) image.usedIn = turn;
     }
-    const probe = object.userData.occlusionProbe as { begin(): void; end(): void } | undefined;
-    probe?.begin();
-    probe?.end();
     let { pipeline } = use;
     if (object.isMesh && object.matrixWorld.determinant() < 0)
       pipeline = use.mirrored ||= programs.pipelineFor(use.program, material, use.state, use.classes, at.to, true, !renderer.sortObjects);
     if (!pipeline) return;
+    const visibility = object.userData.occlusionProbe as { begin(): void; end(): void } | undefined;
+    visibility?.begin();
     const own = ownFor(use, item);
     const isPoints = use.program.is_points;
     for (const buffer of stored) buffer.usedIn = turn;
@@ -381,6 +383,7 @@ export const createGpuRenderer = (engine: Engine, canvas: HTMLCanvasElement, sha
       for (let i = 0; i < stored.length; i++) commands.push(stored[i].id, isPoints ? (isPerInstance[i] ? copy : first) * (strides[i] ?? 0) : 0);
     }
     if (index) index.usedIn = turn;
+    visibility?.end();
     info.render.calls++;
     if (isPoints) info.render.points += count * instances;
     else info.render.triangles += (count / 3) * instances;

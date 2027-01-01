@@ -2,6 +2,7 @@
 
 use crate::commands::{Command, Commands, Draw, Id, Pass};
 use crate::pipelines::{Layouts, Program, State};
+use crate::questions::{Answer, Questions};
 use crate::textures::{Image, Sampling, Shape};
 use crate::tools::Tools;
 use std::collections::HashMap;
@@ -46,6 +47,7 @@ pub struct Gpu {
     numbers: Buffer,
     shared_group: BindGroup,
     own_groups: HashMap<u32, BindGroup>,
+    questions: Questions,
 }
 
 const NUMBERS: u64 = 1 << 20;
@@ -80,6 +82,7 @@ impl Gpu {
             numbers,
             shared_group,
             own_groups: HashMap::new(),
+            questions: Questions::new(&device, &queue),
             device,
             queue,
         }
@@ -224,10 +227,28 @@ impl Gpu {
         self.queue.write_buffer(&self.numbers, 0, numbers);
     }
 
+    pub fn answers(&self) -> Vec<Answer> {
+        self.questions.take()
+    }
+
     /// Выполняет команды; числа шейдеров лежат одним куском, команды знают места в нём.
-    pub fn run(&mut self, commands: &[u32], numbers: &[u8]) {
+    /// turn: номер отправки, под ним придут ответы о её времени и видимости.
+    pub fn run(&mut self, commands: &[u32], numbers: &[u8], turn: u32, is_timed: bool) {
         self.upload_numbers(numbers);
-        for draw in Commands(commands).filter_map(|command| if let Command::Draw(draw) = command { Some(draw) } else { None }) {
+        let (mut passes, mut is_probed) = (0, false);
+        for command in Commands(commands) {
+            let draw = match command {
+                Command::Draw(draw) => draw,
+                Command::Pass(_) => {
+                    passes += 1;
+                    continue;
+                }
+                Command::ProbeBegin => {
+                    is_probed = true;
+                    continue;
+                }
+                _ => continue,
+            };
             let own = self.pipelines.get(draw.pipeline).1.max(16);
             if !self.own_groups.contains_key(&own) {
                 self.own_groups.insert(own, numbers_group(&self.device, &self.layouts.own, &self.numbers, own.into()));
@@ -236,16 +257,24 @@ impl Gpu {
         let mut encoder = self.device.create_command_encoder(&CommandEncoderDescriptor::default());
         let mut shown = None;
         let mut list = Commands(commands).peekable();
+        let is_timed = is_timed && passes > 0;
+        let mut started = 0;
         while let Some(command) = list.next() {
             match command {
                 Command::Pass(pass) => {
-                    let mut drawing = self.begin(&mut encoder, &pass);
+                    started += 1;
+                    let clock = if is_timed { self.questions.clock(started == 1, started == passes) } else { None };
+                    let mut drawing = self.begin(&mut encoder, &pass, clock);
                     let mut bound = Bound::default();
-                    while let Some(Command::Draw(draw)) = list.next_if(|next| matches!(next, Command::Draw(_))) {
-                        self.draw(&mut drawing, &mut bound, &draw);
+                    while let Some(next) = list.next_if(|next| matches!(next, Command::Draw(_) | Command::ProbeBegin | Command::ProbeEnd)) {
+                        match next {
+                            Command::Draw(draw) => self.draw(&mut drawing, &mut bound, &draw),
+                            Command::ProbeBegin => drawing.begin_occlusion_query(0),
+                            _ => drawing.end_occlusion_query(),
+                        }
                     }
                 }
-                Command::Draw(_) => panic!("рисовать можно только внутри прохода"),
+                Command::Draw(_) | Command::ProbeBegin | Command::ProbeEnd => panic!("рисовать можно только внутри прохода"),
                 Command::Copy { from, to } => {
                     let (from, to) = (&self.images.get(from).texture, &self.images.get(to).texture);
                     encoder.copy_texture_to_texture(from.as_image_copy(), to.as_image_copy(), to.size());
@@ -270,13 +299,17 @@ impl Gpu {
                 }
             }
         }
+        let copy = (is_timed || is_probed).then(|| self.questions.gather(&self.device, &mut encoder, is_timed, is_probed));
         self.queue.submit([encoder.finish()]);
+        if let Some(copy) = copy {
+            self.questions.wait(copy, turn, is_timed, is_probed);
+        }
         if let Some(frame) = shown {
             self.queue.present(frame);
         }
     }
 
-    fn begin(&self, encoder: &mut CommandEncoder, pass: &Pass) -> RenderPass<'static> {
+    fn begin(&self, encoder: &mut CommandEncoder, pass: &Pass, timestamp_writes: Option<RenderPassTimestampWrites>) -> RenderPass<'static> {
         let color = (pass.color != 0).then(|| self.images.get(pass.color).target(pass.layer, 0));
         let resolve = (pass.resolve != 0).then(|| self.images.get(pass.resolve).target(0, 0));
         let depth = (pass.depth != 0).then(|| self.images.get(pass.depth).target(0, 0));
@@ -302,6 +335,8 @@ impl Gpu {
                     }),
                     stencil_ops: None,
                 }),
+                timestamp_writes,
+                occlusion_query_set: Some(self.questions.seen()),
                 ..Default::default()
             })
             .forget_lifetime();

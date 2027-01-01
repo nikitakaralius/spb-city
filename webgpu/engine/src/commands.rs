@@ -7,6 +7,8 @@ const MIPMAPS: u32 = 4;
 const RESOLVE_DEPTH: u32 = 5;
 const PRESENT: u32 = 6;
 const FILL: u32 = 7;
+const PROBE_BEGIN: u32 = 8;
+const PROBE_END: u32 = 9;
 
 /// Ноль вместо номера: ничего нет.
 pub type Id = u32;
@@ -54,6 +56,9 @@ pub struct Draw<'a> {
 pub enum Command<'a> {
     Pass(Pass),
     Draw(Draw<'a>),
+    /// между ними рисуют то, о чём спросят, видно ли его
+    ProbeBegin,
+    ProbeEnd,
     Copy { from: Id, to: Id },
     Mipmaps { texture: Id },
     ResolveDepth { from: Id, to: Id },
@@ -104,6 +109,8 @@ impl<'a> Iterator for Commands<'a> {
                 let buffers = pairs.as_chunks::<2>().0;
                 Command::Draw(Draw { pipeline, bindings, shared, own, buffers, index, index_size, first, count, instances })
             }
+            PROBE_BEGIN => Command::ProbeBegin,
+            PROBE_END => Command::ProbeEnd,
             COPY => self.take().map(|&[from, to]| Command::Copy { from, to })?,
             MIPMAPS => self.take().map(|&[texture]| Command::Mipmaps { texture })?,
             RESOLVE_DEPTH => self.take().map(|&[from, to]| Command::ResolveDepth { from, to })?,

@@ -126,8 +126,13 @@ impl Engine {
         self.gpu.resize(width, height);
     }
 
-    pub fn run(&mut self, commands: &[u32], numbers: &[u8]) {
-        self.gpu.run(commands, numbers);
+    pub fn run(&mut self, commands: &[u32], numbers: &[u8], turn: u32, is_timed: bool) {
+        self.gpu.run(commands, numbers, turn, is_timed);
+    }
+
+    /// Пришедшие ответы тройками: номер отправки, миллисекунды, видно ли.
+    pub fn answers(&self) -> Vec<f64> {
+        self.gpu.answers().concat()
     }
 
     /// Обещание: видеокарта закончила всё, что ей отправили.

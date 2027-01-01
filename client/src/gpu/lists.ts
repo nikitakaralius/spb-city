@@ -7,6 +7,8 @@ export const MIPMAPS = 4;
 export const RESOLVE_DEPTH = 5;
 export const PRESENT = 6;
 export const FILL = 7;
+export const PROBE_BEGIN = 8;
+export const PROBE_END = 9;
 
 /** Команды движку: растут по мере кадра, память одна на все кадры. */
 export class CommandList {

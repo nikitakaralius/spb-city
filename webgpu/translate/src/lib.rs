@@ -197,6 +197,19 @@ fn with_textures(source: &str, textures: &[Texture]) -> String {
     head + &text
 }
 
+/// Сборщик шейдеров для Metal порой теряет отбрасывание, после которого ещё много кода: точка рисуется, как целая.
+/// Выходим сразу. Из функций со значением так не выйти, их не трогаем.
+fn leave_after_discard(wgsl: &str) -> String {
+    let mut has_value = false;
+    let lines = wgsl.lines().map(|line| {
+        if line.starts_with("fn ") {
+            has_value = line.contains("->");
+        }
+        if has_value { line.to_owned() } else { line.replace("discard;", "discard; return;") }
+    });
+    lines.collect::<Vec<_>>().join("\n") + "\n"
+}
+
 fn to_wgsl(text: &str, stage: Stage) -> Result<String, String> {
     let stage = if stage == Stage::Vertex { ShaderStage::Vertex } else { ShaderStage::Fragment };
     let mut module = glsl::Frontend::default().parse(&glsl::Options::from(stage), text).map_err(|errors| errors.emit_to_string(text))?;
@@ -205,7 +218,7 @@ fn to_wgsl(text: &str, stage: Stage) -> Result<String, String> {
         .validate(&module)
         .map_err(|error| error.emit_to_string(text))?;
     let wgsl = wgsl::write_string(&module, &info, wgsl::WriterFlags::empty()).map_err(|error| error.to_string())?;
-    Ok(format!("diagnostic(off, derivative_uniformity);\n{wgsl}"))
+    Ok(format!("diagnostic(off, derivative_uniformity);\n{}", leave_after_discard(&wgsl)))
 }
 
 pub fn translate(vertex: &str, fragment: &str, shared: &Shared, integers: &Integers) -> Result<Program, String> {
@@ -307,6 +320,18 @@ mod tests {
 
         assert_eq!(program.fragment.matches("sample_mask").count(), 1);
         assert_eq!(program.fragment.matches("coverage_(").count(), 2);
+        naga::front::wgsl::parse_str(&program.fragment).unwrap();
+    }
+
+    #[test]
+    fn translate_discard_leaves_only_plain_functions() {
+        let fragment = "#version 300 es\nprecision highp float;in vec2 vU;out vec4 O;\
+            float f(float x){if(x<.5)discard;return x;}void main(){if(vU.x<.1)discard;O=vec4(f(vU.y));}";
+
+        let program = translate(VERTEX, fragment, &Shared::new([]), &Integers::new()).unwrap();
+
+        assert_eq!(program.fragment.matches("discard;").count(), 2);
+        assert_eq!(program.fragment.matches("discard; return;").count(), 1);
         naga::front::wgsl::parse_str(&program.fragment).unwrap();
     }
 

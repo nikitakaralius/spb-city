@@ -1,3 +1,4 @@
+import { gpuEngine } from '../../../gpu/engine.ts';
 import { PerspectiveCamera } from 'three';
 import { reportStage } from '../boot/telemetry.ts';
 import { TopDownAmbientMap } from './ambient-map.ts';
@@ -58,7 +59,7 @@ export function startRenderFrame() {
   waterProbe = createOcclusionProbe(gl, gpuFences, () => !!sequentialJob || !!calmFrames);
   ambientMap = new TopDownAmbientMap(renderer, sharedUniforms, runScreenPass, drawPass, isMobile);
   gpuProfiler =
-    !isMobile || inlineGrade
+    !gpuEngine() && (!isMobile || inlineGrade)
       ? createGpuProfiler({
           renderer,
           desk: !isMobile,
