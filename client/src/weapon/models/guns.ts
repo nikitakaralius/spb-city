@@ -26,6 +26,9 @@ const assembleBoltAction = (model: GunModel, addRightHand: AddHand, addLeftHand:
   return { ...assemble(model, () => {}, addLeftHand), right: data };
 };
 
+/** Под этой планкой нарисована открытая рука. */
+const OPEN_HAND_GRIP = [0, -0.004, -0.17];
+
 /** Левая рука держит цевьё снизу: рукояти под ним нет. */
 const rifleOpenHand = (bar: AddBar) => {
   supportHand(bar, [0, -0.004, -0.165], 0.041);
@@ -37,7 +40,7 @@ const shifted = (addHand: AddHand, shift: number[]): AddHand => (bar) => addHand
 /** Рука держит цевьё там, где висела бы рукоять. */
 const openHandOf = (name: WeaponName) => {
   const { data, bar } = createMesh();
-  shifted(rifleOpenHand, MOUNTS[name].grip!.map((value, i) => value - MOUNTS.rifle.grip![i]))(bar);
+  shifted(rifleOpenHand, MOUNTS[name].grip!.map((value, i) => value - OPEN_HAND_GRIP[i]))(bar);
   return data;
 };
 
@@ -81,19 +84,19 @@ const shotgunLeftHand = (bar: AddBar) => {
 
 const HELD: Record<WeaponName, (model: GunModel) => MeshParts> = {
   pistol: (model) => assemble(model, pistolRightHand, pistolLeftHand),
-  rifle: (model) => assemble(model, rifleRightHand, rifleLeftHand),
+  rifle: (model) => assemble(model, shifted(rifleRightHand, [0, -0.02, 0.045]), shifted(rifleLeftHand, [0, -0.024, 0])),
   shotgun: (model) => assemble(model, shotgunRightHand, shotgunLeftHand),
   beretta: (model) => assemble(model, shifted(pistolRightHand, [0, -0.008, 0]), shifted(pistolLeftHand, [0, -0.012, 0])),
-  mp9: (model) => assemble(model, shifted(rifleRightHand, [0, 0.022, -0.08]), shifted(rifleLeftHand, [0, -0.012, 0.05])),
-  apc9: (model) => assemble(model, shifted(rifleRightHand, [0, 0, -0.01]), shifted(rifleLeftHand, [0, 0.003, 0.05])),
-  scar: (model) => assemble(model, shifted(rifleRightHand, [0, -0.015, 0.03]), shifted(rifleLeftHand, [0, -0.011, 0])),
+  mp9: (model) => assemble(model, shifted(rifleRightHand, [0, 0.022, -0.08]), shifted(rifleLeftHand, [0, -0.005, 0.07])),
+  apc9: (model) => assemble(model, shifted(rifleRightHand, [0, 0, -0.01]), shifted(rifleLeftHand, [0, -0.003, 0.05])),
+  scar: (model) => assemble(model, shifted(rifleRightHand, [0, -0.015, 0.03]), shifted(rifleLeftHand, [0, -0.012, 0])),
   aa12: (model) => assemble(model, shifted(rifleRightHand, [0, -0.02, 0.07]), shifted(rifleLeftHand, [0, -0.02, 0])),
   mrad: (model) => assembleBoltAction(model, shifted(rifleRightHand, [0, -0.01, 0.06]), shifted(shotgunLeftHand, [0, 0.011, 0.07])),
   barrett: (model) => assemble(model, shifted(rifleRightHand, [0, -0.015, 0.165]), shifted(shotgunLeftHand, [0, 0.011, 0.07])),
-  ak12: (model) => assemble(model, shifted(rifleRightHand, [0, 0.01, 0.022]), shifted(rifleLeftHand, [0, -0.0144, 0.013])),
+  ak12: (model) => assemble(model, shifted(rifleRightHand, [0, -0.012, 0.045]), shifted(rifleLeftHand, [0, -0.0225, 0.013])),
   akm: (model) => assemble(model, shifted(rifleRightHand, [0, 0.003, 0.056]), shifted(rifleLeftHand, [0, -0.01, 0.013])),
-  vityaz: (model) => assemble(model, shifted(rifleRightHand, [0, 0.01, 0.005]), shifted(rifleLeftHand, [0, -0.006, 0.052])),
-  pp2000: (model) => assemble(model, shifted(rifleRightHand, [0, 0.022, -0.087]), shifted(rifleLeftHand, [0, -0.0042, 0.05])),
+  vityaz: (model) => assemble(model, shifted(rifleRightHand, [0, 0.01, 0.005]), shifted(rifleLeftHand, [0, -0.012, 0.052])),
+  pp2000: (model) => assemble(model, shifted(rifleRightHand, [0, 0.022, -0.087]), shifted(rifleLeftHand, [0, 0.004, 0.06])),
   saiga: (model) => assemble(model, shifted(rifleRightHand, [0, 0.018, 0.038]), shifted(rifleLeftHand, [0, 0.0095, -0.01])),
   svch: (model) => assemble(model, shifted(rifleRightHand, [0, 0.008, 0.067]), shifted(shotgunLeftHand, [0, 0.011, 0.005])),
 };

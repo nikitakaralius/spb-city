@@ -44,5 +44,5 @@
 
 - Карта: © участники [OpenStreetMap](https://www.openstreetmap.org/copyright), лицензия ODbL.
 - Физика машины: [Randomation Vehicle Physics](https://github.com/JustInvoke/Randomation-Vehicle-Physics), Justin Couch, [лицензия MIT](licenses/randomation-vehicle-physics.txt).
-- Модели оружия: Pichuliru, CC0, [источники](client/models/README.md).
+- Модели оружия: notcplkerry и TastyTony, CC BY 4.0, модули Pichuliru, CC0, [источники](client/models/README.md).
 - Звуки: OpenGameArt и Freesound, CC0, [источники](client/sounds/README.md).

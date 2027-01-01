@@ -212,7 +212,7 @@ test('Fit_AnotherSight_ReplacesOldAtOnce', () => {
   const [before, done, after] = [modules.parts('rifle'), modules.fit('rifle', 'sight', 'collimator'), modules.parts('rifle')];
 
   // Assert
-  assert.deepEqual([before, done, after], [['irons'], true, ['collimator']]);
+  assert.deepEqual([before, done, after], [['irons', 'hider', 'guard'], true, ['collimator', 'hider', 'guard']]);
 });
 
 test('Fit_SameModule_ChangesNothing', () => {

@@ -24,7 +24,7 @@ const MODELS = {
 };
 export const MESHES: Record<number, string> = {
   3: 'pistol slide', 6: 'rifle slide', 9: 'shotgun slide', 12: 'pistol magazine', 15: 'rifle magazine', 18: 'shotgun magazine',
-  609: 'pistol frame', 360: 'rifle frame', 363: 'shotgun frame', 672: 'hand', 504: 'hand',
+  609: 'pistol frame', 360: 'rifle frame', 363: 'shotgun frame', 84: 'bead', 672: 'hand', 504: 'hand', 420: 'rifle magazine',
 };
 
 export const loadWeapon = async () => {

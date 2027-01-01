@@ -20,6 +20,7 @@ export const FINDS = {
   pointer: { title: 'Лазер', options: ['pointer'] },
   standard: { title: 'Средний магазин', options: ['standard', 'carrier'] },
   long: { title: 'Большой магазин', options: ['long'] },
+  light: { title: 'Лёгкое цевьё', options: ['light'] },
 } satisfies Record<Module, FindKind>;
 
 export type FindName = Module;

@@ -53,11 +53,14 @@ const bipod = ({ grip, girth }: Mount) => build(grip!, girth, [
 ]);
 
 /** Трубка магазина длиннее ствола, с хомутом к нему. */
-const longTube = ({ bore }: Mount) => build([0, 0, bore[2]], 1, [
+const longTube = ({ tube }: Mount) => build([0, 0, tube!], 1, [
   { at: [0, 0, -0.02], size: [0.029, 0.029, 0.075], bevel: 0.29, color: GRAPHITE },
   { at: [0, 0, -0.06], size: [0.032, 0.032, 0.01], bevel: 0.29, color: STEEL },
   { at: [0, 0.014, 0.002], size: [0.018, 0.02, 0.014], bevel: 0.2, color: STEEL },
 ]);
+
+/** Мушка на конце голого ствола дробовика. */
+const bead = () => build([0, 0.0463, -0.45], 1, [{ at: [0, 0, 0], size: [0.006, 0.0095, 0.008], bevel: 0.25, color: STEEL }]);
 
 /** Патроны в держателе на левом боку ружья. */
 const carrier = () => build([-0.0195, 0.012, 0.1], 1, [
@@ -100,8 +103,8 @@ const BUILDS: Record<string, Build> = {
   vertical: ({ grip }, shared) => moved(shared.vertical, grip!),
   angled: ({ grip, angled }, shared) => moved(shared.angled, angled ?? grip!),
   pointer: ({ laser }, shared) => moved(upsideDown(shared.pointer), laser!),
-  compensator, choke, bipod, longTube, carrier,
-  longMagazine: ({ long }, _, magazine) => stretch(magazine, long!),
+  compensator, choke, bipod, longTube, carrier, bead,
+  longMagazine: ({ long }, _, magazine) => (long ? stretch(magazine, long) : magazine),
   shortMagazine: ({ short }, _, magazine) => (short ? stretch(magazine, short) : box()),
 };
 
@@ -114,7 +117,7 @@ const painted = ({ palette, ...shared }: GunModel, { paint }: Mount): GunModel =
 export const buildModules = (name: WeaponName, model: GunModel, shared: GunModel | undefined, magazine: number[], wanted = partsOf(name)): MeshParts => {
   const mount = MOUNTS[name];
   const parts = shared ? unpack(painted(shared, mount)) : {};
-  return { ...unpackModules(model), ...Object.fromEntries(wanted.map((part) => [part, BUILDS[part](mount, parts, magazine)])) };
+  return { ...unpackModules(model), ...Object.fromEntries(wanted.filter((part) => part in BUILDS && !model.modules?.[part]).map((part) => [part, BUILDS[part](mount, parts, magazine)])) };
 };
 
 /** Глушитель, прицел и рукоять в ряд: их кладут на ящик с модулем. */

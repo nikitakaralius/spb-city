@@ -30,7 +30,7 @@ const HEAVY: [Weapon; 6] = [
     Weapon::Aa12,
     Weapon::Saiga,
 ];
-const MODULES: [Module; 11] = [
+const MODULES: [Module; 12] = [
     Module::Dot,
     Module::Holographic,
     Module::Magnifier,
@@ -42,6 +42,7 @@ const MODULES: [Module; 11] = [
     Module::Pointer,
     Module::Standard,
     Module::Long,
+    Module::Light,
 ];
 
 /// В остальных клетках ящика нет. В маленьком месте ящики стоят во всех.

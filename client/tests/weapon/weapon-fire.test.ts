@@ -413,7 +413,7 @@ test('Shot_CaseLanded_RingsQuietly', async () => {
   assert.deepEqual(rig.soundNames(), ['casing']);
 });
 
-for (const [name, shift] of [['pistol', 0.03], ['rifle', 0.04]] as const)
+for (const [name, shift] of [['pistol', 0.03], ['rifle', 0.06]] as const)
   test(`Shot_Last${name}Round_LocksSlideBack`, async () => {
     // Arrange
     const rig = await armed(name);

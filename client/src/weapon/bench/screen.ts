@@ -62,7 +62,7 @@ export const createBenchScreen = (meshes: (name: WeaponName) => MeshParts) => {
   const heading = (title: string, own: Tile[], scale: number) => {
     const element = create('h4', { textContent: title });
     const [x, y] = [own[0].x, Math.min(...own.map((tile) => tile.y))];
-    const middle = own.length > 1 && own[0].y === own[1].y ? 0 : x;
+    const middle = (x + own.at(-1)!.x) / 2;
     element.style.transform = `translate(${middle}px,${y - (TILE.height / 2) * scale - HEADING}px) translate(-50%,-50%)`;
     return element;
   };
@@ -97,7 +97,7 @@ export const createBenchScreen = (meshes: (name: WeaponName) => MeshParts) => {
         const own = tiles.filter((tile) => tile.slot === slot);
         root.append(heading(title, own, scale));
         const middle = { x: (own[0].x + own.at(-1)!.x) / 2, y: (own[0].y + own.at(-1)!.y) / 2 };
-        const edge = { up: [0, 1], down: [0, -1], left: [1, 0], right: [-1, 0] }[side];
+        const edge = { up: [0, 1], down: [0, -1], left: [1, 0], right: [-1, 0], corner: [0, -1] }[side];
         return { slot, ...createLine(svg), from: [middle.x + (edge[0] * TILE.width * scale) / 2, middle.y + (edge[1] * TILE.height * scale) / 2] };
       });
       root.append(cursor, about);

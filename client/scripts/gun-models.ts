@@ -23,7 +23,7 @@ interface GunSource {
   parts: Parts;
   pieces: Piece[];
   /** свои сменные детали: мушка и целик */
-  modules?: Record<string, Piece>;
+  modules?: Record<string, Piece | Piece[]>;
 }
 
 interface Triangle {
@@ -33,12 +33,27 @@ interface Triangle {
   points: number[];
 }
 
+interface GltfNode {
+  name: string;
+  mesh?: number;
+  children?: number[];
+  matrix?: number[];
+}
+
+/** сетка модели, деталь, которой она принадлежит, и куда её ставит сцена */
+interface Placed {
+  primitives: Gltf['meshes'][number]['primitives'];
+  owner?: string;
+  place: Move;
+}
+
 interface Gltf {
   accessors: { bufferView: number; componentType: number; count: number; type: string; byteOffset?: number }[];
   bufferViews: { byteOffset?: number }[];
   skins?: { joints: number[] }[];
-  nodes: { name: string }[];
-  materials: { name: string }[];
+  scenes: { nodes: number[] }[];
+  nodes: GltfNode[];
+  materials: { name: string; pbrMetallicRoughness?: { baseColorFactor?: number[] } }[];
   meshes: { primitives: { attributes: Record<string, number>; indices: number; material: number }[] }[];
 }
 
@@ -69,44 +84,70 @@ const PALETTE: Colors = {
 const keep: Move = (point) => point;
 
 const HOLLOW = new Set(['M_PCL_Flat_Glass', 'M_PCL_Flat_Blue.Cerulean']);
-const isRearSight = (points: number[][]) => points.every(([, y, z]) => y > 0.0445 && z > 0.06);
-const isFrontSight = (points: number[][]) => points.every(([, y, z]) => y > 0.0513 && z < -0.243);
-const isIronSight = (points: number[][]) => points.every(([, y, z]) => y > 0.067 && (z > 0.14 || z < -0.23));
-
-/** Щиток за барабаном: без барабана он торчал бы. */
-const isDrumPlate = (points: number[][], part: string) => part === 'frame' && points.every(([, y, z]) => y < -0.01 && z > 0.0588 && z < 0.0686);
-
 const isPaintedDot = (points: number[][]) => points.every(([x, y]) => Math.abs(x) < 0.0055 && y > 0.017 && y < 0.037);
 
-/** Мушка и целик в моделях East приварены к корпусу: их треугольники лежат в этих отрезках ствола выше планки. */
-const irons = (floor: number, ...spans: number[][]) => (points: number[][]) =>
-  spans.some(([from, to]) => points.every(([, y, z]) => y > floor && z > from && z < to));
-
 const ORANGE = [0.62, 0.17, 0.035];
-const OLIVE = [0.1, 0.13, 0.055];
-const SAND = [0.44, 0.31, 0.16];
-const NAVY = [0.075, 0.1, 0.135];
 const SILVER = [0.3, 0.31, 0.33];
+const SAND = [0.44, 0.31, 0.16];
 const GUNMETAL = [0.1, 0.105, 0.12];
+const KHAKI = [0.27, 0.22, 0.12];
 const PLUM = [0.13, 0.04, 0.045];
 const WOOD = [0.4, 0.135, 0.035];
-const KHAKI = [0.27, 0.24, 0.13];
 const SHELL = [0.65, 0.03, 0.02];
+const BRASS = [0.75, 0.45, 0.1];
 
 /** Два цвета, которые у каждого оружия свои: src/weapon/modules/mounts.ts. */
 const ACCENT = [1, 0, 1];
 const SHADE = [0, 1, 0];
 const LENS = { M_PCL_Flat_Glass: [0.012, 0.03, 0.05] };
-const RAISED = ['Rear Sights', 'Front Sights'];
-const FOLDED = { 'Rear Sights': null, 'Front Sights': null };
-const raised = (file: string): Record<string, Piece> => ({ irons: { file, move: keep, colors: {}, only: RAISED } });
+const shift = (...by: number[]): Move => (point) => point.map((value, axis) => value + by[axis]);
 
-/** Оружие из набора East: приварены мушка и целик, на бегу их не складывают. */
-const eastern = (file: string, colors: Colors, isIron: (points: number[][]) => boolean): GunSource => ({
-  parts: { Bolt: 'slide', Magazine: 'magazine' },
-  pieces: [{ file, move: keep, colors, without: isIron }],
-  modules: { irons: { file, move: keep, colors: {}, without: (points) => !isIron(points) } },
-});
+/** Мушка AA-12 ниже кольца целика: вытягиваем её до линии прицела. */
+const tallPost: Move = ([x, y, z]) => [x, z < -0.3 && y > 0.113 ? 0.113 + (y - 0.113) * 1.4 : y, z];
+
+/** Лишние детали: внутренности оружия, которых не видно, и то, что стало сменным модулем. */
+const without = (...names: string[]): Parts => Object.fromEntries(names.map((name) => [name, null]));
+
+/** Модель, разрезанная на детали с именами рамы, затвора и магазина. own: какая деталь каким модулем стала. */
+const cut = (name: string, colors: Colors, own: Record<string, string>, more: Record<string, Piece> = {}): GunSource => {
+  const file = `${name}_TastyTony`;
+  return {
+    parts: { slide: 'slide', magazine: 'magazine', ...without(...Object.values(own)) },
+    pieces: [{ file, move: keep, colors }],
+    modules: { ...Object.fromEntries(Object.entries(own).map(([module, part]) => [module, { file, move: keep, colors, only: [part] }])), ...more },
+  };
+};
+
+/** Откидные мушка и целик для винтовок, у которых своих нет. */
+const flipUp = (...by: number[]): Piece => ({ file: 'Honey_Badger_TastyTony', move: shift(...by), colors: {}, only: ['irons'] });
+
+const POLYMER = [0.022, 0.023, 0.027];
+const BLUED = [0.05, 0.053, 0.063];
+const BAKELITE = [0.34, 0.075, 0.025];
+const AK12: Colors = {
+  finish: BLUED, finish_milled: STEEL, polymer_furniture: POLYMER, polymer_mag: [0.03, 0.031, 0.036], mag_translucent: [0.16, 0.13, 0.08], follower_indicator: ORANGE,
+};
+const TAN = [0.36, 0.215, 0.1];
+const M4: Colors = {
+  finish: BLUED, finish_mid: STEEL, finish_secondary: GUNMETAL, finish_dark: BLACK, finish_bright: STEEL, finish_alu: GRAPHITE, chromed: STEEL, bolt: GUNMETAL,
+  polymer: TAN, polymer_rough: COYOTE_DARK, polymer_black: POLYMER, finish_handguard: TAN, metal_FDE: TAN, mag_body: [0.27, 0.28, 0.27], floorplate: GUNMETAL,
+  'magazine/polymer': POLYMER, 'longMagazine/polymer': POLYMER,
+};
+const HEXAGON: Colors = { finish_handguard: TAN, screws: STEEL, suppressor: [0.03, 0.031, 0.036], secondary: STEEL };
+const DARK_HEXAGON: Colors = { ...HEXAGON, finish_handguard: GRAPHITE };
+const GLOCK: Colors = { finish_dark: BLACK, finish_slide: [0.11, 0.115, 0.125], polymer: POLYMER, sights: WHITE, finish: STEEL, finish_barrel: STEEL };
+const M9: Colors = { finish: SILVER, polymer: POLYMER, finish_bright: STEEL };
+const R870: Colors = { finish: BLUED, finish_smooth: STEEL, brass: BRASS, shell: SHELL, plastic: POLYMER, wood: WOOD };
+const SCAR: Colors = { white: WHITE, finish_black: POLYMER, metal_dark_shiny: POLYMER, metal_dark: POLYMER };
+const AKM: Colors = { finish: BLUED, wood: WOOD, finish_milled: STEEL, wood_Inside: WOOD, polymer: PLUM, finish_mag: GUNMETAL };
+const VITYAZ: Colors = { finish: BLUED, finish_smooth: BLUED, finish_bright: STEEL, polymer_furniture: POLYMER, polymer: [0.03, 0.031, 0.036], polymer_smooth: GRAPHITE };
+/** В исходнике у Barrett цветов нет. */
+const M82: Colors = {
+  'Material.040': SAND, 'Material.042': SAND, 'Material.047': STEEL, 'Material.046': BLUED, 'Material.041': BLUED, 'Material.023': GRAPHITE, 'Material.026': GRAPHITE,
+  'Material.045': GUNMETAL, 'Material.048': GUNMETAL, material_0: GUNMETAL, 'Material.043': STEEL, 'Material.044': STEEL, 'Material.020': POLYMER,
+  'Material.049': STEEL, 'Material.050': STEEL, 'Material.051': STEEL, 'Material.052': STEEL, 'Material.053': STEEL,
+};
+const AK_MAGAZINE: Colors = { finish: BLUED, bakelite: BAKELITE };
 
 /** Модули, общие для всего оружия. Каждый стоит в нуле, на место его ставит src/weapon/models/modules.ts. */
 const SHARED: Record<string, Piece> = {
@@ -125,57 +166,110 @@ const SHARED: Record<string, Piece> = {
 /** Само оружие без модулей. */
 const GUNS: Record<string, GunSource> = {
   pistol: {
-    parts: { Slide: 'slide', Magazine: 'magazine' },
-    pieces: [{ file: 'Pistol_Compact_West', move: keep, colors: { 'slide/M_PCL_Flat_Grey_Darker': [0.11, 0.115, 0.125] } }],
+    parts: { slide: 'slide', rear_sight: 'slide', front_sight: 'slide', extractor: 'slide', magazine: 'magazine', ...without('magazine_follower', '9mm', 'Circle', 'recoil_spring_guide') },
+    pieces: [{ file: 'Glock17_notcplkerry', move: shift(0, 0.0248, -0.002), colors: GLOCK }],
   },
   rifle: {
-    parts: { Bolt: 'slide', Magazine: 'magazine', 'Dust Cover': null, 'Front Sights': null },
-    pieces: [{ file: 'Rifle_Assault_West', move: keep, colors: {}, without: isRearSight }],
-    modules: { irons: { file: 'Rifle_Assault_West', move: keep, colors: {}, without: (points) => !isRearSight(points) && !isFrontSight(points) } },
+    parts: {
+      bolt_carrier: 'slide', bolt: 'slide',
+      ...without('carryhandle', 'rear_sight', 'rear_sight_base', 'gas_block', 'flash_hider', 'magazine', 'follower', 'M855 - light AP'),
+      ...without('handguard_upper', 'handguard_lower', 'handguard_cap_rear', 'handguard_cap_front', 'heeatshield'),
+    },
+    pieces: [{ file: 'M4A1_notcplkerry', move: keep, colors: M4 }, { file: 'M4_Magazines_notcplkerry', move: shift(-0.1, 0, 0.2), colors: M4, part: 'magazine', only: ['PMAG_30', 'floorplate'] }],
+    modules: {
+      irons: [
+        { file: 'M4A1_notcplkerry', move: keep, colors: M4, only: ['gas_block'] },
+        { file: 'M4_Parts_notcplkerry', move: shift(0, 0, -0.1), colors: M4, only: ['sights', 'rear_sight'] },
+      ],
+      guard: { file: 'M4_Parts_notcplkerry', move: shift(0.1, -0.3, 0), colors: M4, only: ['M4A1_RIS', 'M4A1_RIS_lower'] },
+      classic: [
+        { file: 'M4A1_notcplkerry', move: keep, colors: { ...M4, polymer: POLYMER }, only: ['handguard_upper', 'handguard_lower', 'handguard_cap_rear', 'handguard_cap_front'] },
+        { file: 'M4_Parts_notcplkerry', move: shift(0.1, 0, 0.084), colors: M4, only: ['gas_block'] },
+      ],
+      hider: { file: 'M4A1_notcplkerry', move: keep, colors: M4, only: ['flash_hider'] },
+      ownSuppressor: { file: 'M4_Parts_notcplkerry', move: keep, colors: M4, only: ['suppressor'] },
+      shortMagazine: { file: 'M4_Magazines_notcplkerry', move: shift(0, 0, 0.1), colors: M4, only: ['magazine_20rnd'] },
+      longMagazine: { file: 'M4_Magazines_notcplkerry', move: shift(0.1, 0, 0.2), colors: M4, only: ['PMAG_40'] },
+    },
   },
   shotgun: {
-    parts: { Pump: 'slide', Shell: 'magazine' },
-    pieces: [{ file: 'Shotgun_Pump_West', move: keep, colors: { M_PCL_Flat_Grey_Dark: [0.13, 0.135, 0.15], 'M_PCL_Flat_Brown.Chestnut': ORANGE } }],
+    parts: { forend_tube_assembly: 'slide', handguard_wooden: 'slide', shell: null },
+    pieces: [
+      { file: 'R870_notcplkerry', move: shift(0, 0.03, 0.008), colors: R870 },
+      { file: 'R870_notcplkerry', move: shift(0, 0, 0.04), colors: R870, part: 'magazine', only: ['shell'] },
+    ],
   },
   beretta: {
-    parts: { Slide: 'slide', Magazine: 'magazine' },
-    pieces: [{ file: 'Pistol_Full_West', move: keep, colors: { M_PCL_Flat_Grey_Darker: SILVER } }],
+    parts: { slide: 'slide', rear_sight: 'slide', safety: 'slide', magazine: 'magazine', ...without('cartridge', 'magazine_follower', 'sear', 'trigger_bar', 'recoil_spring_guide') },
+    pieces: [{ file: 'M9_notcplkerry', move: shift(0, 0.0258, -0.004), colors: M9 }],
   },
-  mp9: {
-    parts: { Bolt: 'slide', Magazine: 'magazine' },
-    pieces: [{ file: 'SMG_Compact_West', move: keep, colors: { M_PCL_Flat_Grey_Darker: GRAPHITE } }],
-  },
-  apc9: {
-    parts: { Bolt: 'slide', Magazine: 'magazine', ...FOLDED },
-    pieces: [{ file: 'SMG_Full_West', move: keep, colors: { M_PCL_Flat_Grey_Darker: NAVY } }],
-    modules: raised('SMG_Full_West'),
-  },
+  mp9: cut('MP9', { 'Material.004': GRAPHITE }, { irons: 'irons', vertical: 'grip' }),
+  apc9: cut('APC9', {}, { irons: 'irons' }),
   scar: {
-    parts: { Bolt: 'slide', Magazine: 'magazine', ...FOLDED },
-    pieces: [{ file: 'Rifle_Battle_West', move: keep, colors: {} }],
-    modules: raised('Rifle_Battle_West'),
+    parts: {
+      Charging_handle: 'slide', bolt_carrier_group: 'slide', mag: 'magazine',
+      ...without('rearsight', 'rearsight_base', 'frontsight', 'frontsight_base', 'muzzle_brake', '308 lol', '308 lol.001'),
+    },
+    pieces: [{ file: 'SCAR_notcplkerry', move: shift(0, 0.0122, -0.0345), colors: SCAR }],
+    modules: {
+      irons: { file: 'SCAR_notcplkerry', move: shift(0, 0.0122, -0.0345), colors: SCAR, only: ['rearsight', 'rearsight_base', 'frontsight', 'frontsight_base'] },
+      hider: { file: 'SCAR_notcplkerry', move: shift(0, 0.0122, -0.0345), colors: SCAR, only: ['muzzle_brake'] },
+      ownSuppressor: { file: 'SCAR_Parts_notcplkerry', move: shift(0, 0.0122, -0.0745), colors: SCAR, only: ['silencer'] },
+    },
   },
-  aa12: {
-    parts: { Bolt: 'slide', Magazine: 'magazine' },
-    pieces: [{ file: 'Shotgun_Auto_West', move: keep, colors: { 'magazine/M_PCL_Flat_Black_Lighter': GRAPHITE, M_PCL_Flat_Black_Lighter: OLIVE }, without: (points, part) => isIronSight(points) || isDrumPlate(points, part) }],
-    modules: { irons: { file: 'Shotgun_Auto_West', move: keep, colors: {}, without: (points) => !isIronSight(points) } },
+  aa12: cut('AA12', {}, { irons: 'irons' }, { irons: { file: 'AA12_TastyTony', move: tallPost, colors: {}, only: ['irons'] } }),
+  mrad: cut('MRAD', { 'Material.004': KHAKI }, { hider: 'hider' }, { irons: flipUp(0, 0.023, 0) }),
+  barrett: cut('Barrett_M82', M82, { hider: 'hider' }, { irons: flipUp(0, 0.034, 0.05) }),
+  ak12: {
+    parts: {
+      bolt_carrier: 'slide', bolt: 'slide', magazine: 'magazine',
+      ...without('rear_sight', 'handguard_lower', 'handguard_upper', 'side_rails', 'QD_muzzle_brake'),
+      ...without('sear', 'hammer', 'recoil_spring', 'recoil_spring_guide', 'recoil_spring_guide_rear', 'follower', '545', 'casing_545'),
+    },
+    pieces: [{ file: 'AK12_notcplkerry', move: keep, colors: AK12 }],
+    modules: {
+      irons: { file: 'AK12_notcplkerry', move: keep, colors: AK12, only: ['rear_sight'] },
+      guard: { file: 'AK12_notcplkerry', move: keep, colors: AK12, only: ['handguard_lower', 'handguard_upper', 'side_rails'] },
+      brake: { file: 'AK12_notcplkerry', move: keep, colors: AK12, only: ['QD_muzzle_brake'] },
+      hexagon: { file: 'AK_Hexagon_notcplkerry', move: shift(0, 0.1, 0), colors: HEXAGON, only: ['handguard_carbine_length'] },
+      longMagazine: { file: 'AK_Magazines_notcplkerry', move: shift(0.1, 0, 0), colors: AK_MAGAZINE, only: ['mag_RPK_bake'] },
+      ownSuppressor: { file: 'AK_Suppressor_notcplkerry', move: shift(0, 0, -0.41), colors: HEXAGON, only: ['full_suppressor'] },
+    },
   },
-  mrad: {
-    parts: { Bolt: 'slide', Magazine: 'magazine', ...FOLDED },
-    pieces: [{ file: 'Sniper_Rifle_West', move: keep, colors: { M_PCL_Flat_Grey_Darker: OLIVE } }],
-    modules: raised('Sniper_Rifle_West'),
+  akm: {
+    parts: {
+      bolt_carrier: 'slide', bolt: 'slide', magazine: 'magazine',
+      ...without('rear_sight', 'muzzle_brake', 'handguard_lower', 'handguard_upper', 'lower_handguard_cover'),
+      ...without('sear', 'hammer', 'recoil_spring_guide', 'recoil_spring_guide_rear', 'magazine_follower', 'Circle'),
+    },
+    pieces: [{ file: 'AKM_notcplkerry', move: shift(0, 0.0175, 0), colors: AKM }],
+    modules: {
+      irons: { file: 'AKM_notcplkerry', move: shift(0, 0.0175, 0), colors: AKM, only: ['rear_sight'] },
+      guard: { file: 'AKM_notcplkerry', move: shift(0, 0.0175, 0), colors: AKM, only: ['handguard_lower', 'handguard_upper', 'lower_handguard_cover'] },
+      hexagon: { file: 'AK_Hexagon_notcplkerry', move: shift(0, 0.1175, 0), colors: DARK_HEXAGON, only: ['handguard_carbine_length'] },
+      brake: { file: 'AKM_notcplkerry', move: shift(0, 0.0175, 0), colors: AKM, only: ['muzzle_brake'] },
+      longMagazine: { file: 'AK_Magazines_notcplkerry', move: shift(0, 0.0175, 0), colors: AKM, only: ['mag_RPK_ribbed'] },
+      ownSuppressor: { file: 'AK_Suppressor_notcplkerry', move: shift(0, 0.0175, -0.425), colors: HEXAGON, only: ['full_suppressor'] },
+    },
   },
-  barrett: {
-    parts: { Bolt: 'slide', Magazine: 'magazine', ...FOLDED },
-    pieces: [{ file: 'Sniper_Material_West', move: keep, colors: { M_PCL_Flat_Grey_Darker: SAND } }],
-    modules: raised('Sniper_Material_West'),
+  vityaz: {
+    parts: {
+      bolt: 'slide', mag: 'magazine',
+      ...without('rear_sight', 'muzzle_brake', 'handguard_lower', 'handguard_upper'),
+      ...without('hammer', 'recoil_spring', 'recoil_spring_guide', 'recoil_spring_guide_rear', 'mag_follower', '9mm', '9mm.006'),
+    },
+    pieces: [{ file: 'Vityaz_notcplkerry', move: shift(0, 0.0138, -0.0135), colors: VITYAZ }],
+    modules: {
+      irons: { file: 'Vityaz_notcplkerry', move: shift(0, 0.0138, -0.0135), colors: VITYAZ, only: ['rear_sight'] },
+      guard: { file: 'Vityaz_notcplkerry', move: shift(0, 0.0138, -0.0135), colors: VITYAZ, only: ['handguard_lower', 'handguard_upper'] },
+      hexagon: { file: 'AK_Hexagon_notcplkerry', move: shift(0, 0.1138, -0.0135), colors: DARK_HEXAGON, only: ['handguard_carbine_length'] },
+      brake: { file: 'Vityaz_notcplkerry', move: shift(0, 0.0138, -0.0135), colors: VITYAZ, only: ['muzzle_brake'] },
+      ownSuppressor: { file: 'AK_Suppressor_notcplkerry', move: shift(0, 0.0138, -0.262), colors: HEXAGON, only: ['full_suppressor'] },
+    },
   },
-  ak12: eastern('Rifle_Assault_East', { M_PCL_Flat_Grey_Darker: GUNMETAL, 'magazine/M_PCL_Flat_Grey_Dark': PLUM, 'magazine/M_PCL_Flat_Grey_Darker': PLUM }, irons(0.049, [0.104, 0.134])),
-  akm: eastern('Rifle_Battle_East', { M_PCL_Flat_Grey_Darker: GUNMETAL, 'frame/M_PCL_Flat_Black_Lighter': WOOD, 'magazine/M_PCL_Flat_Grey_Darker': GRAPHITE }, irons(0.048, [0.131, 0.162], [-0.2335, -0.2])),
-  vityaz: eastern('SMG_Full_East', { M_PCL_Flat_Grey_Darker: [0.17, 0.175, 0.19] }, irons(0.049, [0.096, 0.121], [-0.186, -0.158])),
-  pp2000: eastern('SMG_Compact_East', { M_PCL_Flat_Grey_Darker: [0.13, 0.15, 0.13] }, irons(0.0402, [0.116, 0.1412], [-0.1695, -0.15])),
-  saiga: eastern('Shotgun_Auto_East', { M_PCL_Flat_Grey_Darker: GRAPHITE, M_PCL_Flat_Grey_Dark: [0.13, 0.135, 0.15], 'frame/M_PCL_Flat_Black_Lighter': ORANGE, 'M_PCL_Flat_Blue.Cerulean': SHELL }, irons(0.083, [0.11, 0.1402], [-0.2528, -0.2305])),
-  svch: eastern('Sniper_Rifle_East', { M_PCL_Flat_Grey_Darker: KHAKI }, irons(0.0438, [0.182, 0.2092], [-0.3115, -0.2955])),
+  pp2000: cut('PP2000', {}, { irons: 'irons' }),
+  saiga: cut('Saiga12', { 'Material.008': PLUM }, { irons: 'irons' }),
+  svch: cut('SVCh', { 'Material.004': KHAKI }, { irons: 'irons', hider: 'hider' }),
 };
 
 const readGlb = (url: URL) => {
@@ -194,19 +288,35 @@ const readGlb = (url: URL) => {
   return { gltf, read };
 };
 
+const apply = (matrix: number[]): Move => ([x, y, z]) => [0, 1, 2].map((row) => matrix[row] * x + matrix[row + 4] * y + matrix[row + 8] * z + matrix[row + 12]);
+
+/** В одних моделях деталь это кость скелета, в других ветка сцены: её имя без номера в конце. */
+const meshesOf = ({ skins, meshes, nodes, scenes }: Gltf): Placed[] => {
+  if (skins) return meshes.map(({ primitives }) => ({ primitives, place: keep }));
+  const walk = (index: number, place: Move, owner: string): Placed[] => {
+    const { name, mesh, children = [], matrix } = nodes[index];
+    const here: Move = matrix ? (point) => place(apply(matrix)(point)) : place;
+    const own = mesh === undefined ? name.replace(/_\d+$/, '') : owner;
+    return [...(mesh === undefined ? [] : [{ primitives: meshes[mesh].primitives, place: here, owner: own }]), ...children.flatMap((child) => walk(child, here, own))];
+  };
+  return scenes[0].nodes.flatMap((root) => walk(root, keep, ''));
+};
+
 const trianglesOf = ({ file, move, colors, part: whole, only, without = () => false }: Piece, parts: Parts, folder: URL): Triangle[] => {
   const { gltf, read } = readGlb(new URL(`${file}.glb`, folder));
   const joints = gltf.skins?.[0].joints.map((index: number) => gltf.nodes[index].name);
-  return gltf.meshes.flatMap(({ primitives }) => primitives).flatMap(({ attributes, indices, material }) => {
-    const { name } = gltf.materials[material];
+  return meshesOf(gltf).flatMap(({ primitives, owner, place }) => primitives.map((primitive) => ({ ...primitive, owner, place }))).flatMap(({ attributes, indices, material, owner, place }) => {
+    if (owner && (only ? !only.includes(owner) : parts[owner] === null)) return [];
+    const { name, pbrMetallicRoughness } = gltf.materials[material];
     if (colors[name] === null || (HOLLOW.has(name) && !colors[name])) return [];
-    if (!PALETTE[name] && !colors[name]) throw new Error(`Нет цвета для материала ${name}`);
-    const points = read(attributes.POSITION).map((point) => move([...point]));
+    const painted = colors[name] ?? PALETTE[name] ?? pbrMetallicRoughness?.baseColorFactor?.slice(0, 3);
+    if (!painted) throw new Error(`Нет цвета для материала ${name}`);
+    const points = read(attributes.POSITION).map((point) => move(place([...point])));
     const [owners, weights] = joints ? [read(attributes.JOINTS_0), read(attributes.WEIGHTS_0)] : [];
-    const jointOf = (vertex: number) => joints![owners![vertex][weights![vertex].indexOf(Math.max(...weights![vertex]))]];
+    const jointOf = (vertex: number) => owner ?? joints![owners![vertex][weights![vertex].indexOf(Math.max(...weights![vertex]))]];
     const partOf = (vertex: number) => {
       if (only && !only.includes(jointOf(vertex))) return null;
-      if (whole || !joints) return whole ?? 'frame';
+      if (whole || !(joints || owner)) return whole ?? 'frame';
       const joint = jointOf(vertex);
       return joint in parts ? parts[joint] : 'frame';
     };
@@ -214,12 +324,12 @@ const trianglesOf = ({ file, move, colors, part: whole, only, without = () => fa
     return Array.from({ length: order.length / 3 }, (_, i) => {
       const corners = order.slice(i * 3, i * 3 + 3);
       const part = partOf(corners[0]);
-      return { part, corners, color: colors[`${part}/${name}`] ?? colors[name] ?? PALETTE[name], points: corners.flatMap((index) => points[index]) };
+      return { part, corners, color: colors[`${part}/${name}`] ?? painted, points: corners.flatMap((index) => points[index]) };
     }).filter(({ part, corners }) => part && !without(corners.map((index) => points[index]), part)) as Triangle[];
   });
 };
 
-const allModules = (modules: Record<string, Piece>, joints: Parts, folder: URL) => Object.entries(modules).flatMap(([part, piece]) => trianglesOf({ ...piece, part }, joints, folder));
+const allModules = (modules: Record<string, Piece | Piece[]>, joints: Parts, folder: URL) => Object.entries(modules).flatMap(([part, pieces]) => [pieces].flat().flatMap((piece) => trianglesOf({ ...piece, part }, piece.only ? {} : joints, folder)));
 
 /** first: цвета, у которых номер в палитре постоянный. */
 const pack = (triangles: Triangle[], names: string[], first: number[][] = []) => {

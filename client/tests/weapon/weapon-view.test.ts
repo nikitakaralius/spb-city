@@ -207,7 +207,7 @@ for (const name of ['pistol', 'shotgun'] as const)
     const meshes = solids(rig.drawFrame()).map(({ mesh }) => mesh);
 
     // Assert
-    assert.deepEqual(meshes, { pistol: ['pistol frame', 'pistol slide', 'pistol magazine'], shotgun: ['shotgun frame', 'shotgun slide', 'hand'] }[name]);
+    assert.deepEqual(meshes, { pistol: ['pistol frame', 'pistol slide', 'pistol magazine'], shotgun: ['shotgun frame', 'shotgun slide', 'bead', 'hand'] }[name]);
   });
 
 test('Frame_WeaponUploaded_KeepsPositionNormalColorPerVertex', async () => {
