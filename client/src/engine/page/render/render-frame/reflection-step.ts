@@ -2,7 +2,6 @@ import { tileIndexAt } from '../../../shared/city/grid.ts';
 import { gs } from '../../ui/graphics-settings.ts';
 import { applyObliqueClipPlane, clipState } from '../reflection.ts';
 import { currentSky, weather } from '../../weather/day-state.ts';
-import { riseOfWater } from '../hills.ts';
 import { sharedUniforms } from '../shared-uniforms.ts';
 import { gl, inlineGrade, isAppleDesktop, isMobile, renderHeight, renderer } from '../webgl-renderer.ts';
 import { isLightDesktop, qualityLevel } from '../../boot/quality-level.ts';
@@ -92,7 +91,7 @@ export function stepReflection(pose: CameraPose) {
     ));
   waterProbe.drew = shouldDrawReflection;
   if (shouldDrawReflection) {
-    drawMirror(pose, mirrorHeight + (isPuddleReflection ? 0 : riseOfWater(player.x, player.y)), isPuddleReflection);
+    drawMirror(pose, mirrorHeight, isPuddleReflection);
   }
   if (isReflectionOn && !isPuddleReflection) {
     sharedUniforms.uSt.value.w = 1;

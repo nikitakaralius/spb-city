@@ -33,7 +33,7 @@ export function allowMotion(mode: string) {
 
 export function raceUrl(href: string, code: string | null) {
   const url = new URL(href);
-  for (const key of ['at','m','n','fl','b','car','race','city','battle','hurry']) url.searchParams.delete(key);
+  for (const key of ['at','m','n','fl','b','car','race','battle','hurry']) url.searchParams.delete(key);
   if (code) url.searchParams.set('race', code);
   return url.href;
 }

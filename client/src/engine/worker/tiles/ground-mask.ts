@@ -1,9 +1,6 @@
-import { isPavedPath } from '../../shared/city/izhevsk-square.ts';
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { bridgeRampFootprint } from '../../shared/landmarks/nevsky-bridge.ts';
 import { CITY_MIN_X, CITY_MIN_Y, TILE_COLUMNS, TILE_SIZE, hash01, tileIndexAt } from '../../shared/city/grid.ts';
-import { planCliffs } from '../../shared/city/cliffs.ts';
-import { getHills } from '../../shared/city/hills.ts';
 import { tileTouchesBridgeApproach } from '../landmarks/nevsky-bridge.ts';
 import { createYardFinder, drawYardsOnMap } from '../places/courtyards.ts';
 import { drawSummerGardenMask, overlapsSummerGarden } from '../landmarks/central-sights.ts';
@@ -355,9 +352,8 @@ export function paintGroundMask(tile: number, size: number, isDetailed: boolean,
   }
   for (const line of workerCityState.pathsByTile.get(tile) || []) {
     if (!line.kind) {
-      const isPaved = isPavedPath(line.path);
-      context.strokeStyle = isPaved ? 'rgb(0,0,0)' : 'rgb(0,0,255)';
-      context.lineWidth = Math.max(isPaved ? 2.8 : 2, 1.2 / scale);
+      context.strokeStyle = 'rgb(0,0,255)';
+      context.lineWidth = Math.max(2, 1.2 / scale);
       context.beginPath();
       tracePath(line.path);
       context.stroke();
@@ -375,19 +371,6 @@ export function paintGroundMask(tile: number, size: number, isDetailed: boolean,
       tracePath(line.path);
       context.stroke();
     }
-  }
-  if (getHills()) {
-    context.fillStyle = 'rgb(255,0,0)';
-    const { slopes, stairs } = cliffPlan();
-    const fillRing = (ring: (readonly [number, number])[]) => {
-      context.beginPath();
-      tracePath(ring.flat());
-      context.closePath();
-      context.fill();
-    };
-    slopes.forEach(fillRing);
-    context.fillStyle = 'rgb(0,0,0)';
-    stairs.forEach(fillRing);
   }
   {
     const [minX, minY, maxX, maxY] = constructionBounds;
@@ -678,10 +661,6 @@ export const buildingHits = (() => {
   };
   return hits;
 })();
-
-let plan: ReturnType<typeof planCliffs> | undefined;
-/** по карте тропинки идут прямо по обрыву, на стене вместо них трава */
-const cliffPlan = () => (plan ??= planCliffs());
 
 /** прямоугольные участки во дворах плитки */
 export const tileYardPlots = createYardFinder({

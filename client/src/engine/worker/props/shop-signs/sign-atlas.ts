@@ -1,4 +1,3 @@
-import { standOn } from '../../geometry/house-levels.ts';
 import { releaseBuffer } from '../../../shared/geometry/mesh-unpack.ts';
 import type { SignWall } from './walls.ts';
 import type { TileSigns } from '../shop-signs.ts';
@@ -43,14 +42,12 @@ export const addWallBoard = ({ mesh, originX, originY }: TileSigns, wall: SignWa
   const start = pointAt(center - boardWidth / 2);
   const end = pointAt(center + boardWidth / 2);
   const corner = (point: number[], y: number, texU: number, texV: number) => mesh.addVertex(point[0], y, -point[1], 24, nx, 0, -ny, 200, 200, 200, texU / 2, texV / 2, 255);
-  standOn(wall.b);
   mesh.quad(
     corner(start, baseY, slot.left, slot.top + ROW_HEIGHT - 1),
     corner(end, baseY, slot.left + slot.width, slot.top + ROW_HEIGHT - 1),
     corner(end, baseY + boardHeight, slot.left + slot.width, slot.top + 1),
     corner(start, baseY + boardHeight, slot.left, slot.top + 1),
   );
-  standOn(null);
 };
 
 /** картинка атласа, сжатая до четырёх бит на канал */

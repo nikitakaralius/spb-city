@@ -1,4 +1,3 @@
-import { liftOnHouse } from '../house-levels.ts';
 import ClipperLib from 'clipper-lib';
 import { clipPaths, clipToPolygons, clipperScale, offsetPaths, triangulatePolygon } from '../polygon-clipping.ts';
 import { hash01 } from '../../../shared/city/grid.ts';
@@ -274,7 +273,7 @@ export function addPitchedRoof(
         }
         if (!(!fits || !isClear(x, y, 2.4))) {
           occupied.push([x, y]);
-          dormerList.push(x, roofY - 0.1 + liftOnHouse(x + originX, y + originY), -y, Math.atan2(outX, -outY), 0);
+          dormerList.push(x, roofY - 0.1, -y, Math.atan2(outX, -outY), 0);
           dormerCount++;
         }
       }
@@ -322,7 +321,7 @@ export function addPitchedRoof(
     const y = point.Y / clipperScale;
     const roofY = roofHeightAt(x, y);
     if (roofY > 0 && isClear(x, y, 1.2)) {
-      dormerList.push(x, roofY - 0.1 + liftOnHouse(x + originX, y + originY), -y, hash01(buildingSeed(buildingIndex), 142) * 6.28, 1);
+      dormerList.push(x, roofY - 0.1, -y, hash01(buildingSeed(buildingIndex), 142) * 6.28, 1);
     }
   }
 }

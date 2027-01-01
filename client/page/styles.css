@@ -1001,15 +1001,6 @@ body:not(.play) #me .tg {
   background: #ffce54;
   color: #17191c;
 }
-/* два города на одной странице: видно только слова своего */
-:root:not(.izhevsk) .for-izhevsk,
-.izhevsk .for-spb,
-.izhevsk :is(#hero img, #bbr, #bsail, #bfind) {
-  display: none;
-}
-.izhevsk #hero {
-  background: linear-gradient(#5b8fc4, #a9c6dc 55%, #6f8f57 56%, #46603a);
-}
 /* в бою нет поиска, погоды и событий, а режим меняют только чтобы выйти из машины */
 .battle :is(#s, #mt, #mw, #mv),
 .battle #mm:not(:has([data-m='car'].on)) {

@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Matrix4, Mesh, Points, Vector3, Vector4 } from 'three';
 import { vectorLength } from '../../shared/math/vector-length.ts';
-import { squareLevels } from '../../shared/city/izhevsk-square.ts';
 import { collectCurbSegments } from '../city/road-fixes.ts';
 import { bridgeWallSegments } from './nevsky-bridge.ts';
 import { tileIndexAt } from '../../shared/city/grid.ts';
@@ -43,8 +42,6 @@ import type { PackedGeometry } from '../../shared/geometry/mesh-builder.ts';
 import type { RequestLandmarks } from '../render/landmark-streaming/create-landmark-streamer/requests.ts';
 import type { UniformMap } from '../render/three-internals.ts';
 import type { Vec2 } from '../../shared/math/vec3.ts';
-import { getHills } from '../../shared/city/hills.ts';
-import { cliffWalls } from '../../shared/city/cliffs.ts';
 import type { PalaceBridge } from '../city/ground-height.ts';
 import type { EngineMesh } from '../render/draw-batching.ts';
 import type { PackedTops } from '../../shared/landmarks/tops.ts';
@@ -231,7 +228,6 @@ export function collectLandmarkContext() {
   bridgeProfile.sort((pointA, pointB) => pointA[0] - pointB[0]);
   return {
     win: palaceWalls,
-    levels: squareLevels(),
     bridgeProfile,
     sub: packedMetroData,
     near: isMobile ? [mobileDistances[qualityLevel][1] + 160, mobileDistances[qualityLevel][2] + 150] : [500, 1100],
@@ -292,7 +288,7 @@ export function addLandmarks(payload: LandmarksPayload) {
     solids: payload.solids[0],
   };
   collisionState.landmarkSegments = firstShape.solids;
-  collisionState.landmarkOutlines = getHills() ? [...firstShape.solids, ...cliffWalls().outlines] : firstShape.solids.slice();
+  collisionState.landmarkOutlines = firstShape.solids.slice();
   collisionState.landmarkTops.add(payload.tops);
   payload.tags.forEach((labelPoint, labelIndex) => {
     landmarkLabels[labelIndex].topHeight = labelPoint.topHeight;

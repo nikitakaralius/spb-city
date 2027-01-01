@@ -8,7 +8,7 @@ import type { Vec3 } from '../../../shared/math/vec3.ts';
 import type { TileMeshBuilder } from '../../tiles/tile-geometry.ts';
 
 /** крыша, над которой на слабом устройстве будет плоская крышка */
-type RoofCapture = [rings: number[][], roofY: number, color: number[], material: number, level: number];
+type RoofCapture = [rings: number[][], roofY: number, color: number[], material: number];
 
 export const buildingsState = {
   roofCapture: null as RoofCapture[] | null,

@@ -8,7 +8,6 @@ import { splitRingsByCover } from './buildings/covered-edges.ts';
 import { addBuildingRoof } from '../../geometry/buildings/add-building-roof.ts';
 import { addCanopySupports, addSoffit } from '../../geometry/facades.ts';
 import { workerCityState } from '../worker-city.ts';
-import { standOn } from '../../geometry/house-levels.ts';
 import { toClipperPath, clipToPolygons, triangulatePolygon } from '../../geometry/polygon-clipping.ts';
 import type { AddWall } from './buildings/walls.ts';
 import type { BuildingEdge } from './buildings/describe-edge.ts';
@@ -59,7 +58,6 @@ export function addBuildings({
       if (buildings.heightQuarters[buildingIndex] <= buildings.baseHeightQuarters[buildingIndex]) {
         continue;
       }
-      standOn(buildingIndex);
       const building = describeBuilding({ buildingIndex, buildings, tile, roadSegments, context, originX, originY });
       const { rings, facadeKind, baseY, eaveY, isNewBuild, metrics, canopy, wallFrom, wallTo, arches, firewallColor, edgeCover } = building;
       topY = Math.max(topY, eaveY + buildings.roofHeightQuarters[buildingIndex] / 4);
@@ -134,6 +132,5 @@ export function addBuildings({
       addBuildingRoof(mesh, rings, buildingIndex, splitRings, wallTo, originX, originY, roofItems, dormerList, coverFlags, firewallColor);
     }
   }
-  standOn(null);
   return topY;
 }

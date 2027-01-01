@@ -2,12 +2,10 @@ import { decodeCity } from '../../../shared/city/decode.ts';
 import { patchDistrictBuilding } from '../../../shared/city/district-data.ts';
 import { flattenWrongBuildings } from '../../../shared/city/flattened-buildings.ts';
 import { tileIndexAt } from '../../../shared/city/grid.ts';
-import { isPetersburg, placeName } from '../../../shared/city/place.ts';
 import { releaseBuffer } from '../../../shared/geometry/mesh-unpack.ts';
 import { inflateRaw } from '../../city/binary-format.ts';
 import { tileStreamingState } from '../../tiles/tile-streaming.ts';
 import { base64ToBytes, queryElement } from '../page-context.ts';
-import { setUpHills } from '../../render/hills.ts';
 import { reportOpenDuration } from '../quality.ts';
 import { reportStage } from '../telemetry.ts';
 
@@ -29,9 +27,7 @@ export async function unpackCity() {
     inflateRaw(packedCity),
     new Response(new Blob([packedWorker]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob().then((workerBlob) =>
       URL.createObjectURL(
-        new Blob([`self.__SPB_PLACE__=${JSON.stringify(placeName)};`, workerBlob], {
-          type: 'text/javascript',
-        }),
+        new Blob([workerBlob], { type: 'text/javascript' }),
       ),
     ),
   ]);
@@ -45,10 +41,7 @@ export function openCity(cityBytes: Uint8Array<ArrayBuffer>) {
   const decodeTime = performance.now() - decodeStart;
   reportOpenDuration(decodeTime);
   releaseBuffer(cityBytes.buffer);
-  setUpHills();
-  if (isPetersburg) {
-    patchDistrictBuilding(tileStreamingState.city, tileIndexAt);
-    flattenWrongBuildings(tileStreamingState.city, tileIndexAt);
-  }
+  patchDistrictBuilding(tileStreamingState.city, tileIndexAt);
+  flattenWrongBuildings(tileStreamingState.city, tileIndexAt);
   reportStage('open', 'd' + Math.round(decodeTime / 100));
 }

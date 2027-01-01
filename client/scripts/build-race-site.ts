@@ -19,7 +19,7 @@ assert(version.project_id && version.d1==='DB' && !version.static);
 const read = (f:string)=>readFileSync(join(root,'dist',f));
 const script = `<script>globalThis.__spbRaceHosted=true;(()=>{const u=new URL(location.href);if(!u.searchParams.has('race')&&!u.searchParams.has('server'))u.searchParams.set('race','SOLO');u.searchParams.set('server','');history.replaceState(null,'',u.href)})();</script>`;
 const home=read('index.html').toString('utf8').replace('</head>',script+'</head>');
-for (const [,file] of home.matchAll(/((?:app|spb|izhevsk)-[a-f0-9]{10}\.bin)/g)) {
+for (const [,file] of home.matchAll(/((?:app|spb)-[a-f0-9]{10}\.bin)/g)) {
   const digest = createHash('sha256').update(read(file)).digest('hex');
   assert(home.includes(digest) && file.includes(digest.slice(0,10)));
 }

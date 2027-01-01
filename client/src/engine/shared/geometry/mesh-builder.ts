@@ -129,8 +129,6 @@ export const MeshBuilder = class MeshBuilderClass {
   declare cosAngle: number;
   declare sinAngle: number;
   declare isOutOfRange: boolean;
-  /** ступень холма, на которой стоит всё следующее; 0: идёт по земле */
-  declare level: number;
   /** строить только в круге [x, y, радиус] */
   /** решётка ограды, её подставляет страница перед сборкой деталей */
   declare buildLatticePanel?: LatticePanelDrawer;
@@ -151,7 +149,6 @@ export const MeshBuilder = class MeshBuilderClass {
     }
     this.vertexCount = 0;
     this.solids = [];
-    this.level = 0;
     this.at(0, 0, 0);
   }
   at(x: number, y: number, degrees = 0): this {
@@ -196,7 +193,6 @@ export const MeshBuilder = class MeshBuilderClass {
     normals[offset] = ((nx * cosA + nz * sinA) / normalLength) * 127;
     normals[offset + 1] = (ny / normalLength) * 127;
     normals[offset + 2] = ((-nx * sinA + nz * cosA) / normalLength) * 127;
-    normals[offset + 3] = this.level;
     colors[offset] = color[0];
     colors[offset + 1] = color[1];
     colors[offset + 2] = color[2];

@@ -1,6 +1,5 @@
 import { workerCityState } from '../tiles/worker-city.ts';
 import { buildingRings, nearestRoad } from '../tiles/tile-geometry.ts';
-import { standOnLevel } from './house-levels.ts';
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { hash01 } from '../../shared/city/grid.ts';
 import { buildingSeed, buildingsState } from './buildings/kit.ts';
@@ -302,8 +301,7 @@ export const cornerTurretCenter = (ring: number[], edgeStart: number) => {
 
 export const appendRoofCaps = (mesh: TileMeshBuilder, originX: number, originY: number) => {
   const firstIndex = mesh.indices.length;
-  for (const [rings, roofY, color, material, level] of buildingsState.roofCapture!) {
-    standOnLevel(level);
+  for (const [rings, roofY, color, material] of buildingsState.roofCapture!) {
     for (const polygon of clipToPolygons(
       1,
       rings.map((ring: number[]) => toClipperPath(ring, originX, originY)),
@@ -312,6 +310,5 @@ export const appendRoofCaps = (mesh: TileMeshBuilder, originX: number, originY: 
       triangulatePolygon(mesh, polygon, (x: number, y: number) => mesh.addVertex(x, roofY, -y, material + 64, 0, 1, 0, ...(color as Vec3), x % 1000, y % 1000, 240));
     }
   }
-  standOnLevel(0);
   return [firstIndex, mesh.indices.length];
 };

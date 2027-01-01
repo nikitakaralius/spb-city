@@ -48,7 +48,6 @@ const describe = (title: string, bytes: Buffer) => {
 const archives = {
   app: describe('app', pack(page, worker)),
   spb: describe('spb', pack(city ? Buffer.concat([base, read('data/roads/routes.json')]) : base)),
-  izhevsk: describe('izhevsk', pack(Buffer.concat([read('data/izhevsk.bin'), read('data/izhevsk-hills.bin')]))),
 };
 const list = Object.fromEntries(Object.entries(archives).map(([key, { bytes: _, ...about }]) => [key, about]));
 const template = read('page/index.html').toString('utf8');

@@ -3,11 +3,9 @@ import { roadClear } from './street.ts';
 import { voLayer } from '../facades/layer.ts';
 import { addBuildings } from './build-tile/buildings.ts';
 import { packWalls } from './build-tile/walls.ts';
-import { addCliffStairs, keepOffCliffs } from './build-tile/cliff-stairs.ts';
 import { addLand, addEmbankments } from './build-tile/embankments.ts';
 import { plantTrees } from './build-tile/trees.ts';
 import { CITY_MIN_X, CITY_MIN_Y, TILE_COLUMNS, TILE_SIZE } from '../../shared/city/grid.ts';
-import { getHills } from '../../shared/city/hills.ts';
 import { releaseBuffer } from '../../shared/geometry/mesh-unpack.ts';
 import { buildFences } from '../props/fences.ts';
 import { buildBridgeApproach } from '../landmarks/nevsky-bridge.ts';
@@ -117,7 +115,7 @@ export function buildTile(tile: number) {
   const groundMask = paintGroundMask(tile, 256, false, originX, originY);
   const trees = plantTrees({ originX, originY, groundMask, tile, roadSegments });
   if (cityEnabled) roadClear.trees(trees, workerCityState.roadsByTileWorkerCity.get(tile), originX, originY);
-  const treeArray = new Float32Array(keepOffCliffs(trees, 4, 1, originX, originY));
+  const treeArray = new Float32Array(trees);
   const maskImage = new Uint16Array(65536);
   for (let i = 0; i < 65536; i++) {
     maskImage[i] = ((groundMask[i * 4] >> 3) << 11) | ((groundMask[i * 4 + 1] >> 3) << 6) | ((groundMask[i * 4 + 2] >> 3) << 1) | 1;
@@ -129,16 +127,11 @@ export function buildTile(tile: number) {
   const dormerArray = new Float32Array(dormerList);
   transfers.push(dormerArray.buffer);
   const lamps = placeStreetLamps(tile);
-  const lampArray = new Float32Array(keepOffCliffs(lamps, 5, 2, originX, originY));
+  const lampArray = new Float32Array(lamps);
   const parapetArray = new Float32Array(parapetSegments);
   const stairArray = new Float32Array(stairSpots);
   const fenceArray = new Float32Array(fenceSegments);
   transfers.push(fenceArray.buffer, lampArray.buffer, parapetArray.buffer, stairArray.buffer);
-  if (getHills()) {
-    groundMesh.drape(12, originX, originY);
-    landMesh.drape(25, originX, originY);
-    addCliffStairs(groundMesh, originX, originY);
-  }
   const buildingEnd = mesh.indices.length;
   mesh.join(groundMesh);
   const totalEnd = mesh.indices.length;

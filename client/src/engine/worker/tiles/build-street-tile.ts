@@ -1,4 +1,3 @@
-import { isOnCliff } from '../../shared/city/cliffs.ts';
 import { cityEnabled } from '../../shared/driving/enabled.ts';
 import { roadClear } from './street.ts';
 import { addMarkings } from './build-street-tile/markings.ts';
@@ -26,8 +25,6 @@ import { createWireDrawer, addContactNetwork } from './build-street-tile/overhea
 import { placePlaygrounds } from './build-street-tile/playgrounds.ts';
 import { buildSignsWithLights, packInstances, packGroundMask, collectYardPaths } from './build-street-tile/tile-output.ts';
 import { CITY_MIN_X, CITY_MIN_Y, TILE_COLUMNS, TILE_SIZE } from '../../shared/city/grid.ts';
-import { getHills } from '../../shared/city/hills.ts';
-import { liftOnHouse } from '../geometry/house-levels.ts';
 import { MeshBuilder } from '../../shared/geometry/mesh-builder.ts';
 import { facadeTrimBuilders } from '../../shared/geometry/facade-trim.ts';
 import { isOnBridgeApproach } from '../landmarks/nevsky-bridge.ts';
@@ -75,8 +72,6 @@ export interface StreetTileParts {
   ponds: WaterPolygon[];
   pondPaths: Path[];
   blocks: Path[];
-  /** земля кварталов, под которой асфальт не нужен */
-  covered: Path[];
   tileSquare: Path[];
   ground: TileMeshBuilder;
   decals: TileMeshBuilder;
@@ -132,9 +127,9 @@ export function buildStreetTile(tile: number) {
   const tileUnits = TILE_SIZE * clipperScale;
   const tramLines = liftLinesOntoBridges(tile, roads);
   const roadPolygons = outlineRoads({ tramLines, originX, originY, roads });
-  const { blocks, tileSquare, covered } = cutCityBlocks({ tileUnits, roadPolygons, tile, originX, originY });
+  const { blocks, tileSquare } = cutCityBlocks({ tileUnits, roadPolygons, tile, originX, originY });
   addBlockGround({ blocks, pondPaths, tileUnits, ground });
-  addRoadwayGround({ ponds, tileSquare, pondPaths, ground, covered });
+  addRoadwayGround({ ponds, tileSquare, pondPaths, ground });
   const addRoadRibbon = createRoadRibbon({ tile, originX, originY, decals, roads });
   addRoadSurfaces({ roads, addRoadRibbon, tramLines, tile });
   if (!cityEnabled) addCrosswalks({ tile, originX, originY, roads, decals });
@@ -174,7 +169,7 @@ export function buildStreetTile(tile: number) {
   const first = buildings.firstInTile[tile];
   const isInTile = (x: number, y: number) => x >= originX && x < originX + TILE_SIZE && y >= originY && y < originY + TILE_SIZE;
   const addInstance = (kind: string, x: number, y: number, height: number, angle: number, ...extra: number[]) =>
-    (height < 0.6 && (isOnBridgeApproach(x, y, 0.5) || (getHills() && isOnCliff(x, y)))) || instances[kind].push(x - originX, height + (kind == 'porch' ? 0 : liftOnHouse(x, y)), -(y - originY), angle, ...extra);
+    (height < 0.6 && isOnBridgeApproach(x, y, 0.5)) || instances[kind].push(x - originX, height, -(y - originY), angle, ...extra);
   const busy = new Set<string>();
   placePorchesAndBalconies({ busy, first, buildings, tile, segments, addInstance });
   for (const kind in facadeTrimBuilders) {
@@ -223,11 +218,6 @@ export function buildStreetTile(tile: number) {
   transfers.push(maskImage.buffer, carArray.buffer, grassBits.buffer);
   const yardData = collectYardPaths(tile, isInTile);
   if (voLayer) voLayer.append(tile, buildings, ground, originX, originY);
-  if (getHills()) {
-    for (const mesh of [ground, decals, snowMesh]) {
-      mesh.drape(12, originX, originY);
-    }
-  }
   const solidData = solids.out(transfers);
   return [
     {

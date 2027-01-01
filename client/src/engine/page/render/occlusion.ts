@@ -1,4 +1,3 @@
-import { getHills } from '../../shared/city/hills.ts';
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { CITY_MIN_X, CITY_MIN_Y, TILE_COLUMNS, TILE_ROWS, TILE_SIZE } from '../../shared/city/grid.ts';
 import type { City } from '../../shared/city/decode.ts';
@@ -216,7 +215,7 @@ export function createHorizonOcclusion(city: City): HorizonOcclusion {
       }
     },
     isBoxHidden(minX: number, minY: number, maxX: number, maxY: number, topZ: number) {
-      if (!isActive || getHills()) {
+      if (!isActive) {
         return false;
       }
       const dx = Math.max(minX - eyeX, eyeX - maxX, 0);

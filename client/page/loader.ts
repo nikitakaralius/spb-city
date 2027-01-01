@@ -2,11 +2,7 @@
 (async () => {
   // До загрузки игры: ссылка ?battle меняет стартовый экран, а отметка от src/battle/story/passage.ts просит войти сразу.
   const { classList } = document.documentElement;
-  const address = new URLSearchParams(location.search);
-  classList.toggle('battle', address.has('battle'));
-  const isIzhevsk = address.get('city') === 'izhevsk' && !address.has('battle') && !address.has('bench') && !address.has('race');
-  classList.toggle('izhevsk', isIzhevsk);
-  if (isIzhevsk) document.title = 'Виртуальный Ижевск в браузере в масштабе 1:1';
+  classList.toggle('battle', new URLSearchParams(location.search).has('battle'));
   try {
     classList.toggle('hurry', sessionStorage.getItem('start-now') !== null);
     sessionStorage.removeItem('start-now');
@@ -33,8 +29,8 @@
     size: number;
     sha256: string;
   }
-  const archives = JSON.parse("{{archives}}") as Record<'app' | 'spb' | 'izhevsk', Archive>;
-  const wanted = [archives.app, isIzhevsk ? archives.izhevsk : archives.spb];
+  const archives = JSON.parse("{{archives}}") as Record<'app' | 'spb', Archive>;
+  const wanted = [archives.app, archives.spb];
   const total = wanted.reduce((sum, { size }) => sum + size, 0);
   const status = document.getElementById('st')!;
   const bar = document.getElementById('bar')!;

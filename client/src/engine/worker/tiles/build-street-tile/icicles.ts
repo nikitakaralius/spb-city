@@ -1,4 +1,3 @@
-import { standOn } from '../../geometry/house-levels.ts';
 import { voLayer } from '../../facades/layer.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { hash01 } from '../../../shared/city/grid.ts';
@@ -11,7 +10,6 @@ import type { StreetTileParts } from '../build-street-tile.ts';
 export function addIcicles({ first, originX, originY, buildings, tile, segments, snowMesh }: Pick<StreetTileParts, 'first' | 'originX' | 'originY' | 'buildings' | 'tile' | 'segments' | 'snowMesh'>) {
   if (first >= 0 && vectorLength(originX + 250, originY + 250) < 5400) {
     for (let buildingIndex = first; buildingIndex < first + buildings.countInTile[tile]; buildingIndex++) {
-      standOn(buildingIndex);
       const height = buildings.heightQuarters[buildingIndex] / 4;
       if (
         buildings.style[buildingIndex] > 1 ||
@@ -55,6 +53,5 @@ export function addIcicles({ first, originX, originY, buildings, tile, segments,
         snowMesh.quad(lowStart, lowEnd, highEnd, highStart);
       }
     }
-    standOn(null);
   }
 }

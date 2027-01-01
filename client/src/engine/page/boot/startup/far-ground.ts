@@ -1,6 +1,5 @@
 import { BufferAttribute, BufferGeometry, DataTexture, LinearFilter, RedFormat, Vector4 } from 'three';
 import { CITY_MIN_X, CITY_MIN_Y, TILE_COLUMNS, TILE_ROWS, TILE_SIZE } from '../../../shared/city/grid.ts';
-import { getHills, hillAt } from '../../../shared/city/hills.ts';
 import { releaseBuffer } from '../../../shared/geometry/mesh-unpack.ts';
 import { addMesh } from '../../render/mesh-registry.ts';
 import { makeUniform, sharedUniforms } from '../../render/shared-uniforms.ts';
@@ -81,47 +80,6 @@ function createSeaTexture(waterMask: Uint8Array) {
   return seaTexture;
 }
 
-const HALF_SIZE = 60000;
-
-const flatGround = () => gridGround([-HALF_SIZE, HALF_SIZE], [-HALF_SIZE, HALF_SIZE], () => -0.4);
-
-const DRAPE_STEP = 100;
-
-/** на холмах земля нужна мелкой сеткой, иначе большой треугольник срежет склон */
-const drapedGround = () => {
-  const lines = (from: number, count: number) => [
-    -HALF_SIZE,
-    ...Array.from({ length: (count * TILE_SIZE) / DRAPE_STEP + 1 }, (_, i) => from + i * DRAPE_STEP),
-    from + HALF_SIZE,
-  ];
-  return gridGround(lines(CITY_MIN_X, TILE_COLUMNS), lines(CITY_MIN_Y, TILE_ROWS), (x, y) => -2.5 - dropBelow(x, y));
-};
-
-/** Насколько низко рядом уходит склон: дальняя земля ложится под самую низкую точку и не протыкает ближнюю. */
-const dropBelow = (x: number, y: number) => {
-  const here = hillAt(x, y);
-  let lowest = here;
-  for (let dx = -DRAPE_STEP; dx <= DRAPE_STEP; dx += 25)
-    for (let dy = -DRAPE_STEP; dy <= DRAPE_STEP; dy += 25) lowest = Math.min(lowest, hillAt(x + dx, y + dy));
-  return here - lowest;
-};
-
-const gridGround = (xs: number[], ys: number[], heightAt: (x: number, y: number) => number) => {
-  const positions = new Float32Array(xs.length * ys.length * 3);
-  const indices: number[] = [];
-  ys.forEach((y, row) =>
-    xs.forEach((x, column) => {
-      const corner = row * xs.length + column;
-      positions.set([x, heightAt(x, y), -y], corner * 3);
-      if (row && column) {
-        const below = corner - xs.length;
-        indices.push(below - 1, below, corner, below - 1, corner, corner - 1);
-      }
-    }),
-  );
-  return new BufferGeometry().setAttribute('position', new BufferAttribute(positions, 3)).setIndex(indices);
-};
-
 /** дальняя земля и вода за пределами построенных плиток */
 export function setUpFarGround() {
   const waterMask = drawWaterMask();
@@ -131,7 +89,28 @@ export function setUpFarGround() {
   maskTexture.unpackAlignment = 1;
   maskTexture.magFilter = maskTexture.minFilter = LinearFilter;
   maskTexture.needsUpdate = true;
-  const groundGeometry = getHills() ? drapedGround() : flatGround();
+  const groundHalfSize = 60000;
+  const groundGeometry = new BufferGeometry().setAttribute(
+    'position',
+    new BufferAttribute(
+      new Float32Array([
+        -groundHalfSize,
+        -0.4,
+        -groundHalfSize,
+        groundHalfSize,
+        -0.4,
+        -groundHalfSize,
+        groundHalfSize,
+        -0.4,
+        groundHalfSize,
+        -groundHalfSize,
+        -0.4,
+        groundHalfSize,
+      ]),
+      3,
+    ),
+  );
+  groundGeometry.setIndex([0, 2, 1, 0, 3, 2]);
   const groundMesh = addMesh(
     groundGeometry,
     farCityVertex,

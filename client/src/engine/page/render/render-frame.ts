@@ -4,7 +4,6 @@ import { TopDownAmbientMap } from './ambient-map.ts';
 import { createGpuProfiler } from '../boot/gpu-profile.ts';
 import { createOcclusionProbe } from './occlusion-queries.ts';
 import { stepSky, weather } from '../weather/day-state.ts';
-import { stepHills } from './hills.ts';
 import { sharedUniforms } from './shared-uniforms.ts';
 import { gl, inlineGrade, isMobile, mustCompileInSequence, renderer } from './webgl-renderer.ts';
 import { calmFrames, gpuFences, sequentialJob } from './shader-queue.ts';
@@ -110,7 +109,6 @@ export function renderFrame(dt: number) {
   weather.lit!();
   sharedUniforms.uFast.value = qualityLevel ? 0 : 1;
   sharedUniforms.uCam.value.copy(pose.position);
-  stepHills(pose.position.x, -pose.position.z);
   sharedUniforms.uClip.value = 0;
   renderer.setClearColor(16777215, 1);
   if (gpuProfiler) {

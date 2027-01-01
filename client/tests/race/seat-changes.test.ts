@@ -147,7 +147,7 @@ test('landing screen offers memory race directly next to Play and Battle Royale,
   const html=source.slice(source.indexOf('<canvas id="c"'),source.indexOf('</body>')).split('<script')[0];
   const {document}=createWorld({html,touch:true});
   const assigned:string[]=[];
-  Object.assign(globalThis,{location:{search:'?battle',href:'https://test.invalid/spb-city/?battle&city=izhevsk',assign:(s:string)=>assigned.push(s)}});
+  Object.assign(globalThis,{location:{search:'?battle',href:'https://test.invalid/spb-city/?battle',assign:(s:string)=>assigned.push(s)}});
   const {addRaceButton}=await import('../../src/race/panel.ts');
   addRaceButton(null);
   const start=document.querySelector<HTMLButtonElement>('#gos > #go-race')!;

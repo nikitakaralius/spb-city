@@ -1,5 +1,4 @@
 import { isClearedSpot, removedWaterRings } from '../binary-format.ts';
-import { isPetersburg } from '../place.ts';
 import type { CityPack } from './packed-streams.ts';
 import type { RoadControls, RoadEdge, RoadRules } from '../../driving/road-traffic.ts';
 
@@ -98,7 +97,7 @@ export const readRoads = ({ header, openStream }: CityPack) => {
     }
     roads.push({
       roadClass: flags & 7,
-      isBridge: !!(flags & 8) || (isPetersburg && (roadId == 16669 || roadId == 16677)),
+      isBridge: !!(flags & 8) || roadId == 16669 || roadId == 16677,
       isOneWay: !!(flags & 16),
       isOverWater: !!(flags & 32),
       w: width,

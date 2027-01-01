@@ -1,4 +1,3 @@
-import { standOn } from '../../geometry/house-levels.ts';
 import { TILE_SIZE, hash01 } from '../../../shared/city/grid.ts';
 import { workerCityState } from '../../tiles/worker-city.ts';
 import { buildingSeed } from '../../geometry/buildings/kit.ts';
@@ -135,7 +134,6 @@ const addBladeSign = (signs: TileSigns, wall: SignWall, sign: PlacedSign, colors
     return;
   }
   drawBladeSign(context, label, colors, slot);
-  standOn(wall.b);
   for (const side of [1, -1]) {
     const bladeVertex = (out: number, y: number, texU: number, texV: number) =>
       mesh.addVertex(
@@ -164,7 +162,6 @@ const addBladeSign = (signs: TileSigns, wall: SignWall, sign: PlacedSign, colors
         bladeVertex(rightOut, lowY + 0.72, ROW_HEIGHT - 1, 1),
       );
   }
-  standOn(null);
 };
 
 /** вывески заведений из данных города */

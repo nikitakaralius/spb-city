@@ -11,8 +11,6 @@ import { spitPavedAreas } from '../../shared/landmarks/elagin-palace.ts';
 import { embankmentPavedAreas } from '../../shared/landmarks/park-300-embankment.ts';
 import { strelnaPavedAreas } from '../../shared/landmarks/datsan-yard.ts';
 import { gardenPavedAreas } from '../../shared/city/garden-plantings.ts';
-import { squarePavedAreas } from '../../shared/city/izhevsk-square.ts';
-import { isPetersburg } from '../../shared/city/place.ts';
 import { getFountains } from '../../shared/city/fountains.ts';
 import { flattenWrongBuildings } from '../../shared/city/flattened-buildings.ts';
 import { buildPowerWires, decodeDistrictSync, decodeExtraAreas } from '../tiles/district-helpers.ts';
@@ -39,8 +37,6 @@ export interface LandmarkBuildRequest {
   /** стены Зимнего дворца: отрезки x, y, x, y */
   win: number[][];
   bridgeProfile: number[][];
-  /** ступени холма под зданиями площади Ижевска */
-  levels?: number[];
   /** районы за пределами плиток, сжатые */
   sub: string;
   /** дальности ближнего и среднего вида; без них просьба пропускается */
@@ -141,9 +137,7 @@ onmessage = (incoming: MessageEvent<WorkerJob>) => {
     flattenWrongBuildings(workerCityState.workerCity, tileIndexAt);
     workerCityState.extraClearSpots = (message.clearSpots || []).concat(getFountains().map((item) => [item.x, item.y, item.w ? 15 : item.r + 1]));
     workerCityState.squaresByTile = bucketByGrid(
-      isPetersburg
-        ? decodeGroundAreas().concat(spitPavedAreas, lakhtaSiteAreas, strelnaPavedAreas, gardenPavedAreas, embankmentPavedAreas)
-        : squarePavedAreas,
+      decodeGroundAreas().concat(spitPavedAreas, lakhtaSiteAreas, strelnaPavedAreas, gardenPavedAreas, embankmentPavedAreas),
       (item) => item.outline,
       2,
     );

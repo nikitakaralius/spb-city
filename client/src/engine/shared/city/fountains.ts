@@ -1,6 +1,4 @@
 import { vectorLength } from '../math/vector-length.ts';
-import { squareJets } from './izhevsk-square.ts';
-import { isPetersburg } from './place.ts';
 import { packedFountainsPacked } from './fountains.data.ts';
 
 /** чаша фонтана, у прямоугольной есть размеры, поворот и ряды струй */
@@ -110,4 +108,4 @@ const rectangularFountains = [
   [2222.6, 1712.5, 52, 13.6, 75, 1],
 ];
 
-export const extraJets = [[219.5, -8193.2, 16, 2], ...[-4, -3, -2, -1, 1, 2, 3, 4].map((i) => [219.5, -8193.2 + i * 1.15, 5, 2]), ...(isPetersburg ? [] : squareJets)];
+export const extraJets = [[219.5, -8193.2, 16, 2], ...[-4, -3, -2, -1, 1, 2, 3, 4].map((i) => [219.5, -8193.2 + i * 1.15, 5, 2])];

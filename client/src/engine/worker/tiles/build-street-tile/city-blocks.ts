@@ -1,8 +1,6 @@
 import { clipperScale, clipPaths, offsetPaths, clipToPolygons, triangulatePolygon } from '../../geometry/polygon-clipping.ts';
 import { findRoadsideGaps } from '../ground-mask.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
-import { getHills } from '../../../shared/city/hills.ts';
-import type { Path } from 'clipper-lib';
 import type { Vec3 } from '../../../shared/math/vec3.ts';
 import type { StreetTileParts } from '../build-street-tile.ts';
 
@@ -69,9 +67,8 @@ export function cutCityBlocks({ tileUnits, roadPolygons, tile, originX, originY 
       },
     ],
   ];
-  const covered = getHills() ? coveredByBlocks(blocks, tileSquare) : [];
   blocks = clipPaths(0, blocks, tileSquare);
-  return { blocks, tileSquare, covered };
+  return { blocks, tileSquare };
 }
 
 /** земля кварталов и бордюр по их краю */
@@ -138,16 +135,10 @@ export function addBlockGround({ blocks, pondPaths, tileUnits, ground }: Pick<St
   }
 }
 
-/** На склоне асфальт проткнул бы землю кварталов, поэтому под ними его нет. Мелкие островки земли не получают, там асфальт остаётся. */
-const coveredByBlocks = (blocks: Path[], tileSquare: Path[]): Path[] => clipPaths(0, offsetPaths(blocks, -0.5, 0), tileSquare).filter((path) => Math.abs(areaOf(path)) > 20 * clipperScale * clipperScale);
-
-const areaOf = (path: Path) => path.reduce((sum, a, i) => sum + a.X * path[(i + 1) % path.length]!.Y - path[(i + 1) % path.length]!.X * a.Y, 0) / 2;
-
 /** нижний слой асфальта под всей плиткой, кроме воды */
-export function addRoadwayGround({ ponds, tileSquare, pondPaths, ground, covered }: Pick<StreetTileParts, 'ponds' | 'tileSquare' | 'pondPaths' | 'ground' | 'covered'>) {
-  const holes = covered.length ? [...pondPaths, ...covered] : pondPaths;
-  for (const polygon of holes.length
-    ? clipToPolygons(2, tileSquare, holes)
+export function addRoadwayGround({ ponds, tileSquare, pondPaths, ground }: Pick<StreetTileParts, 'ponds' | 'tileSquare' | 'pondPaths' | 'ground'>) {
+  for (const polygon of ponds.length
+    ? clipToPolygons(2, tileSquare, pondPaths)
     : [
         {
           outer: tileSquare[0],

@@ -1,5 +1,4 @@
 import { Matrix4, Vector2, Vector3, Vector4 } from 'three';
-import { hillUniforms } from './hills.ts';
 import type { Texture } from 'three';
 
 export interface Uniform<Value> {
@@ -164,7 +163,7 @@ export function startSharedUniforms() {
     uPx: makeUniform(0.001),
     uSt: makeUniform(new Vector4(1, 0, 0, 0)),
   } as SharedUniforms;
-  Object.assign(sharedUniforms, hillUniforms, {
+  Object.assign(sharedUniforms, {
     uClA: makeUniform(null),
     uClB: makeUniform(null),
     uCa: makeUniform(new Vector3()),

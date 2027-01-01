@@ -31,14 +31,14 @@ for (const [place, bounds, expected] of [
     assert.equal(isKept, expected);
   });
 
-test('TouchesView_BoxBelowViewOnHill_IsKeptByRise', () => {
+test('TouchesView_BoxJustBelowView_IsKeptBySlack', () => {
   // Arrange
   const planes = lookAlongX();
-  const bounds = [20, 24, -60, -50, -2, 2];
+  const bounds = [20, 24, -60, -13, -2, 2];
 
   // Act
-  const [flat, lifted] = [touchesView(planes, bounds), touchesView(planes, bounds, 55)];
+  const [exact, spared] = [touchesView(planes, bounds), touchesView(planes, bounds, 2)];
 
   // Assert
-  assert.deepEqual([flat, lifted], [false, true]);
+  assert.deepEqual([exact, spared], [false, true]);
 });

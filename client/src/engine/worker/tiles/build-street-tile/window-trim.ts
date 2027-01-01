@@ -5,7 +5,6 @@ import { hash01 } from '../../../shared/city/grid.ts';
 import { buildingSeed } from '../../geometry/buildings/kit.ts';
 import { isRareFacade, wallColorOf, facadeGrid, isStreetFacade, pickBayWindows } from '../../geometry/facades.ts';
 import { makeNeighbourHeightProbe, findTurretCorner, isEdgeBlocked, shopfrontKind, streetFrontKind } from '../../geometry/buildings.ts';
-import { standOn, wallNumber } from '../../geometry/house-levels.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { addWindowTrim, noShopfrontZones } from '../../props/shop-windows.ts';
 import type { StreetTileParts } from '../build-street-tile.ts';
@@ -14,7 +13,6 @@ import type { StreetTileParts } from '../build-street-tile.ts';
 export function placeWindowTrim({ busy, first, buildings, tile, segments, addInstance }: Pick<StreetTileParts, 'busy' | 'first' | 'buildings' | 'tile' | 'segments' | 'addInstance'>) {
   if (first >= 0) {
     for (let buildingIndex = first; buildingIndex < first + buildings.countInTile[tile]; buildingIndex++) {
-      standOn(buildingIndex);
       const style = buildings.style[buildingIndex];
       const baseY = buildings.baseHeightQuarters[buildingIndex] / 4;
       const height = buildings.heightQuarters[buildingIndex] / 4 - baseY;
@@ -38,7 +36,7 @@ export function placeWindowTrim({ busy, first, buildings, tile, segments, addIns
       const turretEdge = findTurretCorner(buildingIndex, outline, height, segments, isWallBlocked);
       const arches = buildings.arch.get(buildingIndex) || [];
       const wallColor = wallColorOf(buildingIndex, style, roll, 0);
-      const outShift = ((wallNumber(buildingIndex) * 0.618) % 1) * 0.05;
+      const outShift = (((buildingIndex & 65535) * 0.618) % 1) * 0.05;
       for (let i = 0; i < pointCount; i += 2) {
         const next = (i + 2) % pointCount;
         const ax = outline[i];
@@ -101,6 +99,5 @@ export function placeWindowTrim({ busy, first, buildings, tile, segments, addIns
         );
       }
     }
-    standOn(null);
   }
 }
