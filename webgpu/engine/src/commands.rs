@@ -72,8 +72,10 @@ pub enum Command<'a> {
         from: Id,
         to: Id,
     },
+    /// показывает картинку на холсте с этим номером
     Present {
         texture: Id,
+        screen: u32,
     },
     /// заливает прямоугольник цветом, а глубину делает самой дальней
     Fill {
@@ -135,7 +137,7 @@ impl<'a> Iterator for Commands<'a> {
             COPY => self.take().map(|&[from, to]| Command::Copy { from, to })?,
             MIPMAPS => self.take().map(|&[texture]| Command::Mipmaps { texture })?,
             RESOLVE_DEPTH => self.take().map(|&[from, to]| Command::ResolveDepth { from, to })?,
-            PRESENT => self.take().map(|&[texture]| Command::Present { texture })?,
+            PRESENT => self.take().map(|&[texture, screen]| Command::Present { texture, screen })?,
             FILL => {
                 let [color, layer, depth] = *self.take()?;
                 Command::Fill { color, layer, depth, background: self.take::<4>()?.map(f32::from_bits), rect: rect(self.take()?) }
@@ -151,7 +153,7 @@ mod tests {
 
     #[test]
     fn next_draw_reads_its_buffers_and_stops_before_next_command() {
-        let words = [DRAW, 7, 8, 0, 256, 9, 2, 2, 2, 10, 0, 11, 16, 3, 6, 0, 1, 12, 9, 0, 1, PRESENT, 5];
+        let words = [DRAW, 7, 8, 0, 256, 9, 2, 2, 2, 10, 0, 11, 16, 3, 6, 0, 1, 12, 9, 0, 1, PRESENT, 5, 1];
 
         let commands: Vec<Command> = Commands(&words).collect();
 
@@ -160,7 +162,7 @@ mod tests {
             (draw.pipeline, draw.own, draw.buffers, draw.calls),
             (7, 256, &[[10, 0], [11, 16]][..], &[[3, 6, 0, 1], [12, 9, 0, 1]][..])
         );
-        assert_eq!(commands[1], Command::Present { texture: 5 });
+        assert_eq!(commands[1], Command::Present { texture: 5, screen: 1 });
     }
 
     #[test]

@@ -159,7 +159,7 @@ test('Frame_NarrowScreen_KeepsWeaponInView', async () => {
 
   // Assert
   const { lens, offset } = drawn.find(({ mesh }) => mesh === 'rifle frame')!.uniforms;
-  matchesGolden('weapon/weapon-narrow', { lens, offset, viewport: rig.gl.viewport() });
+  matchesGolden('weapon/weapon-narrow', { lens, offset, viewport: rig.overlay.viewport() });
 });
 
 test('Frame_WindowResized_FitsCanvasToWindow', async () => {
@@ -172,7 +172,7 @@ test('Frame_WindowResized_FitsCanvasToWindow', async () => {
 
   // Assert
   const { width, height } = rig.find('#gun') as HTMLCanvasElement;
-  assert.deepEqual([width, height, rig.gl.viewport()], [1600, 1200, [0, 0, 1600, 1200]]);
+  assert.deepEqual([width, height, rig.overlay.viewport()], [1600, 1200, [0, 0, 1600, 1200]]);
 });
 
 test('Frame_CameraTurned_LightsWeaponFromSunSide', async () => {

@@ -18,7 +18,8 @@ import type { HoldState } from './pose.ts';
 import type { Held } from './projection.ts';
 import type { Tracer } from './quads.ts';
 import type { MagazinePlace } from './reload/plan.ts';
-import type { GunRenderer, MeshBuffer } from './renderer.ts';
+import type { BufferGeometry } from 'three';
+import type { GunRenderer } from './renderer.ts';
 import type { SmokeState } from './smoke/simulation.ts';
 import type { TriggerState } from './trigger.ts';
 
@@ -50,7 +51,7 @@ const LENS_OPENS = [0.5, 0.85];
 
 /** Сетки оружия уходят на видеокарту, когда его впервые берут в руки. */
 const createMeshes = (renderer: GunRenderer, models: WeaponModels) => {
-  const uploaded: Partial<Record<WeaponName, Record<string, MeshBuffer>>> = {};
+  const uploaded: Partial<Record<WeaponName, Record<string, BufferGeometry>>> = {};
   return (name: WeaponName) => (uploaded[name] ??= Object.fromEntries(Object.entries(models[name]()).map(([part, data]) => [part, renderer.upload(data)])));
 };
 
@@ -109,5 +110,6 @@ export const createPicture = (game: Pick<Game, 'camera' | 'sharedUniforms' | 'ge
       drawParts(item.name, { ...place, parts: { [item.part]: parts.magazine } });
     }
     if (stance.flash) drawFlash(weapon, held, stance, aim, lens);
+    renderer.show();
   };
 };

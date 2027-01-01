@@ -103,8 +103,16 @@ impl Tools {
         }
     }
 
-    pub fn present(&mut self, device: &Device, encoder: &mut CommandEncoder, image: &Image, to: &TextureView, format: TextureFormat) {
-        let pipeline = self.pipeline(device, "present", format);
+    pub fn present(
+        &mut self,
+        device: &Device,
+        encoder: &mut CommandEncoder,
+        image: &Image,
+        to: &TextureView,
+        screen: &SurfaceConfiguration,
+    ) {
+        let entry = if screen.alpha_mode == CompositeAlphaMode::PreMultiplied { "present_clear" } else { "present" };
+        let pipeline = self.pipeline(device, entry, screen.format);
         Self::cover(device, encoder, &pipeline, &[BindingResource::TextureView(&image.view)], to, false);
     }
 

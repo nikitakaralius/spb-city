@@ -38,7 +38,7 @@ export const loadWeapon = async () => {
       const people = createPeople(game, { pools, crowd: () => undefined, car: () => null, guests });
       everyFrame(people.step);
       const weapon = startWeapon(game, { people, gunModels: MODELS, witness, onShot, askCrate, outfit, battle });
-      return weapon && {
+      return {
         ...weapon,
         draw(kit: DrawKit) {
           pools.draw(kit);

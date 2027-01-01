@@ -9,6 +9,8 @@ use wgpu::*;
 
 #[wasm_bindgen]
 pub struct Engine {
+    instance: Instance,
+    adapter: Adapter,
     gpu: Gpu,
     about: String,
 }
@@ -36,11 +38,28 @@ fn read<'a, T: Deserialize<'a>>(text: &'a str) -> Result<T, JsError> {
     serde_json::from_str(text).map_err(|error| failure(format!("{error}: {text}")))
 }
 
+fn size_of(canvas: &HtmlCanvasElement) -> (u32, u32) {
+    (canvas.width().max(1), canvas.height().max(1))
+}
+
+fn configure(
+    surface: &Surface,
+    adapter: &Adapter,
+    device: &Device,
+    size: (u32, u32),
+    alpha_mode: CompositeAlphaMode,
+) -> Result<SurfaceConfiguration, JsError> {
+    let config = surface.get_default_config(adapter, size.0, size.1).ok_or_else(|| failure("холст не подходит"))?;
+    let config = SurfaceConfiguration { alpha_mode, ..config };
+    surface.configure(device, &config);
+    Ok(config)
+}
+
 #[wasm_bindgen]
 impl Engine {
     pub async fn create(canvas: HtmlCanvasElement) -> Result<Engine, JsError> {
-        let size = (canvas.width().max(1), canvas.height().max(1));
         let instance = Instance::new(InstanceDescriptor::new_without_display_handle());
+        let size = size_of(&canvas);
         let surface = instance.create_surface(SurfaceTarget::Canvas(canvas))?;
         let options = RequestAdapterOptions {
             power_preference: PowerPreference::HighPerformance,
@@ -57,8 +76,7 @@ impl Engine {
             })
             .await?;
         device.on_uncaptured_error(std::sync::Arc::new(|error| web_sys::console::error_1(&error.to_string().into())));
-        let config = surface.get_default_config(&adapter, size.0, size.1).ok_or_else(|| failure("холст не подходит"))?;
-        surface.configure(&device, &config);
+        let config = configure(&surface, &adapter, &device, size, CompositeAlphaMode::Opaque)?;
         let info = adapter.get_info();
         let features: Vec<&str> = device.features().iter_names().map(|(name, _)| name).collect();
         let about = format!(
@@ -66,7 +84,15 @@ impl Engine {
             format!("{} {} {}", info.name, info.driver, info.driver_info),
             device.limits().min_uniform_buffer_offset_alignment
         );
-        Ok(Self { gpu: Gpu::new(device, queue, Some(Screen { surface, config }), Shared::new([])), about })
+        Ok(Self { gpu: Gpu::new(device, queue, Screen { surface, config }, Shared::new([])), about, instance, adapter })
+    }
+
+    /// Прозрачный холст поверх игры; отдаёт номер, под которым на нём показывают.
+    pub fn overlay(&mut self, canvas: HtmlCanvasElement) -> Result<u32, JsError> {
+        let size = size_of(&canvas);
+        let surface = self.instance.create_surface(SurfaceTarget::Canvas(canvas))?;
+        let config = configure(&surface, &self.adapter, &self.gpu.device, size, CompositeAlphaMode::PreMultiplied)?;
+        Ok(self.gpu.add_screen(Screen { surface, config }))
     }
 
     /// Выполняется, когда видеокарта отвалилась сама.
@@ -142,8 +168,8 @@ impl Engine {
         self.gpu.bindings(program, classes, textures, samplers)
     }
 
-    pub fn resize(&mut self, width: u32, height: u32) {
-        self.gpu.resize(width, height);
+    pub fn resize(&mut self, screen: u32, width: u32, height: u32) {
+        self.gpu.resize(screen, width, height);
     }
 
     pub fn run(&mut self, commands: &[u32], numbers: &[u8], turn: u32, is_timed: bool) {

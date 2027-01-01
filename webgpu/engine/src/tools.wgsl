@@ -11,11 +11,15 @@ struct Corner { @builtin(position) place: vec4f, @location(0) uv: vec2f }
 @fragment fn shrink(in: Corner) -> @location(0) vec4f { return textureSampleLevel(image, smooth_, in.uv, 0.); }
 
 // строки картинки в памяти идут снизу вверх
-@fragment fn present(in: Corner) -> @location(0) vec4f {
-  let size = vec2i(textureDimensions(image));
-  let at = vec2i(in.place.xy);
-  return vec4f(textureLoad(image, vec2i(at.x, size.y - 1 - at.y), 0).rgb, 1.);
+fn shown(place: vec4f) -> vec4f {
+  let at = vec2i(place.xy);
+  return textureLoad(image, vec2i(at.x, i32(textureDimensions(image).y) - 1 - at.y), 0);
 }
+
+@fragment fn present(in: Corner) -> @location(0) vec4f { return vec4f(shown(in.place).rgb, 1.); }
+
+// сквозь прозрачное видно страницу под холстом
+@fragment fn present_clear(in: Corner) -> @location(0) vec4f { return shown(in.place); }
 
 @vertex fn far(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
   let uv = vec2f(f32((i << 1) & 2), f32(i & 2));

@@ -23,7 +23,7 @@ struct Bindings {
     textures: Vec<Id>,
 }
 
-/// Куда показывать готовый кадр.
+/// Холст, на котором показывают готовый кадр.
 pub struct Screen {
     pub surface: Surface<'static>,
     pub config: SurfaceConfiguration,
@@ -32,7 +32,7 @@ pub struct Screen {
 pub struct Gpu {
     pub device: Device,
     pub queue: Queue,
-    screen: Option<Screen>,
+    screens: Vec<Screen>,
     shared: Shared,
     layouts: Layouts,
     tools: Tools,
@@ -63,13 +63,13 @@ fn numbers_group(device: &Device, layout: &BindGroupLayout, buffer: &Buffer, siz
 }
 
 impl Gpu {
-    pub fn new(device: Device, queue: Queue, screen: Option<Screen>, shared: Shared) -> Self {
+    pub fn new(device: Device, queue: Queue, screen: Screen, shared: Shared) -> Self {
         let layouts = Layouts::new(&device);
         let numbers = numbers_buffer(&device, NUMBERS);
         let shared_group = numbers_group(&device, &layouts.shared, &numbers, translate::block::size(shared.fields()) as u64 * 4);
         Self {
             tools: Tools::new(&device),
-            screen,
+            screens: vec![screen],
             shared,
             layouts,
             last: 0,
@@ -210,11 +210,16 @@ impl Gpu {
         id
     }
 
-    pub fn resize(&mut self, width: u32, height: u32) {
-        if let Some(screen) = &mut self.screen {
-            (screen.config.width, screen.config.height) = (width, height);
-            screen.surface.configure(&self.device, &screen.config);
-        }
+    /// Ещё один холст; отдаёт его номер, у самого первого ноль.
+    pub fn add_screen(&mut self, screen: Screen) -> u32 {
+        self.screens.push(screen);
+        self.screens.len() as u32 - 1
+    }
+
+    pub fn resize(&mut self, screen: u32, width: u32, height: u32) {
+        let screen = &mut self.screens[screen as usize];
+        (screen.config.width, screen.config.height) = (width, height);
+        screen.surface.configure(&self.device, &screen.config);
     }
 
     fn upload_numbers(&mut self, numbers: &[u8]) {
@@ -255,7 +260,7 @@ impl Gpu {
             }
         }
         let mut encoder = self.device.create_command_encoder(&CommandEncoderDescriptor::default());
-        let mut shown = None;
+        let mut shown = Vec::new();
         let mut list = Commands(commands).peekable();
         let is_timed = is_timed && passes > 0;
         let mut started = 0;
@@ -287,16 +292,16 @@ impl Gpu {
                     let depth = (depth != 0).then(|| self.images.get(depth));
                     self.tools.fill(&self.device, &mut encoder, self.images.get(color), layer, depth, background, rect);
                 }
-                Command::Present { texture } => {
-                    let Some(screen) = &self.screen else { continue };
+                Command::Present { texture, screen } => {
+                    let screen = &self.screens[screen as usize];
                     let (CurrentSurfaceTexture::Success(frame) | CurrentSurfaceTexture::Suboptimal(frame)) =
                         screen.surface.get_current_texture()
                     else {
                         continue;
                     };
                     let view = frame.texture.create_view(&TextureViewDescriptor::default());
-                    self.tools.present(&self.device, &mut encoder, self.images.get(texture), &view, screen.config.format);
-                    shown = Some(frame);
+                    self.tools.present(&self.device, &mut encoder, self.images.get(texture), &view, &screen.config);
+                    shown.push(frame);
                 }
             }
         }
@@ -305,7 +310,7 @@ impl Gpu {
         if let Some(copy) = copy {
             self.questions.wait(copy, turn, is_timed, is_probed);
         }
-        if let Some(frame) = shown {
+        for frame in shown {
             self.queue.present(frame);
         }
     }

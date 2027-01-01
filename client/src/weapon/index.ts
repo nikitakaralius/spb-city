@@ -65,7 +65,7 @@ import type { TriggerEvent, TriggerState } from './trigger.ts';
 import type { Witness } from './volley.ts';
 
 /** оружие игрока целиком */
-export type Gun = NonNullable<ReturnType<typeof startWeapon>>;
+export type Gun = ReturnType<typeof startWeapon>;
 
 export interface GunState extends TriggerState {
   aiming: boolean;
@@ -90,15 +90,14 @@ const LONGEST_FRAME = 0.05;
 const SEATED = { lift: 0.012, back: 0.012, pitch: 0.05, roll: 0.11 };
 
 /**
- * Запускает оружие игрока. Без WebGL2 игра остаётся без оружия: вернётся null.
+ * Запускает оружие игрока.
  * outfit: с чем начать, battle: идёт бой, руки пустые, в ящиках другое.
  * footwork: присел игрок, скользит или едет, см. src/player/footwork.ts.
  * askCrate(cell) просит сервер отдать ящик и возвращает true, если тот ответит.
  */
 export const startWeapon = (game: Game, { people, gunModels, witness, onShot, askCrate, footwork = UPRIGHT, battle = false, outfit = battle ? BARE : START }: GunOptions) => {
   const hud = createHud();
-  const renderer = createRenderer(hud.canvas);
-  if (!renderer) return null;
+  const renderer = createRenderer(game.renderer.createOverlay(hud.canvas));
   const ballistics = createBallistics(game, people);
   const world = { trace: ballistics.trace, impact: createImpact(game, people, ballistics) };
   const volley = createVolley({ people, world, witness });
@@ -329,6 +328,7 @@ export const startWeapon = (game: Game, { people, gunModels, witness, onShot, as
     previous = now;
     voice.prepare();
     shells.step(dt);
+    renderer.prepare();
     if (!canAim(footwork)) state.aiming = false;
     const active = armed();
     hud.showWeapon(active);

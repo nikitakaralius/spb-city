@@ -32,24 +32,6 @@ test('Start_FreshGame_ListsWeaponsForTouchButtons', async () => {
   assert.deepEqual(Object.keys(icons).sort(), Object.keys(weapons).sort());
 });
 
-test('Start_NoWebgl_LeavesGameWithoutWeapon', async () => {
-  // Arrange
-  // Act
-  const { weapon } = await startRig({ webgl: false });
-
-  // Assert
-  assert.equal(weapon, null);
-});
-
-test('Start_ShaderDoesNotCompile_Throws', async () => {
-  // Arrange
-  // Act
-  const starting = startRig({ brokenShaders: true });
-
-  // Assert
-  await assert.rejects(starting);
-});
-
 for (const [name, code] of Object.entries(KEYS))
   test(`KeyDown_${code}_Takes${name}`, async () => {
     // Arrange

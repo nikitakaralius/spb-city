@@ -1,6 +1,6 @@
 import { createGame } from './game.ts';
 import { loadWeapon, MESHES } from './subjects/weapon.ts';
-import { createGl } from './weapon-gl.ts';
+import { createOverlayDouble } from './weapon-overlay.ts';
 import { createKit, instancesOf } from './weapon-kit.ts';
 import type { MeshDouble } from './weapon-kit.ts';
 import { createWorld } from './world.ts';
@@ -10,7 +10,7 @@ import type { WeaponName } from '../../src/weapon/catalog.ts';
 import type { Gun } from '../../src/weapon/index.ts';
 import type { Hit } from '../../src/world/ballistics.ts';
 import type { GameDouble } from './game.ts';
-import type { DrawCall } from './weapon-gl.ts';
+import type { DrawCall } from './weapon-overlay.ts';
 import type { Outfit } from '../../src/weapon/arsenal.ts';
 import type { GuestTarget } from '../../src/people/targets.ts';
 
@@ -41,8 +41,6 @@ interface RigOptions {
   world?: { seed?: number; width?: number; height?: number; touch?: boolean };
   /** поля поддельной игры */
   overrides?: object;
-  webgl?: boolean;
-  brokenShaders?: boolean;
   guests?: () => object[];
   askCrate?: (cell: { column: number; row: number }) => unknown;
   battle?: boolean;
@@ -117,12 +115,12 @@ export const removeScatter = () => {
 };
 
 /** Запускает оружие в поддельной игре и даёт руки игрока (мышь, клавиши), кадры и всё, что видно и слышно. */
-export const startRig = async ({ world, overrides, webgl = true, brokenShaders = false, guests, askCrate, battle = false, outfit = battle ? undefined : EVERYTHING }: RigOptions = {}) => {
+export const startRig = async ({ world, overrides, guests, askCrate, battle = false, outfit = battle ? undefined : EVERYTHING }: RigOptions = {}) => {
   const { dom, clock, document } = createWorld({ html: PAGE, ...world });
-  const gl = createGl({ brokenShaders });
-  (dom.HTMLCanvasElement.prototype as { getContext: unknown }).getContext = (kind: string) => (webgl && kind === 'webgl2' ? gl.context : null);
+  const overlay = createOverlayDouble();
+  (dom.HTMLCanvasElement.prototype as { getContext: unknown }).getContext = () => null;
   const speaker = createSpeaker();
-  const game = createGame({ freeAt: () => null, sceneManager: { entries: [] }, roofWalker: { surfaceHeight: () => NO_ROOF }, ...overrides });
+  const game = createGame({ renderer: { createOverlay: overlay.createOverlay }, freeAt: () => null, sceneManager: { entries: [] }, roofWalker: { surfaceHeight: () => NO_ROOF }, ...overrides });
   Object.assign(game.citySound, { audioContext: speaker.context, out: {}, ouch: (...args: unknown[]) => game.log.push(['SN.ouch', ...args]) });
   const lockPointer = (element: Element | null) => Object.defineProperty(document, 'pointerLockElement', { value: element, configurable: true });
   lockPointer(document.body);
@@ -147,17 +145,15 @@ export const startRig = async ({ world, overrides, webgl = true, brokenShaders =
   const press = (button = 0) => send(new MouseEvent('mousedown', { button, bubbles: true }));
   const lift = (button = 0) => send(new MouseEvent('mouseup', { button, bubbles: true }));
   const kit = createKit();
-  const taken = (): MeshCall[] => gl.take().map((draw) => Object.assign(draw, { mesh: draw.layer === 'solid' ? MESHES[draw.count] : null }));
+  const taken = (): MeshCall[] => overlay.take().map((draw) => Object.assign(draw, { mesh: draw.layer === 'solid' ? MESHES[draw.count] : null }));
   const sounds = (): HeardSound[] => speaker.played.splice(0);
 
-  if (weapon) {
-    frames(1);
-    await new Promise(setImmediate);
-    gl.take();
-  }
+  frames(1);
+  await new Promise(setImmediate);
+  overlay.take();
 
   return {
-    game, weapon, gl, clock, document, witnessed, shots, lockPointer, frames, seconds, send, press, lift, sounds,
+    game, weapon, overlay, clock, document, witnessed, shots, lockPointer, frames, seconds, send, press, lift, sounds,
     speaker: speaker.context,
     find: (selector: string) => document.querySelector(selector) as HTMLElement,
     key: (code: string, options?: KeyboardEventInit, target?: EventTarget) => send(new KeyboardEvent('keydown', { code, bubbles: true, cancelable: true, ...options }), target),
@@ -173,7 +169,7 @@ export const startRig = async ({ world, overrides, webgl = true, brokenShaders =
     },
     /** Рисует ещё один кадр и отдаёт его вызовы рисования. */
     drawFrame() {
-      gl.take();
+      overlay.take();
       frames(1);
       return taken();
     },
@@ -191,7 +187,7 @@ export const startRig = async ({ world, overrides, webgl = true, brokenShaders =
       if (weapon.state.name === name) weapon.select(name as WeaponName);
       weapon.select(name as WeaponName);
       seconds(1);
-      gl.take();
+      overlay.take();
       sounds();
       game.log.length = 0;
     },

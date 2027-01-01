@@ -2,6 +2,7 @@ import { AdditiveBlending, Color, CustomBlending, Matrix4, SRGBColorSpace, Vecto
 import { createBuffers } from './buffers.ts';
 import { readGpuName } from './gpu-name.ts';
 import { createImages } from './images.ts';
+import { createOverlay } from './overlay.ts';
 import { createPipelineBuilder } from './pipeline-builder.ts';
 import { COPY, CommandList, DRAW, FILL, MIPMAPS, NumberList, PASS, PRESENT, PROBE_BEGIN, PROBE_END, RESOLVE_DEPTH } from './lists.ts';
 import { createPrograms } from './programs.ts';
@@ -119,7 +120,7 @@ export const createRenderer = (engine: Engine, canvas: HTMLCanvasElement, shared
   const flush = () => {
     leave();
     if (isScreenDrawn) {
-      commands.push(PRESENT, screen.color);
+      commands.push(PRESENT, screen.color, 0);
       isScreenDrawn = false;
     }
     if (commands.length) engine.run(commands.words, list.used, turn, questions.isTimed());
@@ -525,7 +526,7 @@ export const createRenderer = (engine: Engine, canvas: HTMLCanvasElement, shared
       discardedImages.push(screen.color, screen.depth);
       canvas.width = width;
       canvas.height = height;
-      engine.resize(width, height);
+      engine.resize(0, width, height);
       screen = images.createScreen(width, height);
       if (wasScreen) {
         at.to = screen;
@@ -557,7 +558,12 @@ export const createRenderer = (engine: Engine, canvas: HTMLCanvasElement, shared
       planFlush();
     },
   };
-  return renderer;
+  /** Показать картинку на другом холсте. */
+  const present = (target: WebGLRenderTarget, number: number) => {
+    commands.push(PRESENT, images.targetOf(target).color, number);
+    planFlush();
+  };
+  return Object.assign(renderer, { createOverlay: (over: HTMLCanvasElement) => createOverlay({ engine, renderer, canvas: over, present }) });
 };
 
 export type Renderer = ReturnType<typeof createRenderer>;

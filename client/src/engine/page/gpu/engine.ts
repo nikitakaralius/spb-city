@@ -18,7 +18,9 @@ export interface Engine {
   free_image(id: number): void;
   sampler(sampling: string): number;
   bindings(program: number, classes: string, textures: Uint32Array, samplers: Uint32Array): number;
-  resize(width: number, height: number): void;
+  /** прозрачный холст поверх игры: отдаёт его номер, у холста игры ноль */
+  overlay(canvas: HTMLCanvasElement): number;
+  resize(screen: number, width: number, height: number): void;
   run(commands: Uint32Array, numbers: Uint8Array, turn: number, isTimed: boolean): void;
   /** тройки: номер отправки, миллисекунды, видно ли; -1 там, о чём не спрашивали */
   answers(): Float64Array;
