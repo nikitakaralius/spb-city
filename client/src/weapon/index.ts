@@ -14,7 +14,9 @@ import { WEAPONS } from './catalog.ts';
 import { FOUND, MEDKIT, MODULE } from './crates/grid.ts';
 import { createKits } from './crates/kits.ts';
 import { createCrates } from './crates.ts';
+import { createHeft } from './heft.ts';
 import { createHipfire, scatter } from './hipfire.ts';
+import { createIdle, heaviness } from './idle.ts';
 import { createHud } from './hud.ts';
 import { ICONS } from './icons.ts';
 import { listenInput } from './input.ts';
@@ -38,6 +40,7 @@ import { createSearch } from './search.ts';
 import { createShells } from './shells.ts';
 import { createSmoke } from './smoke.ts';
 import { createSprint } from './sprint.ts';
+import { createSwing } from './swing.ts';
 import * as mechanics from './trigger.ts';
 import { createGunVoice } from './voice.ts';
 import { createVolley } from './volley.ts';
@@ -116,6 +119,9 @@ export const startWeapon = (game: Game, { people, gunModels, witness, onShot, as
   const { ammo } = arsenal;
   const state: GunState = { ...mechanics.createTrigger(), name: arsenal.slots[0], aiming: false, tracers: [] };
   const stance = createStance();
+  const heft = createHeft();
+  const idle = createIdle();
+  const swing = createSwing();
   const kits = createKits();
   const bags = createBags();
   const lower = createFollower();
@@ -280,7 +286,15 @@ export const startWeapon = (game: Game, { people, gunModels, witness, onShot, as
     const carried = bench.place(lean(sprint.place(state.name!, weapon, phase), footwork), MOUNTS[state.name!].away);
     held = holdWeapon(stance, { view, carried, recoil, aim: aim.value, carry: sprint.carry, breadth: breadthOf({ width: innerWidth, height: innerHeight }), phase, speed, dt });
     lower.step(Number(loot.searching), dt);
-    held = lowered(held, lower.value);
+    heft.step(dt, game.mode === 'walk' ? [game.player.velocityX ?? 0, game.player.velocityY ?? 0] : null, game.player.yaw);
+    idle.step(dt, {
+      speed,
+      busy: aim.value > 0 || state.trigger || stance.flash > 0 || Boolean(state.reload) || bench.open || loot.searching || stance.raise < 0.9 || sprint.carry > 0.05,
+      crouched: footwork.crouched,
+      weight: heaviness(view.time),
+    });
+    swing.step(dt, game.player.yaw, heaviness(view.time));
+    held = idle.place(swing.place(heft.place(lowered(held, lower.value), aim.value), aim.value));
     smoke.step(dt, optics.point(held, weapon.muzzle), optics.barrel(held));
   };
 

@@ -3,6 +3,8 @@ import { approach } from '../shared/smoothing.ts';
 import { eyePlace } from './aim.ts';
 import { REST } from './catalog.ts';
 import { rotate } from './projection.ts';
+import { heaviness } from './idle.ts';
+import { stride } from './walk.ts';
 import type { Player } from '../engine/page/player/placement.ts';
 import type { AimView } from './aim.ts';
 import type { Weapon } from './catalog.ts';
@@ -49,7 +51,7 @@ const FLASH_GONE = 0.12;
 /** На узком экране телефона оружие дальше от глаз, иначе закрывает улицу. */
 const NARROW_BACK = 0.12;
 
-const { abs, cos, hypot, min, sin } = Math;
+const { hypot, min } = Math;
 
 /** Как оружие держат: подъём, отдача ствола вверх, качание от поворотов, положение руки. */
 export const createStance = (): HoldState => ({
@@ -93,8 +95,6 @@ export const followPlayer = (stance: HoldState, { yaw, pitch, x, y }: Pick<Playe
   return walked / dt || 0;
 };
 
-const bob = (phase: number, strength: number) => [sin(phase * 2) * 0.007 * strength, -abs(cos(phase * 2)) * 0.008 * strength];
-
 /** Отдача крутит оружие вокруг кисти, при прицеливании вокруг прицела. */
 const kick = ({ offset, turn: steady }: Held, recoil: Recoil, { sight, kick: aimedKick }: AimView, aim: number) => {
   const strength = 1 + (aimedKick - 1) * aim;
@@ -107,16 +107,16 @@ const kick = ({ offset, turn: steady }: Held, recoil: Recoil, { sight, kick: aim
 /** Место оружия в осях камеры: carried с учётом бега, у глаза при aim равном 1. */
 export const holdWeapon = (stance: HoldState, { view, carried, recoil, aim, carry, breadth, phase, speed, dt }: Holding): Held => {
   const loose = 1 - aim * 0.8;
-  const [aside, up] = bob(phase, stance.pace * clamp(1 - carry, 0, 1));
+  const gait = stride(phase, stance.pace * clamp(1 - carry, 0, 1), heaviness(view.time));
   stance.pace = stance.pace * Math.exp(-dt * 8) + min(1, speed / 3) * approach(dt, 8);
   const hip = [carried.at[0] * (0.25 + 0.75 * breadth), carried.at[1], carried.at[2] - NARROW_BACK * (1 - breadth)];
   const place = mix(hip, eyePlace(view), aim);
   const offset = [
-    place[0] + (aside - stance.sway[0]) * loose,
-    place[1] + (up - stance.sway[1]) * loose - (1 - stance.raise) * 0.25,
-    place[2],
+    place[0] + (gait.at[0] - stance.sway[0]) * loose,
+    place[1] + (gait.at[1] - stance.sway[1]) * loose - (1 - stance.raise) * 0.25,
+    place[2] + gait.at[2] * loose,
   ].map((value, i) => value + stance.lift[i]);
-  const turn = [(stance.raise - 1) * 0.7, stance.sway[0] * 1.5 * loose, 0].map((value, i) => value + carried.turn[i] * (1 - aim) + stance.tilt[i]);
+  const turn = [(stance.raise - 1) * 0.7, stance.sway[0] * 1.5 * loose, 0].map((value, i) => value + carried.turn[i] * (1 - aim) + gait.turn[i] * (1 - aim) + stance.tilt[i]);
   return kick({ offset, turn }, recoil, view, aim);
 };
 

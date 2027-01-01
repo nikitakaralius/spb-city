@@ -4,6 +4,7 @@ import { lerp } from '../../../shared/math/scalar.ts';
 import { waveHeight } from '../../water/waves.ts';
 import { pushOutOfHulls, resolveParapets } from './barriers.ts';
 import { jumpHint } from './jump-key.ts';
+import { drift, keptAfterLanding, run } from './momentum.ts';
 import type { Flag } from '../../../shared/math/scalar.ts';
 import type { BodyState, WorldContext } from '../on-foot.ts';
 import type { PressedKeys } from '../placement.ts';
@@ -90,13 +91,14 @@ export function createWalk({
     const wantVx = (sinYaw * forwardInput + cosYaw * sideInput) * speed;
     const wantVy = (cosYaw * forwardInput - sinYaw * sideInput) * speed;
     const hasInput = forwardInput || sideInput;
-    const response = player.air && !step.isVaulting ? 1.1 : isOnIce ? (hasInput ? 1.05 : 0.42) : hasInput ? 9.5 : 12;
-    const blend = 1 - Math.exp(-dt * response);
-    body.velocityX += (wantVx - body.velocityX) * blend;
-    body.velocityY += (wantVy - body.velocityY) * blend;
-    if (!hasInput && !isOnIce && Math.abs(body.velocityX) + Math.abs(body.velocityY) < 0.06) {
-      body.velocityX = body.velocityY = 0;
+    if (isOnIce) {
+      const blend = 1 - Math.exp(-dt * (hasInput ? 1.05 : 0.42));
+      body.velocityX += (wantVx - body.velocityX) * blend;
+      body.velocityY += (wantVy - body.velocityY) * blend;
+      return;
     }
+    const move = player.air && !step.isVaulting ? drift : run;
+    [body.velocityX, body.velocityY] = move([body.velocityX, body.velocityY], [wantVx, wantVy], dt);
   };
   /** сдвигает игрока мелкими шагами; false, если по дороге сменился режим */
   const moveInSubsteps = (dt: number) => {
@@ -231,6 +233,9 @@ export function createWalk({
       if (player.eyeHeight <= standZ && player.verticalSpeed <= 0) {
         const sliding = hooks.player.land(-player.verticalSpeed, body.velocityX, body.velocityY);
         landingImpact(sliding ? 3 : -player.verticalSpeed);
+        const kept = sliding ? 1 : keptAfterLanding(-player.verticalSpeed);
+        body.velocityX *= kept;
+        body.velocityY *= kept;
         player.eyeHeight = standZ;
         player.verticalSpeed = 0;
         player.air = false;
