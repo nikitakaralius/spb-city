@@ -1,5 +1,5 @@
 [workspace]
-members = ["layout", "shaders", "renderer", "layout"]
+members = ["layout", "shaders", "renderer", "translate"]
 resolver = "3"
 
 [profile.release]
