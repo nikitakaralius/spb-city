@@ -50,6 +50,7 @@ export const createFootwork = (game: Game, { battle = false } = {}) => {
   const bar = createStaminaBar({ battle });
   const runSpeed = RUN[battle ? 'battle' : 'city'].run * ENGINE_RUN;
   let runs = false;
+  let agility = 1;
   let from: { x: number; y: number } | null = null;
   let hush: () => void = () => {};
   let stance: Stance = 'stand';
@@ -105,7 +106,7 @@ export const createFootwork = (game: Game, { battle = false } = {}) => {
   /** Как быстро игрок бежит, в долях обычного бега. Считается по пути, поэтому годится и для крыш. */
   const effortOf = (dt: number) => {
     const { x, y } = game.player;
-    const pace = from && dt ? Math.hypot(x - from.x, y - from.y) / dt / runSpeed : 0;
+    const pace = from && dt ? Math.hypot(x - from.x, y - from.y) / dt / (runSpeed * agility) : 0;
     from = { x, y };
     return runs && pace > LEAST_EFFORT ? Math.min(pace, FASTEST_EFFORT) : 0;
   };
@@ -203,8 +204,9 @@ export const createFootwork = (game: Game, { battle = false } = {}) => {
     dismount() {
       if (ride) stand();
     },
-    /** Можно ли бежать. Нажатый бег поднимает из приседа. */
-    run(wanted: unknown) {
+    /** Можно ли бежать. Нажатый бег поднимает из приседа. load: скорость бега с этим оружием, силы тратятся одинаково с любым. */
+    run(wanted: unknown, load = 1) {
+      agility = load;
       const pressed = wanted && !wantsRun;
       wantsRun = Boolean(wanted);
       if (pressed && stance === 'crouch') stand();

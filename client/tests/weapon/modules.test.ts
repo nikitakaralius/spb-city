@@ -170,7 +170,26 @@ test('Fit_LongMagazine_HoldsMoreAndReloadsSlower', () => {
 
   // Assert
   assert.equal(weapon.capacity, 45);
-  assert.equal(weapon.reload({ dry: false } as Parameters<Reload>[0]).duration, usual * 1.25);
+  assert.equal(weapon.reload({ dry: false } as Parameters<Reload>[0]).duration, usual * 1.5);
+});
+
+test('Fit_Magazines_BiggerAlwaysCostsSpeed', () => {
+  // Arrange
+  const modules = createModules();
+  const costs = (name: WeaponName, option: string) => {
+    modules.fit(name, 'magazine', option);
+    const { pace, aimTime, reload } = modules.factors(name);
+    return [-pace, aimTime, reload];
+  };
+
+  // Act
+  const free = NAMES.filter((name) => name !== 'shotgun').filter((name) => {
+    const track = RACKS[name].magazine.options.map((option) => costs(name, option.name));
+    return track.slice(1).some((cost, i) => cost.some((value, axis) => value <= track[i][axis]));
+  });
+
+  // Assert
+  assert.deepEqual(free, []);
 });
 
 test('Fit_SeveralModules_EffectsMultiply', () => {

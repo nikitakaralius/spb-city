@@ -130,7 +130,7 @@ export const createHooks = ({ prepare, start, battle = false }: HooksOptions) =>
       running(wanted: Flag, forward: number): Flag {
         const aiming = Boolean(parts?.weapon?.aiming);
         parts?.weapon?.holdBreath?.(aiming && Boolean(wanted));
-        const free = parts?.footwork ? parts.footwork.run(wanted && !aiming) : wanted;
+        const free = parts?.footwork ? parts.footwork.run(wanted && !aiming, parts.weapon?.agility?.()) : wanted;
         return parts?.weapon ? parts.weapon.running(free, forward) : free;
       },
       boost: (): number => parts?.weapon?.boost() ?? 1,
