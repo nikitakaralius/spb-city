@@ -1,7 +1,7 @@
 //! Всё, что лежит в видеокарте, по номерам, и выполнение команд.
 
 use crate::commands::{Command, Commands, Draw, Id, Pass};
-use crate::pipelines::{Layouts, Program, State};
+use crate::pipelines::{Layouts, Program, State, seen_by};
 use crate::questions::{Answer, Questions};
 use crate::textures::{Image, Sampling, Shape};
 use crate::tools::Tools;
@@ -112,7 +112,7 @@ impl Gpu {
         let module = |text: &str| {
             self.device.create_shader_module(ShaderModuleDescriptor { label: None, source: ShaderSource::Wgsl(text.to_owned().into()) })
         };
-        let program = Program { vertex: module(&about.vertex), fragment: module(&about.fragment), about };
+        let program = Program { vertex: module(&about.vertex), fragment: module(&about.fragment), seen_by: seen_by(&about), about };
         let id = self.next();
         self.programs.0.insert(id, program);
         Ok(id)
@@ -191,9 +191,10 @@ impl Gpu {
 
     /// Текстуры и сэмплеры программы по порядку её списка.
     pub fn bindings(&mut self, program: Id, classes: &str, textures: &[Id], samplers: &[Id]) -> Id {
-        let about = &self.programs.get(program).about;
-        let layout = self.layouts.textures(&self.device, about, classes);
-        let entries: Vec<BindGroupEntry> = about
+        let program = self.programs.get(program);
+        let layout = self.layouts.textures(&self.device, program, classes);
+        let entries: Vec<BindGroupEntry> = program
+            .about
             .textures
             .iter()
             .zip(textures.iter().zip(samplers))
@@ -372,9 +373,10 @@ impl Gpu {
                 pass.set_vertex_buffer(slot as u32, self.buffers.get(buffer).slice(u64::from(offset)..));
             }
         }
-        let range = draw.first..draw.first + draw.count;
         if draw.index == 0 {
-            pass.draw(range, 0..draw.instances);
+            for &[first, count, instance, instances] in draw.calls {
+                pass.draw(first..first + count, instance..instance + instances);
+            }
             return;
         }
         if bound.index != draw.index {
@@ -382,7 +384,9 @@ impl Gpu {
             let format = if draw.index_size == 4 { IndexFormat::Uint32 } else { IndexFormat::Uint16 };
             pass.set_index_buffer(self.buffers.get(draw.index).slice(..), format);
         }
-        pass.draw_indexed(range, 0, 0..draw.instances);
+        for &[first, count, instance, instances] in draw.calls {
+            pass.draw_indexed(first..first + count, 0, instance..instance + instances);
+        }
     }
 }
 

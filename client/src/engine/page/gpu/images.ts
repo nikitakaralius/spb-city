@@ -1,5 +1,5 @@
 import { CanvasTexture, DepthTexture, UnsignedShort4444Type, UnsignedShort5551Type } from 'three';
-import { describeSampling, expandShorts, textureFormat } from './formats.ts';
+import { describeSampling, expandShorts, samplingKey, textureFormat } from './formats.ts';
 import type { Engine } from './engine.ts';
 import type { Texture, WebGLRenderTarget } from 'three';
 
@@ -80,7 +80,8 @@ export const createImages = ({ engine, features, flush, turn, discard, shrink }:
   const isFloatSmooth = features.includes('FLOAT32_FILTERABLE');
   const images = new WeakMap<Texture, StoredImage>();
   const targets = new WeakMap<WebGLRenderTarget, StoredTarget>();
-  const samplers = new Map<string, number>();
+  const samplers = new Map<number, number>();
+  const noTexture = new DepthTexture(1, 1);
   const empty: { [kind: string]: StoredImage } = {};
 
   const create = (shape: { [name: string]: unknown }) =>
@@ -188,9 +189,10 @@ export const createImages = ({ engine, features, flush, turn, discard, shrink }:
     classOf: (image: StoredImage, kind: string) =>
       kind.endsWith('Shadow') ? 'd' : image.format.startsWith('depth') || (image.format.endsWith('32float') && !isFloatSmooth) ? 'n' : 'f',
     sampler: (texture: Texture | null | undefined, kind: string) => {
-      const description = describeSampling(texture ?? new DepthTexture(1, 1), kind);
-      let id = samplers.get(description);
-      if (id === undefined) samplers.set(description, (id = engine.sampler(description)));
+      const sampled = texture ?? noTexture;
+      const key = samplingKey(sampled, kind);
+      let id = samplers.get(key);
+      if (id === undefined) samplers.set(key, (id = engine.sampler(describeSampling(sampled, kind))));
       return id;
     },
     targetOf: (target: WebGLRenderTarget) => {

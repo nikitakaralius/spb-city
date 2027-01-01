@@ -58,6 +58,13 @@ const MIN_FILTERS: { [filter: number]: [min: string, mip: string] } = {
   [LinearMipmapLinearFilter]: ['linear', 'linear'],
 };
 
+/** Всё, что влияет на чтение картинки, одним числом: у three эти виды идут от 1000 до 1008. */
+export const samplingKey = (texture: Texture & { wrapR?: number }, kind: string) => {
+  const wraps = (texture.wrapS - 1000) * 9 + (texture.wrapT - 1000) * 3 + ((texture.wrapR ?? ClampToEdgeWrapping) - 1000);
+  const filters = (texture.magFilter - 1000) * 9 + (texture.minFilter - 1000);
+  return ((wraps * 81 + filters) * 17 + Math.min(16, texture.anisotropy)) * 3 + (kind === 'n' ? 0 : kind === 'd' ? 1 : 2);
+};
+
 /** Как читать картинку. n: соседние точки не смешивать, d: сравнивать глубину. */
 export const describeSampling = (texture: Texture & { wrapR?: number }, kind: string) => {
   const [min, mip] = kind === 'n' ? ['nearest', 'nearest'] : MIN_FILTERS[texture.minFilter] ?? ['nearest', 'nearest'];

@@ -99,8 +99,18 @@ export const describeDepth = (material: Material, format: string) => ({
 
 export const describeCull = ({ side }: Material) => (side === DoubleSide ? null : side === BackSide ? 'front' : 'back');
 
-/** Одно число на всё, что влияет на конвейер: сравнивать его быстрее, чем описание. */
-export const stateKey = (material: Material) =>
+const isOn = (flag: boolean) => (flag ? 1 : 0);
+
+/** Всё, что влияет на конвейер. Обычно хватает числа: сравнивать его быстрее, чем описание. */
+export const stateKey = (material: Material): number | string => {
+  if (material.blending === CustomBlending || material.polygonOffset) return longKey(material);
+  const flags =
+    isOn(material.transparent) | (isOn(material.premultipliedAlpha) << 1) | (isOn(material.depthTest) << 2) |
+    (isOn(material.depthWrite) << 3) | (isOn(material.colorWrite) << 4) | (isOn(material.alphaToCoverage) << 5);
+  return flags | (material.blending << 6) | (material.depthFunc << 10) | (material.side << 14);
+};
+
+const longKey = (material: Material) =>
   `${material.blending},${material.transparent ? 1 : 0}${material.premultipliedAlpha ? 1 : 0}${material.depthTest ? 1 : 0}${material.depthWrite ? 1 : 0}${material.colorWrite ? 1 : 0}${material.alphaToCoverage ? 1 : 0},${material.depthFunc},${material.side},${
     material.blending === CustomBlending
       ? `${material.blendSrc},${material.blendDst},${material.blendEquation},${material.blendSrcAlpha},${material.blendDstAlpha},${material.blendEquationAlpha}`

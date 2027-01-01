@@ -6,6 +6,7 @@ import { createPipelineBuilder } from './pipeline-builder.ts';
 import { COPY, CommandList, DRAW, FILL, MIPMAPS, NumberList, PASS, PRESENT, PROBE_BEGIN, PROBE_END, RESOLVE_DEPTH } from './lists.ts';
 import { createPrograms } from './programs.ts';
 import { createQuestions } from './questions.ts';
+import { createSlicing } from './slicing.ts';
 import { collectItems } from './scene.ts';
 import { stateKey } from './states.ts';
 import { describeValue, writeValue } from './values.ts';
@@ -14,7 +15,8 @@ import type { Engine, EngineAbout, Field } from './engine.ts';
 import type { Item, OpaqueSort } from './scene.ts';
 import type { Program } from './programs.ts';
 import type { StandIn } from './context.ts';
-import type { StoredBuffer } from './buffers.ts';
+import type { Layout, StoredBuffer } from './buffers.ts';
+import type { Kind } from './slicing.ts';
 import type { StoredImage, StoredTarget } from './images.ts';
 
 interface Uniforms {
@@ -31,10 +33,15 @@ interface Use {
   turn: number;
   pipeline: number;
   mirrored: number;
-  state: string;
+  state: number | string;
+  version: number;
+  isSoft: boolean;
+  layout: Layout;
+  /** что лежит в строках сетки, если её можно резать */
+  kind: Kind | null;
   classes: string;
   images: StoredImage[];
-  textures: string;
+  groups: Map<string, number>;
   bindings: number;
   /** числа материала в буфере, -1 пока не записаны */
   own: number;
@@ -62,6 +69,8 @@ interface Ready {
   first: number;
   count: number;
   instances: number;
+  /** участки индексов или экземпляров, которые видит камера, парами; null: рисовать целиком */
+  ranges: number[] | null;
 }
 
 const cut = ({ x, y, z, w }: { x: number; y: number; z: number; w: number }, { width, height }: StoredTarget): Rect => {
@@ -86,7 +95,7 @@ export const createGpuRenderer = (engine: Engine, canvas: HTMLCanvasElement, sha
   const context = createContext(readGpuName(), standIn);
   const info = { render: { calls: 0, triangles: 0, points: 0, frame: 0 }, memory: { geometries: 0, textures: 0 }, programs: [], autoReset: true, reset: () => {} };
   const properties = new WeakMap<object, object>();
-  const uses = new WeakMap<Material, Map<string, Use>>();
+  const uses = new WeakMap<Material, Use[]>();
   const clearColor = new Color(0);
   let clearAlpha = 0;
   let turn = 0;
@@ -141,6 +150,8 @@ export const createGpuRenderer = (engine: Engine, canvas: HTMLCanvasElement, sha
   const buffers = createBuffers({ ...shared, standIn, discard: (id) => discardedBuffers.push(id) });
   const images = createImages({ ...shared, features, shrink, discard: (id) => discardedImages.push(id) });
   const programs = createPrograms(engine, builder);
+  const slicing = createSlicing();
+  const toScreen = new Matrix4();
   const nothing = engine.buffer(16, false);
   engine.write_buffer(nothing, 0, new Uint8Array(new Float32Array([0, 0, 0, 1]).buffer));
   const zero: StoredBuffer = { id: nothing, version: 0, bytes: 16, usedIn: -1, rows: Infinity, size: 4, places: 4, isNormalized: false };
@@ -255,8 +266,9 @@ export const createGpuRenderer = (engine: Engine, canvas: HTMLCanvasElement, sha
     return start;
   };
 
-  const createUse = (material: ShaderMaterial, program: Program): Use => ({
-    program, pass: -1, turn: -1, pipeline: 0, mirrored: 0, state: '', classes: '', images: [], textures: '', bindings: 0, own: -1, shared: 0,
+  const createUse = (material: ShaderMaterial, program: Program, layout: Layout, isSoft: boolean): Use => ({
+    layout, isSoft, version: material.version, kind: slicing.kindOf(material.vertexShader),
+    program, pass: -1, turn: -1, pipeline: 0, mirrored: 0, state: '', classes: '', images: [], groups: new Map(), bindings: 0, own: -1, shared: 0,
     matrix: program.own.find(({ name }) => name === 'modelMatrix') ?? null,
     overrides: program.uses_shared ? gameFields.filter(({ name }) => material.uniforms[name] && material.uniforms[name] !== sharedUniforms[name] && !program.own.some((field) => field.name === name)) : [],
   });
@@ -274,14 +286,15 @@ export const createGpuRenderer = (engine: Engine, canvas: HTMLCanvasElement, sha
     use.images = bound.map(({ image }) => image);
     use.classes = bound.map(({ letter }) => letter).join('');
     const textures = bound.map(({ image, sampler }) => `${image.id}:${sampler}`).join();
-    if (textures !== use.textures || !use.bindings) {
-      use.textures = textures;
+    use.bindings = use.groups.get(textures) ?? 0;
+    if (!use.bindings) {
       use.bindings = engine.bindings(
         program.id,
         use.classes,
         Uint32Array.from(bound, ({ image }) => image.id),
         Uint32Array.from(bound, ({ sampler }) => sampler),
       );
+      use.groups.set(textures, use.bindings);
     }
     use.state = stateKey(material);
     use.pipeline = programs.pipelineFor(program, material, use.state, use.classes, at.to, false, !renderer.sortObjects);
@@ -291,14 +304,14 @@ export const createGpuRenderer = (engine: Engine, canvas: HTMLCanvasElement, sha
   const useOf = (material: ShaderMaterial, geometry: BufferGeometry) => {
     const layout = buffers.layoutOf(geometry);
     let known = uses.get(material);
-    if (!known) uses.set(material, (known = new Map()));
+    if (!known) uses.set(material, (known = []));
     const isSoft = material.alphaToCoverage && at.to.samples > 1;
-    const key = `${material.version}|${isSoft ? 1 : 0}|${layout.key}`;
-    let use = known.get(key);
+    let use: Use | undefined;
+    for (const one of known) if (one.layout.key === layout.key && one.isSoft === isSoft && one.version === material.version) use = one;
     if (!use) {
       const program = programs.programFor(material, layout, isSoft);
       if (!program) return null;
-      known.set(key, (use = createUse(material, program)));
+      known.push((use = createUse(material, program, layout, isSoft)));
     }
     if (use.pass !== pass) refreshUse(use, material);
     return use;
@@ -313,7 +326,15 @@ export const createGpuRenderer = (engine: Engine, canvas: HTMLCanvasElement, sha
     if (!(instances > 0)) return null;
     const use = useOf(material, geometry);
     if (!use?.pipeline) return null;
-    const { columns } = buffers.layoutOf(geometry);
+    const { drawRange } = geometry;
+    const rows = geometry.index?.count ?? 0;
+    const first = Math.max(0, drawRange.start, group?.start ?? 0);
+    // нарезать надо до загрузки: после неё игра выбрасывает массивы
+    const layout = buffers.layoutOf(geometry);
+    const last = Math.min(drawRange.start + drawRange.count, rows, group ? group.start + group.count : Infinity);
+    const ranges = use.kind && slicing.seen(use.kind, item.object, geometry, layout.attributes, material.uniforms, toScreen, pass, isInstanced ? 0 : first, isInstanced ? instances : last - first);
+    if (ranges?.length === 0) return null;
+    const { columns } = layout;
     const stored: StoredBuffer[] = [];
     const strides: number[] = [];
     const isPerInstance: boolean[] = [];
@@ -334,12 +355,10 @@ export const createGpuRenderer = (engine: Engine, canvas: HTMLCanvasElement, sha
     }
     const index = geometry.index ? buffers.store(geometry.index, true, 1, false) : null;
     const limit = geometry.index ? geometry.index.count : Math.min(vertices, geometry.attributes.position?.count ?? Infinity);
-    const { drawRange } = geometry;
-    const first = Math.max(0, drawRange.start, group?.start ?? 0);
     const end = Math.min(drawRange.start + drawRange.count, limit, group ? group.start + group.count : Infinity);
     const count = end - first;
     if (!(count > 0) || count === Infinity || !(instances > 0)) return null;
-    return { use, item, buffers: stored, strides, isPerInstance, index, isWide: geometry.index?.array instanceof Uint32Array, first, count, instances };
+    return { ranges, use, item, buffers: stored, strides, isPerInstance, index, isWide: geometry.index?.array instanceof Uint32Array, first, count, instances };
   };
 
   const ownFor = (use: Use, { material, object }: Item) => {
@@ -360,7 +379,7 @@ export const createGpuRenderer = (engine: Engine, canvas: HTMLCanvasElement, sha
     return start;
   };
 
-  const emit = ({ use, item, buffers: stored, strides, isPerInstance, index, isWide, first, count, instances }: Ready) => {
+  const emit = ({ use, item, buffers: stored, strides, isPerInstance, index, isWide, first, count, instances, ranges }: Ready) => {
     const { object, material } = item;
     if (use.turn !== turn || use.own < 0) {
       use.turn = turn;
@@ -376,11 +395,16 @@ export const createGpuRenderer = (engine: Engine, canvas: HTMLCanvasElement, sha
     visibility?.begin();
     const own = ownFor(use, item);
     const isPoints = use.program.is_points;
+    const isSliced = (item.geometry as InstancedBufferGeometry).isInstancedBufferGeometry;
     for (const buffer of stored) buffer.usedIn = turn;
     for (let copy = 0; copy < (isPoints ? instances : 1); copy++) {
       commands.push(DRAW, pipeline, use.bindings, use.shared * 4, own * 4);
-      commands.push(index?.id ?? 0, isWide ? 4 : 2, isPoints ? 0 : first, isPoints ? 4 : count, isPoints ? count : instances, stored.length);
+      commands.push(index?.id ?? 0, isWide ? 4 : 2, stored.length, ranges ? ranges.length / 2 : 1);
       for (let i = 0; i < stored.length; i++) commands.push(stored[i].id, isPoints ? (isPerInstance[i] ? copy : first) * (strides[i] ?? 0) : 0);
+      if (isPoints) commands.push(0, 4, 0, count);
+      else if (!ranges) commands.push(first, count, 0, instances);
+      else if (isSliced) for (let i = 0; i < ranges.length; i += 2) commands.push(first, count, ranges[i], ranges[i + 1]);
+      else for (let i = 0; i < ranges.length; i += 2) commands.push(ranges[i], ranges[i + 1], 0, instances);
     }
     if (index) index.usedIn = turn;
     visibility?.end();
@@ -393,6 +417,7 @@ export const createGpuRenderer = (engine: Engine, canvas: HTMLCanvasElement, sha
     if (scene.matrixWorldAutoUpdate) scene.updateMatrixWorld();
     if (!from.parent && from.matrixWorldAutoUpdate) from.updateMatrixWorld();
     camera = from;
+    toScreen.multiplyMatrices(from.projectionMatrix, from.matrixWorldInverse);
     pass++;
     const ready: Ready[] = [];
     for (const item of collectItems(scene, camera, renderer.sortObjects, opaqueSort)) {

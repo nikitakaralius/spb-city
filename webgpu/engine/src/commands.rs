@@ -47,9 +47,8 @@ pub struct Draw<'a> {
     pub index: Id,
     /// байт на индекс: 2 или 4
     pub index_size: u32,
-    pub first: u32,
-    pub count: u32,
-    pub instances: u32,
+    /// участки: первая вершина, сколько их, первый экземпляр, сколько их
+    pub calls: &'a [[u32; 4]],
 }
 
 #[derive(Debug, PartialEq)]
@@ -119,11 +118,12 @@ impl<'a> Iterator for Commands<'a> {
                 })
             }
             DRAW => {
-                let [pipeline, bindings, shared, own, index, index_size, first, count, instances, buffers] = *self.take()?;
+                let [pipeline, bindings, shared, own, index, index_size, buffers, calls] = *self.take()?;
                 let (pairs, rest) = self.0.split_at_checked(buffers as usize * 2)?;
+                let (calls, rest) = rest.split_at_checked(calls as usize * 4)?;
                 self.0 = rest;
                 let buffers = pairs.as_chunks::<2>().0;
-                Command::Draw(Draw { pipeline, bindings, shared, own, buffers, index, index_size, first, count, instances })
+                Command::Draw(Draw { pipeline, bindings, shared, own, buffers, index, index_size, calls: calls.as_chunks::<4>().0 })
             }
             PROBE_BEGIN => Command::ProbeBegin,
             PROBE_END => Command::ProbeEnd,
@@ -146,12 +146,15 @@ mod tests {
 
     #[test]
     fn next_draw_reads_its_buffers_and_stops_before_next_command() {
-        let words = [DRAW, 7, 8, 0, 256, 9, 2, 3, 6, 1, 2, 10, 0, 11, 16, PRESENT, 5];
+        let words = [DRAW, 7, 8, 0, 256, 9, 2, 2, 2, 10, 0, 11, 16, 3, 6, 0, 1, 12, 9, 0, 1, PRESENT, 5];
 
         let commands: Vec<Command> = Commands(&words).collect();
 
         let Command::Draw(draw) = &commands[0] else { panic!("первая команда не рисует") };
-        assert_eq!((draw.pipeline, draw.own, draw.count, draw.buffers), (7, 256, 6, &[[10, 0], [11, 16]][..]));
+        assert_eq!(
+            (draw.pipeline, draw.own, draw.buffers, draw.calls),
+            (7, 256, &[[10, 0], [11, 16]][..], &[[3, 6, 0, 1], [12, 9, 0, 1]][..])
+        );
         assert_eq!(commands[1], Command::Present { texture: 5 });
     }
 

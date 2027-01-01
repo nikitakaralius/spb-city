@@ -56,7 +56,7 @@ const connect = async (port: string) => {
 };
 
 /** Chrome без окна со своим временным профилем. close() убирает и его, и профиль. */
-export const openBrowser = async ({ phone = false } = {}) => {
+export const openBrowser = async ({ phone = false, size = DESKTOP } = {}) => {
   const profile = mkdtempSync(join(tmpdir(), 'spb-play-'));
   const flags = ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--mute-audio'];
   if (process.platform === 'darwin') flags.push('--use-angle=metal');
@@ -103,11 +103,12 @@ export const openBrowser = async ({ phone = false } = {}) => {
 
     await send('Runtime.enable');
     await send('Page.enable');
-    await send('Emulation.setDeviceMetricsOverride', phone ? PHONE : DESKTOP);
+    await send('Emulation.setDeviceMetricsOverride', phone ? PHONE : size);
     if (phone) await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
 
     return {
       errors,
+      send,
       run,
       close,
       go: (url: string) => send('Page.navigate', { url }),

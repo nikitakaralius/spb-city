@@ -8,6 +8,20 @@ pub struct Program {
     pub vertex: ShaderModule,
     pub fragment: ShaderModule,
     pub about: translate::Program,
+    /// каким шейдерам нужна каждая картинка
+    pub seen_by: Vec<ShaderStages>,
+}
+
+/// По тексту шейдеров видно, кому нужна картинка. Тексты длинные, поэтому ищем один раз.
+pub fn seen_by(about: &translate::Program) -> Vec<ShaderStages> {
+    let find = |name: &str| {
+        let name = format!("{name}_t");
+        let mut stages = ShaderStages::empty();
+        stages.set(ShaderStages::VERTEX, about.vertex.contains(&name));
+        stages.set(ShaderStages::FRAGMENT, about.fragment.contains(&name));
+        stages
+    };
+    about.textures.iter().map(|texture| find(&texture.name)).collect()
 }
 
 #[derive(Deserialize)]
@@ -84,20 +98,12 @@ impl Layouts {
         Self { shared: numbers(device, "shared"), own: numbers(device, "own"), textures: HashMap::new() }
     }
 
-    pub fn textures(&mut self, device: &Device, about: &translate::Program, classes: &str) -> &BindGroupLayout {
-        let visible = |name: &str| {
-            let name = format!("{name}_t");
-            let mut stages = ShaderStages::empty();
-            stages.set(ShaderStages::VERTEX, about.vertex.contains(&name));
-            stages.set(ShaderStages::FRAGMENT, about.fragment.contains(&name));
-            stages
-        };
-        let parts = about.textures.iter().zip(classes.chars());
-        let key = parts.clone().map(|(texture, class)| format!("{}{class}{:?}", texture.kind, visible(&texture.name).bits())).collect();
+    pub fn textures(&mut self, device: &Device, program: &Program, classes: &str) -> &BindGroupLayout {
+        let parts = program.about.textures.iter().zip(&program.seen_by).zip(classes.chars());
+        let key = parts.clone().map(|((texture, stages), class)| format!("{}{class}{:?}", texture.kind, stages.bits())).collect();
         self.textures.entry(key).or_insert_with(|| {
             let entries: Vec<BindGroupLayoutEntry> = parts
-                .flat_map(|(texture, class)| {
-                    let visibility = visible(&texture.name);
+                .flat_map(|((texture, &visibility), class)| {
                     [(texture.binding, image(&texture.kind, class)), (texture.binding + 1, sampler(class))]
                         .map(|(binding, ty)| BindGroupLayoutEntry { binding, visibility, ty, count: None })
                 })
@@ -107,8 +113,7 @@ impl Layouts {
     }
 
     pub fn pipeline(&mut self, device: &Device, program: &Program, state: &State) -> RenderPipeline {
-        self.textures(device, &program.about, &state.textures);
-        let textures = self.textures(device, &program.about, &state.textures).clone();
+        let textures = self.textures(device, program, &state.textures).clone();
         let layout = device.create_pipeline_layout(&PipelineLayoutDescriptor {
             label: None,
             bind_group_layouts: &[Some(&self.shared), Some(&self.own), Some(&textures)],

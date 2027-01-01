@@ -87,7 +87,7 @@ export const createPrograms = (engine: Engine, builder: PipelineBuilder) => {
       return program;
     },
     /** Номер конвейера. 0: ещё собирается в фоне, а ждать этот проход не велел. */
-    pipelineFor: (program: Program, material: Material, state: string, classes: string, to: StoredTarget, isMirrored: boolean, canWait: boolean) => {
+    pipelineFor: (program: Program, material: Material, state: number | string, classes: string, to: StoredTarget, isMirrored: boolean, canWait: boolean) => {
       const key = `${program.id}|${state}|${classes}|${to.format}|${to.depthFormat}|${to.samples}|${isMirrored ? 1 : 0}`;
       let id = pipelines.get(key);
       if (id === undefined || (!id && !canWait)) {
