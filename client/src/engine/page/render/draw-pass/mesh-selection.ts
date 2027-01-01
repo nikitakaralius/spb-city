@@ -10,7 +10,7 @@ import { leanMode } from '../../tiles/visibility.ts';
 import { player } from '../../player/placement.ts';
 import { renderFrameState, waterProbe } from '../render-frame.ts';
 import { postProcessingState } from '../post-processing.ts';
-import { isSphereVisible, isBoxVisible, frustumPlanes } from './view-frustum.ts';
+import { areBoundsVisible, isSphereVisible, isBoxVisible, frustumPlanes } from './view-frustum.ts';
 import { cullBlocks } from './tile-blocks.ts';
 import { horizonOcclusion, farShaderDistances } from '../draw-pass.ts';
 import type { BatchState } from '../draw-batching/batch-state.ts';
@@ -83,6 +83,9 @@ const isMeshNeeded = (mesh: EngineMesh, meshInfo: BatchState, geometry: EngineGe
     ) {
       return false;
     }
+  }
+  if (meshInfo.bounds && !areBoundsVisible(meshInfo.bounds)) {
+    return false;
   }
   if (
     selection.pass != 'd' &&

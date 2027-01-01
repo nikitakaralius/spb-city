@@ -22,7 +22,11 @@ export interface VehicleKit {
   ) => EngineMesh;
   Geometry: typeof InstancedBufferGeometry;
   Attribute: typeof BufferAttribute;
+  isInSight: (pass: string, x: number, y: number, z: number, radius: number) => boolean;
 }
+
+/** с запасом на крен и длинный кузов */
+const REACH = 4;
 
 export const vehicleRender = (() => {
   // Vertex components in the model's right/up/forward coordinate system.
@@ -54,7 +58,7 @@ export const vehicleRender = (() => {
     return { position, normal, color, aHub, index: new Uint16Array(bytes.buffer, count * 16) };
   }
 
-  function createRenderer({ add, Geometry, Attribute }: VehicleKit) {
+  function createRenderer({ add, Geometry, Attribute, isInSight }: VehicleKit) {
     const uniform = () => ({ value: new Float32Array(4) });
     function shape({index,...fields}:BodyData) {
       const geometry:EngineGeometry = new Geometry();
@@ -74,6 +78,10 @@ export const vehicleRender = (() => {
       const uniforms={uVehicle,uChassis,uWheels,uLights,uSeat};
       const meshes=shapes.map((g,i)=>add(g,physicalVehicleVertex,physicalVehicleFragment,uniforms,'',
         i===2 ? {side:2, transparent:true, depthWrite:false, noShadow:true, renderOrder:6} : {side:2}));
+      for(const mesh of meshes) mesh.userData.cut=(pass)=>{
+        const [x,y,z]=uVehicle.value;
+        return isInSight(pass,x,y+1,z,REACH);
+      };
       return { meshes, uVehicle,uChassis,uWheels,uLights,uSeat };
     }
     type Layer=ReturnType<typeof instance>;

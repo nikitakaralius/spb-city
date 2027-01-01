@@ -76,7 +76,7 @@ test('actual renderer batches occupants inside one car and excludes the personal
   type TestMesh={userData:{on?:boolean};uniforms:Parameters<VehicleKit['add']>[3];options:Parameters<VehicleKit['add']>[5]};
   const meshes:TestMesh[]=[];
   const frame=vehicleRender.createRenderer({
-    Geometry:InstancedBufferGeometry,Attribute:BufferAttribute,
+    Geometry:InstancedBufferGeometry,Attribute:BufferAttribute,isInSight:()=>true,
     add(geometry,vert,frag,uniforms,_,options){
       const mesh={geometry,uniforms,options,vert,frag,userData:{}};
       meshes.push(mesh);

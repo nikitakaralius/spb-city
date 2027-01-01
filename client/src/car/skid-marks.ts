@@ -3,7 +3,7 @@ import skidFragment from './shaders/skid.frag.glsl';
 import type { BufferAttribute } from 'three';
 import type { DrawKit } from '../world/instances.ts';
 
-export type SkidKit = Pick<DrawKit, 'add' | 'Geometry' | 'Attribute'>;
+export type SkidKit = Pick<DrawKit, 'add' | 'Geometry' | 'Attribute' | 'isInSight'>;
 
 /** где след колеса закончился: точка, два края и чернота */
 interface Tail {

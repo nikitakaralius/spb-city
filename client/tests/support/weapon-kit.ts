@@ -7,7 +7,7 @@ export interface MeshDouble {
   uniforms: object;
   defines: object;
   options: object;
-  userData: { on?: boolean };
+  userData: { on?: boolean; cut?: (pass: string) => unknown };
 }
 
 export type KitDouble = DrawKit & { meshes: MeshDouble[] };
@@ -42,7 +42,7 @@ export const createKit = (): KitDouble => {
     meshes.push(mesh);
     return mesh;
   };
-  return { meshes, add, Geometry, Attribute, InstancedAttribute } as unknown as KitDouble;
+  return { meshes, add, Geometry, Attribute, InstancedAttribute, isInSight: () => true } as unknown as KitDouble;
 };
 
 /** Экземпляры сетки: первая и вторая четвёрки чисел каждого экземпляра. */

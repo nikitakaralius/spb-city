@@ -22,6 +22,7 @@ import { showToast } from '../ui/hud.ts';
 import { riddenTram } from '../player/tram-mode.ts';
 import { isMapOpen, toggleCityMap } from '../ui/city-map.ts';
 import { clamp } from '../../shared/math/scalar.ts';
+import { isInSight } from '../render/draw-pass/in-sight.ts';
 import type { Road } from '../../shared/city/decode/roads-and-water.ts';
 import type { TrafficSignals } from '../../shared/traffic/signals.ts';
 import type { StandingCar, StreetCar } from './cars/car-record.ts';
@@ -337,6 +338,7 @@ function drawVehicles(dt: number, isTrafficHidden?: Flag) {
       add: addMesh,
       Geometry: InstancedBufferGeometry,
       Attribute: BufferAttribute,
+      isInSight,
     },
     playerCar,
   );

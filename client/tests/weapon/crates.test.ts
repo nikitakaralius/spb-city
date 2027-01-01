@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { createGame } from '../support/game.ts';
 import { loadCrates } from '../support/subjects/crates.ts';
 import { createKit, instancesOf } from '../support/weapon-kit.ts';
+import { createLayer } from '../../src/weapon/crates/layer.ts';
 import type { Cell } from '../../src/weapon/crates/grid.ts';
 
 const { armsIn, CITY, createCrates } = await loadCrates();
@@ -117,4 +118,27 @@ test('Draw_NewCrate_GrowsAtItsPlace', () => {
   const [, [size]] = shown.find(([[x]]) => Math.abs(x - crate.x) < 1e-3)!;
   assert.equal(shown.length, 25);
   assert.ok(size > 0.4 && size < 0.7);
+});
+
+test('DrawCrates_SomeOutOfSight_ShowsOnlyVisibleAndReturnsThemLater', () => {
+  // Arrange
+  const kit = createKit();
+  let border = Infinity;
+  const show = createLayer(() => [1, 0, 0, 0, 1, 0, 1, 1, 1], 4);
+  const crates = [5, 15, 25].map((x) => ({ x, y: 0, height: 0, yaw: 0, size: 1 }));
+  show({ ...kit, isInSight: (_pass: string, x: number) => x < border }, crates);
+  const [mesh] = kit.meshes;
+  const shown = () => {
+    mesh.userData.cut!('m');
+    return instancesOf(mesh).length;
+  };
+
+  // Act
+  const counts = [Infinity, 20, 0, 30].map((next) => {
+    border = next;
+    return shown();
+  });
+
+  // Assert
+  assert.deepEqual(counts, [3, 2, 0, 3]);
 });

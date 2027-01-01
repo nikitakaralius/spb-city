@@ -3,7 +3,9 @@ import { clipState } from '../reflection.ts';
 import { getHills } from '../../../shared/city/hills.ts';
 import { riseAt } from '../hills.ts';
 import { sharedUniforms } from '../shared-uniforms.ts';
+import { touchesView } from './bounds.ts';
 import type { Sphere } from 'three';
+import type { Bounds } from './bounds.ts';
 
 const frustum = new Frustum();
 
@@ -53,6 +55,9 @@ export const isSphereVisible = (sphere: Sphere) => {
   }
   return true;
 };
+
+export const areBoundsVisible = (bounds: Bounds) =>
+  touchesView(frustumPlanes, bounds, riseInView((bounds[0] + bounds[1]) / 2, (bounds[4] + bounds[5]) / 2), 1 + (hasHills() ? SLOPE : 0));
 
 export const isBoxVisible = (box: number[], halfSize: number) => {
   const rise = riseInView(box[0], box[2]);

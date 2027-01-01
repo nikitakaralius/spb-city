@@ -23,7 +23,7 @@ import { makeUniform } from '../render/shared-uniforms.ts';
 import { isMobile, renderHeight } from '../render/webgl-renderer.ts';
 import { createMaterial } from '../render/materials.ts';
 import { isLightDesktop, qualityLevel } from '../boot/quality-level.ts';
-import { addMesh, scene, uploadQueue } from '../render/mesh-registry.ts';
+import { addMesh, scene, uploadQueue, withBoundingSphere } from '../render/mesh-registry.ts';
 import { releaseAfterUpload } from '../tiles/tile-assembly/kit.ts';
 import { tileMatrix } from '../tiles/tile-assembly.ts';
 import { tileStreamingState } from '../tiles/tile-streaming.ts';
@@ -70,6 +70,9 @@ export let buildQueue: GeneratorQueue;
 export let stepTowerLods = () => {};
 
 export const landmarkEntries: LandmarkEntry[] = [];
+
+/** Дворцовый мост со спусками и поднятыми створками, м от середины */
+const BRIDGE_REACH = 300;
 
 const landmarkFarLimits = [2200, 3800, 6000];
 
@@ -465,15 +468,21 @@ export function addLandmarks(payload: LandmarksPayload) {
   groundHeightState.palaceBridge.fixedSpan = {
     w: (along: number, across: number): Vec2 => [centerX + along * axisX + across * axisY, -centerY - along * axisY + across * axisX],
   };
-  addLandmarkMesh(wrapShape(payload.fixedSpan));
+  const nearBridge = (mesh: EngineMesh) => {
+    withBoundingSphere(mesh.geometry, centerX, 0, -centerY, BRIDGE_REACH);
+    return mesh;
+  };
+  nearBridge(addLandmarkMesh(wrapShape(payload.fixedSpan)));
   for (const [leafShape, hinge, side] of [
     [wrapShape(payload.startLeaf), groundHeightState.palaceBridge.startHinge, 1],
     [wrapShape(payload.endLeaf), groundHeightState.palaceBridge.endHinge, -1],
   ] as [ReturnType<typeof wrapShape>, number[], number][]) {
     const leafMatrix = new Matrix4();
-    const leafMesh = addLandmarkMesh(leafShape, {
-      uMat: makeUniform(leafMatrix),
-    });
+    const leafMesh = nearBridge(
+      addLandmarkMesh(leafShape, {
+        uMat: makeUniform(leafMatrix),
+      }),
+    );
     if (!isMobile) {
       leafMesh.userData.casterKind = 1;
     }

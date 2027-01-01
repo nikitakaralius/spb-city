@@ -9,6 +9,7 @@ import { crowdFactor } from '../traffic/density.ts';
 import { currentSky } from '../weather/day-state.ts';
 import { gs } from '../ui/graphics-settings.ts';
 import { propGeometriesState } from '../props/prop-geometries.ts';
+import { isInSight } from '../render/draw-pass/in-sight.ts';
 import type { CrowdPerson } from './walkers/kit.ts';
 
 /** чем части вокруг движка добавляют в город свои сетки */
@@ -17,6 +18,7 @@ export const renderTools = {
   Geometry: InstancedBufferGeometry,
   Attribute: BufferAttribute,
   InstancedAttribute: InstancedBufferAttribute,
+  isInSight,
 };
 
 export function drawPeople(dt: number) {
