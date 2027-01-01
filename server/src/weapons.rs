@@ -83,38 +83,38 @@ const BARRETT: Rules = Rules {
     falloff: (300.0, 600.0, 0.8),
 };
 const AK12: Rules = Rules {
-    interval: 100.0,
+    interval: 92.0,
     rays: 1,
     range: 380.0,
     damage: 20.0,
     falloff: (45.0, 140.0, 0.5),
 };
 const AKM: Rules = Rules {
-    interval: 125.0,
+    interval: 150.0,
     rays: 1,
     range: 350.0,
-    damage: 26.0,
+    damage: 34.0,
     falloff: (35.0, 110.0, 0.5),
 };
 const VITYAZ: Rules = Rules {
-    interval: 80.0,
+    interval: 90.0,
     rays: 1,
     range: 220.0,
-    damage: 17.0,
+    damage: 20.0,
     falloff: (20.0, 65.0, 0.45),
 };
 const PP2000: Rules = Rules {
-    interval: 90.0,
+    interval: 110.0,
     rays: 1,
     range: 170.0,
-    damage: 19.0,
+    damage: 25.0,
     falloff: (12.0, 40.0, 0.35),
 };
 const SAIGA: Rules = Rules {
     interval: 340.0,
     rays: 8,
     range: 50.0,
-    damage: 11.0,
+    damage: 13.0,
     falloff: (9.0, 24.0, 0.0),
 };
 const SVCH: Rules = Rules {

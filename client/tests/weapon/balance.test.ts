@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { WEAPONS } from '../../src/weapon/catalog.ts';
 import { timeToKill } from '../support/duel.ts';
+import type { WeaponName } from '../../src/weapon/catalog.ts';
 
 const HOPELESS = 5;
 const SIDEARMS = ['pistol', 'beretta'];
@@ -11,15 +13,35 @@ const SNIPERS = ['mrad', 'barrett'];
 const best = (names: string[], distance: number) => Math.min(...names.map((name: string) => timeToKill(name, distance)));
 const worst = (names: string[], distance: number) => Math.max(...names.map((name: string) => timeToKill(name, distance)));
 
-test('Duel_Close_SubmachineGunsBeatRiflesAndRiflesBeatSidearms', () => {
+test('Duel_Close_SubmachineGunsBeatLightRiflesAndRiflesBeatSidearms', () => {
   // Arrange
   const distance = 10;
+  const light = RIFLES.filter((name) => name !== 'akm');
 
   // Act
-  const [submachine, rifles, sidearms] = [SUBMACHINE, RIFLES, SIDEARMS].map((names) => best(names, distance));
+  const [submachine, rifles, sidearms] = [SUBMACHINE, light, SIDEARMS].map((names) => best(names, distance));
 
   // Assert
   assert.ok(submachine < rifles && rifles < sidearms, `${[submachine, rifles, sidearms]}`);
+});
+
+test('Duel_HeavyKalashnikov_WinsAcrossStreetAndLosesToOtherRiflesFarAway', () => {
+  // Arrange
+  const others = RIFLES.filter((name) => name !== 'akm');
+
+  // Act
+  const [near, far] = [15, 100].map((distance) => [timeToKill('akm', distance), distance < 50 ? best(others, distance) : worst(others, distance)] as const);
+
+  // Assert
+  assert.ok(near[0] < near[1] && far[0] > far[1], `${[near, far]}`);
+});
+
+test('Hit_Kalashnikov_KillsInThreeBulletsAndOthersNeedMore', () => {
+  // Act
+  const bullets = RIFLES.map((name) => Math.ceil(100 / WEAPONS[name as WeaponName].damage));
+
+  // Assert
+  assert.deepEqual(bullets, [6, 5, 5, 3]);
 });
 
 test('Duel_Across50Meters_RifleWinsAndSidearmsAreHopeless', () => {

@@ -25,7 +25,7 @@ const CONES: Record<WeaponName, Cone> = {
   mrad: { stand: 0.1, move: 0.06, air: 0.09, shot: 0.04, limit: 0.04, calm: 3 },
   barrett: { stand: 0.12, move: 0.08, air: 0.1, shot: 0.06, limit: 0.06, calm: 2.5 },
   ak12: { stand: 0.047, move: 0.036, air: 0.062, shot: 0.0085, limit: 0.047, calm: 4.4 },
-  akm: { stand: 0.05, move: 0.038, air: 0.065, shot: 0.012, limit: 0.055, calm: 4 },
+  akm: { stand: 0.055, move: 0.044, air: 0.07, shot: 0.016, limit: 0.055, calm: 4 },
   vityaz: { stand: 0.036, move: 0.022, air: 0.048, shot: 0.005, limit: 0.038, calm: 5.2 },
   pp2000: { stand: 0.033, move: 0.014, air: 0.042, shot: 0.007, limit: 0.04, calm: 5 },
   saiga: { stand: 0.066, move: 0.024, air: 0.038, shot: 0.016, limit: 0.035, calm: 3.6 },
