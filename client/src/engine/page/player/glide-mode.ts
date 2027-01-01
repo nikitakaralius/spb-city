@@ -9,7 +9,7 @@ import { createFlight } from './glide/flight.ts';
 import { placementState, player } from './placement.ts';
 import { leaveOwnMode, rideState } from './ride-mode.ts';
 import { createChase } from './ride/chase.ts';
-import { climbRoof, roofWalker } from './roof-mode.ts';
+import { roofWalker, standOnRoof } from './roof-mode.ts';
 import { isSolidAt, surfaceAt } from './solid-top.ts';
 import { citySound } from './surroundings.ts';
 import type { FlightStart, FlightState } from './glide/flight.ts';
@@ -103,7 +103,7 @@ export function toggleGlider() {
 
 const landOnRoof = ({ x, y, height, sink }: FlightState) => {
   const { pitch } = player;
-  climbRoof(0, 0, [x, y, height]);
+  standOnRoof([x, y, height]);
   player.pitch = pitch;
   hooks.player.land(sink);
 };

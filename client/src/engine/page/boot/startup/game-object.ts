@@ -39,7 +39,7 @@ import {
   setPlayerMode,
 } from '../../player/placement.ts';
 import { startRide } from '../../player/ride-mode.ts';
-import { climbColonnade, climbRoof, leaveColonnade, moveOnColonnade, roofWalker } from '../../player/roof-mode.ts';
+import { climbColonnade, leaveColonnade, moveOnColonnade, roofWalker, standOnRoof } from '../../player/roof-mode.ts';
 import { citySound } from '../../player/surroundings.ts';
 import { boardTram, leaveTram, riddenTram, rideNearestTram, tramModeState } from '../../player/tram-mode.ts';
 import { canBoardCar, carState, fleet, isCarMarked, playerCar, startDriving } from '../../player/vehicle-modes.ts';
@@ -396,7 +396,7 @@ const describePlayer = () => ({
     return movementState.locomotion;
   },
   roofWalker,
-  roofIn: climbRoof,
+  roofIn: standOnRoof,
   topIn: climbColonnade,
   topOut: leaveColonnade,
   topMove: moveOnColonnade,

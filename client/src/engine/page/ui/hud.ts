@@ -106,7 +106,7 @@ export function updateHud() {
                     ? (rideState.canJump ? 'Space — прыгнуть, ' : '') + 'мышь — смотреть'
                     : placementState.playerMode == 'glide'
                       ? 'A и D — поворачивать, W — быстрее и круче вниз, S — медленнее и дальше, мышь — смотреть и вести'
-                      : 'WASD — идти, Shift — бежать, Space — прыгнуть, J — взлететь, Z — истребитель, K — на крышу, B — катер, M — карта, O — графика, H — убрать кнопки';
+                      : 'WASD — идти, Shift — бежать, Space — прыгнуть, J — взлететь, Z — истребитель, B — катер, M — карта, O — графика, H — убрать кнопки';
   queryElement('#hint').textContent = keepAllowedHints(hint, placementState.playerMode, hooks.allows);
 }
 

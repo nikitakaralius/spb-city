@@ -2,12 +2,10 @@ import { race } from '../race/mode.ts';
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { TILE_SIZE, tileIndexAt } from '../../shared/city/grid.ts';
 import { createRoofWalker } from './roof-walk.ts';
-import { coverWithSnapshot, enterCity } from '../boot/enter-city.ts';
+import { enterCity } from '../boot/enter-city.ts';
 import { readRoofGeometry } from '../tiles/tile-assembly.ts';
 import { tiles } from '../tiles/tile-streaming.ts';
 import { flyVelocity, jumpWhenReady, placePlayer, placementState, player, setPlayerMode } from './placement.ts';
-import { isInsideLandmark } from './collision.ts';
-import { groundHeightAt } from '../city/ground-height.ts';
 import { showToast, updateHud } from '../ui/hud.ts';
 import { landmarkLabelsState } from '../ui/landmark-labels.ts';
 import { isMapOpen, toggleCityMap } from '../ui/city-map.ts';
@@ -21,40 +19,23 @@ export const roofModeState = {
 export let roofWalker: ReturnType<typeof createRoofWalker>;
 
 
-/** выводит игрока на ближайшую крышу */
-export function climbRoof(x = player.x, y = player.y, exactSpot?: number[]) {
-  if (race.enabled) return;
-  if (placementState.playerMode == 'roof') {
+/** Ставит на крышу того, кто прилетел: на крюке, на параплане или к сценке. Пешком с улицы туда не попасть. */
+export function standOnRoof(spot: number[]) {
+  if (race.enabled || placementState.playerMode == 'roof') {
     return;
   }
   enterCity();
-
   if (isMapOpen) {
     toggleCityMap(false);
   }
-  const spot = exactSpot || roofWalker.pick(x, y) || roofWalker.pick(x, y, 140);
-  if (!spot) {
-    return showToast('Рядом нет крыши, на которую можно выйти');
-  }
-  const enterRoof = () => {
-    if (placementState.playerMode == 'car' || placementState.playerMode == 'tram') {
-      setPlayerMode('walk');
-    }
-    placementState.playerMode = 'roof';
-    flyVelocity.set(0, 0, 0);
-    const yaw = player.yaw;
-    roofWalker.put(spot);
-    if (exactSpot) {
-      player.yaw = yaw;
-    }
-    updateHud();
-    showToast('Крыша, ' + Math.round(spot[2]) + ' м над улицей. По краю осторожно');
-  };
   placementState.pressedKeys = {};
-  if (!exactSpot) {
-    coverWithSnapshot();
+  if (placementState.playerMode == 'car' || placementState.playerMode == 'tram') {
+    setPlayerMode('walk');
   }
-  enterRoof();
+  placementState.playerMode = 'roof';
+  flyVelocity.set(0, 0, 0);
+  roofWalker.put(spot);
+  updateHud();
 }
 
 export const isaacCenter = [-538.5, -552.3];
@@ -65,24 +46,11 @@ export let bellTowers: number[][];
 
 export function startRoofWalker() {
   roofWalker = createRoofWalker({
-    isBlocked: (x: number, y: number) =>
-      [
-        [0, 0],
-        [7, 0],
-        [-7, 0],
-        [0, 7],
-        [0, -7],
-        [5, 5],
-        [-5, 5],
-        [5, -5],
-        [-5, -5],
-      ].some(([dx, dy]) => isInsideLandmark(x + dx, y + dy)),
     tiles,
     tileOf: tileIndexAt,
     tileSize: TILE_SIZE,
     player,
     keys: () => placementState.pressedKeys,
-    ground: groundHeightAt,
     rdOf: readRoofGeometry,
   });
   drumColumns = [...Array(24)].map((unusedValue, columnIndex) => {

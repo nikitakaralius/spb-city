@@ -18,7 +18,6 @@ import { jumpWhenReady, placePlayer, placementState, player } from '../player/pl
 import { isWaterAt } from '../city/ground-height.ts';
 import { isCarried } from '../player/air-modes.ts';
 import { enterBoat } from '../player/boat-mode.ts';
-import { climbRoof, roofWalker } from '../player/roof-mode.ts';
 import { updateHud } from '../ui/hud.ts';
 import { citySound } from '../player/surroundings.ts';
 import { renderFrame, renderFrameState } from '../render/render-frame.ts';
@@ -226,8 +225,6 @@ export const restoreAfterReload = () => {
   placePlayer(savedState.x, savedState.y, savedState.a, savedState.h || undefined);
   if (savedState.m == 'boat' && isWaterAt(savedState.x, savedState.y)) {
     enterBoat([savedState.x, savedState.y, (savedState.a * Math.PI) / 180]);
-  } else if (savedState.m == 'roof' && roofWalker.surfaceHeight(savedState.x, savedState.y) > 5) {
-    climbRoof(0, 0, [savedState.x, savedState.y, roofWalker.surfaceHeight(savedState.x, savedState.y, 1)]);
   }
   updateHud();
 };

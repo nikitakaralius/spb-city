@@ -19,7 +19,7 @@ import { collisionState, isInsideBuilding, isInsideLandmark, prepareWallSegments
 import { groundHeightAt, isWaterAt, roadsNear } from '../city/ground-height.ts';
 import { floodState } from '../water/flood.ts';
 import { enterBoat, findBoatSpot } from './boat-mode.ts';
-import { climbRoof, leaveColonnade, roofWalker } from './roof-mode.ts';
+import { leaveColonnade, standOnRoof } from './roof-mode.ts';
 import { isRiverFrozen, leaveCar, startDriving, vehicleModesState } from './vehicle-modes.ts';
 import { walkers } from '../people/walkers/kit.ts';
 import { hudState, showToast, updateHud } from '../ui/hud.ts';
@@ -395,15 +395,6 @@ export function setPlayerMode(mode: PlayerMode): unknown {
   if (placementState.playerMode == 'sub') {
     return leaveMetro(mode);
   }
-  if (mode == 'roof') {
-    return climbRoof();
-  }
-  if (placementState.playerMode == 'fly' && mode == 'walk') {
-    const roofHeight = roofWalker.surfaceHeight(player.x, player.y);
-    if (roofHeight > 5 && roofHeight < 70 && player.eyeHeight > roofHeight - 2) {
-      return climbRoof(0, 0, [player.x, player.y, roofWalker.surfaceHeight(player.x, player.y, 1)]);
-    }
-  }
   if (
     !(
       placementState.playerMode == 'roof' &&
@@ -544,7 +535,7 @@ export function goToPlace(place: Scene) {
     player.yaw = (viewpoint[2] * Math.PI) / 180;
     player.pitch = ((viewpoint[3] || 0) * Math.PI) / 180;
     if (place.roof) {
-      climbRoof(0, 0, [viewpoint[0], viewpoint[1], place.z!]);
+      standOnRoof([viewpoint[0], viewpoint[1], place.z!]);
       player.yaw = (viewpoint[2] * Math.PI) / 180;
       player.pitch = ((viewpoint[3] || 0) * Math.PI) / 180;
     }

@@ -10,10 +10,10 @@ const isKeyAllowed = (code: string, mode: string) => {
 };
 
 for (const [mode, codes] of [
-  ['walk', ['KeyJ', 'KeyB', 'KeyK', 'KeyG', 'KeyT', 'KeyR', 'KeyU', 'KeyN', 'KeyY', 'KeyL', 'Backspace', 'Slash', 'Enter']],
-  ['car', ['KeyJ', 'KeyB', 'KeyK', 'Backspace', 'KeyT']],
-  ['plane', ['KeyF', 'KeyG', 'KeyJ', 'KeyK']],
-  ['glide', ['KeyF', 'KeyG', 'KeyJ', 'KeyK']],
+  ['walk', ['KeyJ', 'KeyB', 'KeyG', 'KeyT', 'KeyR', 'KeyU', 'KeyN', 'KeyY', 'KeyL', 'Backspace', 'Slash', 'Enter']],
+  ['car', ['KeyJ', 'KeyB', 'Backspace', 'KeyT']],
+  ['plane', ['KeyF', 'KeyG', 'KeyJ']],
+  ['glide', ['KeyF', 'KeyG', 'KeyJ']],
 ] as [mode: string, codes: string[]][])
   test(`Press_CityKeysIn_${mode}_DoNothing`, () => {
     // Act
@@ -48,7 +48,7 @@ for (const action of ['metro', 'colonnade', 'jump', 'search', 'return', 'finds',
 
 test('Filter_HintInBattle_DropsForbiddenKeysOnly', () => {
   // Arrange
-  const hint = 'WASD — идти, J — взлететь, K — на крышу, M — карта';
+  const hint = 'WASD — идти, J — взлететь, B — катер, M — карта';
 
   // Act
   const kept = keepAllowedHints(hint, 'walk', isAllowed);

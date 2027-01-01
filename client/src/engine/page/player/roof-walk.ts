@@ -1,6 +1,5 @@
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import type { Flag } from '../../shared/math/scalar.ts';
-import type { Vec3 } from '../../shared/math/vec3.ts';
 import type { RoofGeometry, Tile } from '../tiles/tile-assembly/kit.ts';
 import type { Player, PressedKeys } from './placement.ts';
 
@@ -22,19 +21,17 @@ interface RoofWalkState {
 }
 
 interface RoofWalkerParts {
-  isBlocked: (x: number, y: number) => unknown;
   tiles: Map<number, Tile>;
   tileOf: (x: number, y: number) => number;
   tileSize: number;
   player: Player;
   keys: () => PressedKeys;
-  ground: unknown;
   /** крыши плитки: из памяти или обратно из видеокарты */
   rdOf: (tile: Tile) => RoofGeometry | undefined;
 }
 
-/** ходьба и прыжки по крышам: сетка поверхности, выбор места */
-export function createRoofWalker({ isBlocked, tiles, tileOf: tileKeyAt, tileSize, player, keys: getKeys, ground, rdOf: roadMeshOf }: RoofWalkerParts) {
+/** ходьба и прыжки по крышам: сетка поверхности */
+export function createRoofWalker({ tiles, tileOf: tileKeyAt, tileSize, player, keys: getKeys, rdOf: roadMeshOf }: RoofWalkerParts) {
   const cellsPerRow = ((tileSize + 60) / 5) | 0;
   function buildSurfaceGrid(tile: RoofTile) {
     const surface = roadMeshOf(tile)!;
@@ -153,60 +150,6 @@ export function createRoofWalker({ isBlocked, tiles, tileOf: tileKeyAt, tileSize
     air: false,
     verticalSpeed: 0,
   };
-  function findRoofSpot(centerX: number, centerY: number, searchRadius = 60) {
-    let bestSpot: number[] | null = null;
-    let bestScore = -1000000000;
-    for (let radius = 0; radius <= searchRadius; radius += 3) {
-      const sampleCount = radius ? Math.ceil(radius * 2.1) : 1;
-      for (let sample = 0; sample < sampleCount; sample++) {
-        const angle = (sample / sampleCount) * 6.283;
-        const spotX = centerX + Math.sin(angle) * radius;
-        const spotY = centerY + Math.cos(angle) * radius;
-        const spotHeight = surfaceHeight(spotX, spotY, 1);
-        if (spotHeight < 6 || spotHeight > 60 || spotHeight * 0.5 + 11.2 - radius * 0.16 <= bestScore || isBlocked(spotX, spotY)) {
-          continue;
-        }
-        let flatCount = 0;
-        for (let probe = 0; probe < 16; probe++) {
-          const probeAngle = probe * 0.3927;
-          const probeRadius = probe & 1 ? 2.5 : 6;
-          const probeHeight = surfaceHeight(spotX + Math.sin(probeAngle) * probeRadius, spotY + Math.cos(probeAngle) * probeRadius, 1);
-          if (probeHeight > 0 && Math.abs(probeHeight - spotHeight) < (probe & 1 ? 1.3 : 2.6)) {
-            flatCount++;
-          }
-        }
-        if (flatCount < 9) {
-          continue;
-        }
-        const score = spotHeight * 0.5 + flatCount * 0.7 - radius * 0.16;
-        if (score > bestScore) {
-          bestScore = score;
-          bestSpot = [spotX, spotY, spotHeight];
-        }
-      }
-    }
-    return bestSpot;
-  }
-  function bestViewYaw(x: number, y: number, eyeBase: number) {
-    let bestYaw = 0;
-    let bestOpenness = -1;
-    for (let direction = 0; direction < 24; direction++) {
-      const yaw = direction * 0.2618;
-      let openness = 0;
-      for (const distance of [3, 6, 9, 14, 20, 28, 38, 50, 70]) {
-        const height = surfaceHeight(x + Math.sin(yaw) * distance, y + Math.cos(yaw) * distance);
-        if (height > eyeBase + 1.2) {
-          break;
-        }
-        openness += height > eyeBase - 3 && distance < 15 ? 1.5 : 1;
-      }
-      if (openness > bestOpenness) {
-        bestOpenness = openness;
-        bestYaw = yaw;
-      }
-    }
-    return bestYaw;
-  }
   function placeOnRoof(spot: number[]) {
     player.x = spot[0];
     player.y = spot[1];
@@ -214,8 +157,6 @@ export function createRoofWalker({ isBlocked, tiles, tileOf: tileKeyAt, tileSize
     player.eyeHeight = player.cameraHeight = spot[2] + 1.72;
     player.verticalSpeed = 0;
     walker.air = walker.isJumping = false;
-    player.yaw = bestViewYaw(...(spot as Vec3));
-    player.pitch = -0.05;
   }
   function moveOnRoof(dt: number, forward: number, strafe: number, isRunning: Flag, swing: number[] | null = null) {
     const cosYaw = Math.cos(player.yaw);
@@ -299,7 +240,6 @@ export function createRoofWalker({ isBlocked, tiles, tileOf: tileKeyAt, tileSize
     return landing < 0 && player.eyeHeight - 1.72 < Math.max(3, player.g - 6);
   }
   return Object.assign(walker, {
-    pick: findRoofSpot,
     put: placeOnRoof,
     move: moveOnRoof,
   });
