@@ -1,9 +1,9 @@
-import { Camera, GLSL3, Points, RGFormat, RawShaderMaterial, Scene, UnsignedByteType, Vector3, WebGLRenderTarget } from 'three';
+import { Camera, Points, RGFormat, RawShaderMaterial, Scene, UnsignedByteType, Vector3, WebGLRenderTarget } from 'three';
 import { vectorLength } from '../../../../shared/math/vector-length.ts';
 import { LAMP_MAP_SIZE } from '../../../../shared/render/night-lights.ts';
 import { additiveBlend, uniformOf } from './light-mesh.ts';
-import lampMapFragment from './shaders/lamp-map.frag.glsl';
-import lampMapVertex from './shaders/lamp-map.vert.glsl';
+import lampMapFragment from './shaders/lamp-map.frag.wgsl';
+import lampMapVertex from './shaders/lamp-map.vert.wgsl';
 import type { BufferGeometry } from 'three';
 import type { SharedUniforms } from '../../shared-uniforms.ts';
 import type { Renderer } from '../../../gpu/renderer.ts';
@@ -25,7 +25,6 @@ export function createLampMap({ renderer, sharedUniforms }: { renderer: Renderer
     lampMapPoints = new Points(
       geometry,
       new RawShaderMaterial({
-        glslVersion: GLSL3,
         vertexShader: lampMapVertex,
         fragmentShader: lampMapFragment,
         uniforms: {

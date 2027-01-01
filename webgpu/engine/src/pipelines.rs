@@ -4,24 +4,52 @@ use serde::Deserialize;
 use std::collections::HashMap;
 use wgpu::*;
 
-pub struct Program {
-    pub vertex: ShaderModule,
-    pub fragment: ShaderModule,
-    pub about: translate::Program,
-    /// каким шейдерам нужна каждая картинка
-    pub seen_by: Vec<ShaderStages>,
+#[derive(Deserialize)]
+pub struct Texture {
+    /// sampler2D, sampler2DShadow, sampler2DArray, sampler3D
+    kind: String,
+    /// привязка картинки; привязка её сэмплера на единицу больше
+    pub binding: u32,
+    in_vertex: bool,
+    in_fragment: bool,
 }
 
-/// По тексту шейдеров видно, кому нужна картинка. Тексты длинные, поэтому ищем один раз.
-pub fn seen_by(about: &translate::Program) -> Vec<ShaderStages> {
-    let find = |name: &str| {
-        let name = format!("{name}_t");
+impl Texture {
+    fn stages(&self) -> ShaderStages {
         let mut stages = ShaderStages::empty();
-        stages.set(ShaderStages::VERTEX, about.vertex.contains(&name));
-        stages.set(ShaderStages::FRAGMENT, about.fragment.contains(&name));
+        stages.set(ShaderStages::VERTEX, self.in_vertex);
+        stages.set(ShaderStages::FRAGMENT, self.in_fragment);
         stages
-    };
-    about.textures.iter().map(|texture| find(&texture.name)).collect()
+    }
+}
+
+/// Пара шейдеров на WGSL и данные, которые им нужны.
+#[derive(Deserialize)]
+pub struct About {
+    vertex: String,
+    fragment: String,
+    own_size: u32,
+    textures: Vec<Texture>,
+    is_points: bool,
+}
+
+pub struct Program {
+    vertex: ShaderModule,
+    fragment: ShaderModule,
+    /// размер своих чисел материала и сетки, в числах по 4 байта
+    pub own_size: u32,
+    pub textures: Vec<Texture>,
+    /// рисует точки: каждая точка это квадрат из четырёх вершин
+    is_points: bool,
+}
+
+impl Program {
+    pub fn new(device: &Device, about: About) -> Self {
+        let module =
+            |text: String| device.create_shader_module(ShaderModuleDescriptor { label: None, source: ShaderSource::Wgsl(text.into()) });
+        let About { vertex, fragment, own_size, textures, is_points } = about;
+        Self { vertex: module(vertex), fragment: module(fragment), own_size, textures, is_points }
+    }
 }
 
 #[derive(Deserialize)]
@@ -99,13 +127,13 @@ impl Layouts {
     }
 
     pub fn textures(&mut self, device: &Device, program: &Program, classes: &str) -> &BindGroupLayout {
-        let parts = program.about.textures.iter().zip(&program.seen_by).zip(classes.chars());
-        let key = parts.clone().map(|((texture, stages), class)| format!("{}{class}{:?}", texture.kind, stages.bits())).collect();
+        let parts = program.textures.iter().zip(classes.chars());
+        let key = parts.clone().map(|(texture, class)| format!("{}{class}{:?}", texture.kind, texture.stages().bits())).collect();
         self.textures.entry(key).or_insert_with(|| {
             let entries: Vec<BindGroupLayoutEntry> = parts
-                .flat_map(|((texture, &visibility), class)| {
+                .flat_map(|(texture, class)| {
                     [(texture.binding, image(&texture.kind, class)), (texture.binding + 1, sampler(class))]
-                        .map(|(binding, ty)| BindGroupLayoutEntry { binding, visibility, ty, count: None })
+                        .map(|(binding, ty)| BindGroupLayoutEntry { binding, visibility: texture.stages(), ty, count: None })
                 })
                 .collect();
             device.create_bind_group_layout(&BindGroupLayoutDescriptor { label: Some("textures"), entries: &entries })
@@ -127,7 +155,7 @@ impl Layouts {
         let write_mask = if state.writes_color { ColorWrites::ALL } else { ColorWrites::empty() };
         let targets: Vec<Option<ColorTargetState>> =
             state.color.iter().map(|&format| Some(ColorTargetState { format, blend: state.blend, write_mask })).collect();
-        let topology = if program.about.is_points { PrimitiveTopology::TriangleStrip } else { PrimitiveTopology::TriangleList };
+        let topology = if program.is_points { PrimitiveTopology::TriangleStrip } else { PrimitiveTopology::TriangleList };
         device.create_render_pipeline(&RenderPipelineDescriptor {
             label: None,
             layout: Some(&layout),

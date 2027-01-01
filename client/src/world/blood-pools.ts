@@ -1,5 +1,5 @@
-import bloodPoolVertex from './shaders/blood-pool.vert.glsl';
-import bloodPoolFragment from './shaders/blood-pool.frag.glsl';
+import bloodPoolVertex from './shaders/blood-pool.vert.wgsl';
+import bloodPoolFragment from './shaders/blood-pool.frag.wgsl';
 import { prepareInstances, showInstances } from './instances.ts';
 import type { Game } from '../engine/page/boot/startup/game-object.ts';
 import type { EngineMesh } from '../engine/page/render/draw-batching.ts';

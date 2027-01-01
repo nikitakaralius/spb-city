@@ -1,9 +1,9 @@
 import { CITY_MIN_X, CITY_MIN_Y, TILE_COLUMNS, TILE_SIZE, tileIndexAt } from '../../../shared/city/grid.ts';
 import { groundHeightAt, groundHeightState, isWaterAt, roadDeckHeightAt, roadsNear } from '../../city/ground-height.ts';
-import crowdFragment from '../../people/crowd/create-crowd/shaders/crowd.frag.glsl';
-import crowdVertex from '../../people/crowd/create-crowd/shaders/crowd.vert.glsl';
-import personFragment from '../../people/shaders/person.frag.glsl';
-import personVertex from '../../people/shaders/person.vert.glsl';
+import crowdFragment from '../../people/crowd/create-crowd/shaders/crowd.frag.wgsl';
+import crowdVertex from '../../people/crowd/create-crowd/shaders/crowd.vert.wgsl';
+import personFragment from '../../people/shaders/person.frag.wgsl';
+import personVertex from '../../people/shaders/person.vert.wgsl';
 import { walkers } from '../../people/walkers/kit.ts';
 import { boatObstacles } from '../../player/boat-mode.ts';
 import {

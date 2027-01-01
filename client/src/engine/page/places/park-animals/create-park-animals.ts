@@ -1,5 +1,5 @@
-import animalVertex from './shaders/animal.vert.glsl';
-import animalFragment from './shaders/animal.frag.glsl';
+import animalVertex from './shaders/animal.vert.wgsl';
+import animalFragment from './shaders/animal.frag.wgsl';
 import {
   ANIMAL_PI,
   PARK_PI,

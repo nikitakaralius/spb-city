@@ -1,6 +1,0 @@
-precision highp float;in vec4 vD;in vec4 vE;out vec4 O;uniform float uT;uniform sampler2D uRip;void main(){if(vE.x<0.){float r=length(vD.xy)*vD.z,a=vE.w,w=r-a*2.4;float h=sin(w*5.)*exp(-w*w*2.2)*exp(-a*1.1)*vD.w*.16;O=vec4(smoothstep(.9+a,.2,r)*exp(-a*1.6)*vD.w,max(h,0.),max(-h,0.),0);return;}
- float D=vD.y,x=vD.x*vD.z,v=abs(x),hw=vE.x,L=vE.y,s=vE.z,a=vE.w;float hb=hw*(1.-pow(1.-clamp(D/(L*.42),0.,1.),2.)),fd=exp(-a/7.);
- float st=clamp(s/5.,0.,1.),bow=smoothstep(1.1,.1,abs(v-hb-.25-D*.03))*smoothstep(L*1.1,0.,D)*step(0.,D)*st,tr=smoothstep(hw*(.95+D*.012),hw*.2,v)*smoothstep(L*.8,L*1.05,D)*exp(-a/11.)*st;if(L<9.)tr=max(tr,1.6*smoothstep(hw*(.75+(D-L)*.02),0.,v)*smoothstep(L*.85,L,D)*exp(-max(D-L,0.)/16.)*smoothstep(6.,14.,s));/* винт на полном ходу */
- float n=texture(uRip,vec2(x,D)*.07).b;float edge=D*.33+hw,arm=exp(-pow((v-edge*.8)/(1.2+edge*.24),2.))*smoothstep(0.,2.,D);float K=9.81/max(s*s,3.)*1.25,ph=K*(D*.62+v*.78);
- float h=(sin(ph)*arm*.44+sin(D*9.81/max(s*s,3.))*exp(-pow(v/(edge*.7),2.))*.13*smoothstep(L*.8,L*1.4,D))*vD.w*st*fd/(1.+D*.012);h+=bow*.16*vD.w;
- float f=max(bow*.95,tr*(.75+.5*n));f=max(f,arm*smoothstep(.35,.95,sin(ph)*.5+.5)*.85*exp(-D/45.)*st*(.55+n));O=vec4(f*min(vD.w,1.),max(h,0.),max(-h,0.),tr);}

@@ -1,6 +1,6 @@
-import { DataTexture, GLSL3, RawShaderMaterial } from 'three';
+import { DataTexture, RawShaderMaterial } from 'three';
 import { reportStage } from '../boot/telemetry.ts';
-import screenVertex from '../shaders/postprocess/screen.vert.glsl';
+import screenVertex from '../shaders/postprocess/screen.vert.wgsl';
 import { ExposureAdapter } from './exposure.ts';
 import { createPostPipeline } from './post-pipeline.ts';
 import { sharedUniforms } from './shared-uniforms.ts';
@@ -26,8 +26,7 @@ export let runScreenPass: PostPipeline['pass'];
 
 export const createScreenMaterial = (fragmentShader: string, uniforms: UniformMap) =>
   new RawShaderMaterial({
-    glslVersion: GLSL3,
-    vertexShader: 'precision highp float;' + screenVertex,
+    vertexShader: screenVertex,
     fragmentShader,
     uniforms,
     depthTest: false,

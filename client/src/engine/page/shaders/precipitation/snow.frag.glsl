@@ -1,1 +1,0 @@
-in vec3 vA;uniform vec4 uWx;out vec4 O;void main(){vec2 q=gl_PointCoord-.5;float c=cos(vA.z),s=sin(vA.z);q=mat2(c,s,-s,c)*q;q.y*=1.35;float a=atan(q.y,q.x),d=length(q)*(1.+.07*sin(a*3.)+.07*sin(a*7.+1.));O=vec4(uAmbT*1.25+uHor*.55+uSunC*.12+vec3(1.,.7,.4)*uNight*.3+vec3(.7,.8,1.)*uWx.y,smoothstep(.5,mix(.18,.02,vA.y),d)*vA.x*.92);}

@@ -1,5 +1,5 @@
 import { vectorLength } from '../../../shared/math/vector-length.ts';
-import liteCloudDomeFragment from '../../shaders/lite/lite-cloud-dome.frag.glsl';
+import liteCloudDomeFragment from '../../shaders/lite/lite-cloud-dome.frag.wgsl';
 import { cloudParamsByTimeOfDay, cloudParamsByWeather } from '../sky.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
 import { CLOUD_WIND } from './cloud-state.ts';

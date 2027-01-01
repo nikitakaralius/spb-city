@@ -1,5 +1,5 @@
-import seaWavesGlsl from './shaders/sea-waves.glsl';
-import { fillSlots, withDefines } from '../../shared/glsl.ts';
+import seaWaves from './shaders/sea-waves.wgsl';
+import { fillSlots, withDefines } from '../../shared/shader-text.ts';
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { CITY_MIN_X, CITY_MIN_Y, TILE_COLUMNS, TILE_ROWS, TILE_SIZE } from '../../shared/city/grid.ts';
 import { clamp01 } from '../../shared/math/scalar.ts';
@@ -146,26 +146,22 @@ export function iceCoverAt(x: number, y: number) {
   return t * t * (3 - 2 * t);
 }
 
-const glslFloat = (number: number) => {
-  const text = (+number).toFixed(6);
-  return text.includes('.') ? text : text + '.';
-};
+const numeral = (number: number) => number.toFixed(6);
 
-export const waveGlsl = withDefines(
-  fillSlots(seaWavesGlsl, {
-    waveSum: waveComponents.map(
-  (wave) =>
-    `q=(${glslFloat(wave[0])})*p.x+(${glslFloat(wave[1])})*p.y-(${glslFloat(wave[2])})*t+(${glslFloat(wave[4])});k=cos(q);m=${glslFloat(wave[3])}*(1.-smoothstep(${glslFloat(wave[5] * 0.2)},${glslFloat(wave[5] * 0.5)},c));r+=m*vec3(k+.3*(2.*k*k-1.),-sin(q)*(1.+1.2*k)*vec2(${glslFloat(wave[0])},${glslFloat(wave[1])}));`,
-).join(`
-`),
-  }),
-  {
-    CITY_LEFT: glslFloat(CITY_MIN_X),
-    CITY_WIDTH: glslFloat(TILE_COLUMNS * TILE_SIZE),
-    CITY_TOP: glslFloat(CITY_MIN_Y + TILE_ROWS * TILE_SIZE),
-    CITY_HEIGHT: glslFloat(TILE_ROWS * TILE_SIZE),
-  },
-);
+/** Одна волна: высота и уклон. Издалека мелкие волны гаснут. */
+const addWave = ([x, y, speed, amplitude, phase, wavelength]: number[]) =>
+  `  q = (${numeral(x)}) * p.x + (${numeral(y)}) * p.y - ${numeral(speed)} * t + ${numeral(phase)};
+  k = cos(q);
+  m = ${numeral(amplitude)} * (1.0 - smoothstep(${numeral(wavelength * 0.2)}, ${numeral(wavelength * 0.5)}, c));
+  r += m * vec3f(k + 0.3 * (2.0 * k * k - 1.0), -sin(q) * (1.0 + 1.2 * k) * vec2f(${numeral(x)}, ${numeral(y)}));
+`;
+
+export const waveShader = withDefines(fillSlots(seaWaves, { waveSum: waveComponents.map(addWave).join('') }), {
+  CITY_LEFT: `(${numeral(CITY_MIN_X)})`,
+  CITY_WIDTH: numeral(TILE_COLUMNS * TILE_SIZE),
+  CITY_TOP: `(${numeral(CITY_MIN_Y + TILE_ROWS * TILE_SIZE)})`,
+  CITY_HEIGHT: numeral(TILE_ROWS * TILE_SIZE),
+});
 
 /** карта открытости воды и течений */
 export function buildSeaMap(waterMask: ArrayLike<number>, maskWidth: number, maskHeight: number, flowLines: { points: ArrayLike<number> }[]) {
@@ -255,7 +251,7 @@ export const waves = {
   seaMapHeight: SEA_MAP_HEIGHT,
   seaMapWidth: SEA_MAP_WIDTH,
   sea,
-  waveGlsl,
+  waveShader,
   waveComponents,
   bigWave: addBigWave,
   flowAt,

@@ -1,1 +1,0 @@
-vec4 L(vec2 u){vec2 w=u+vec2(fb(u,ivec2(5,3),4,3)*.05,fb(u,ivec2(6,4),3,8)*.05);vec3 v=vo(w*vec2(9.,3.),ivec2(9,3),1,1.),z=vo(w*vec2(26.,9.),ivec2(26,9),5,1.);float b=fb(u,ivec2(40,16),4,31),a=fb(u,ivec2(3),3,21),r=S(.02,.3,v.y),q=S(.0,.22,z.y);float h=r*.03+q*.008*r+b*.004+a*.004-.02;return vec4(h,.22+.32*r+.14*q*r+b*.12+a*.08+(v.z-.5)*.1,1.,0);}

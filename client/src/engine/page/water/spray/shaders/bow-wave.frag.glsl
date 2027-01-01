@@ -1,3 +1,0 @@
-uniform sampler2D uRip;in vec4 vA;in vec3 vW;out vec4 O;void main(){float u=vA.x,v=vA.y,a=texture(uRip,vec2(vA.z*.15+v*.13,v*.2-uTime*.23)).b*.5+texture(uRip,vec2(vA.z*.43+v*.35,v*.5-uTime*.5)).b*.5,b=texture(uRip,vec2(vA.z*1.1+v*.7,v*1.3-uTime*.9)).b;
- float e=smoothstep(0.,.08,u)*smoothstep(1.,.55,u),al=smoothstep(.34+v*.24,.56+v*.32,a+.5*(b-.42))*e*smoothstep(.0,.35,vA.w)*(1.-smoothstep(.85,1.,v));al=max(al,e*(1.-smoothstep(.0,.55,v))*.3*smoothstep(.05,.4,vA.w)*(.4+.8*a));
- float sh=.55+.62*smoothstep(.3,.75,a*.55+b*.5)-.18*(1.-v);O=vec4(mix(vec3(.5,.62,.61),vec3(.95,.97,.97),smoothstep(.15,.6,al))*sh*(uAmbT*.9+uSunC*.4*max(uSun.y+.15,0.)+vec3(1.,.66,.36)*uNight*.3),al*.88);}

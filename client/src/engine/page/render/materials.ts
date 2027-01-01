@@ -1,26 +1,27 @@
-import { Color, DataArrayTexture, DoubleSide, GLSL3, RawShaderMaterial } from 'three';
-import { litePeopleFragment, makeLiteFoliageFragment } from '../shaders/lite.ts';
-import basicDecalFragment from '../shaders/lite/basic-decal.frag.glsl';
-import liteAtlasFragment from '../shaders/lite/lite-atlas.frag.glsl';
-import liteAtlasTranslucentFragment from '../shaders/lite/lite-atlas-translucent.frag.glsl';
-import liteCorniceFragment from '../shaders/lite/lite-cornice.frag.glsl';
-import liteGenericFragment from '../shaders/lite/lite-generic.frag.glsl';
-import liteInstancedFragment from '../shaders/lite/lite-instanced.frag.glsl';
-import liteVehicleFragment from '../shaders/lite/lite-vehicle.frag.glsl';
-import liteWaterFragment from '../shaders/lite/lite-water.frag.glsl';
+import { Color, DataArrayTexture, DoubleSide, RawShaderMaterial } from 'three';
+import litePeopleFragment from '../shaders/lite/lite-people.frag.wgsl';
+import liteFoliageFragment from '../shaders/lite/lite-foliage.frag.wgsl';
+import basicDecalFragment from '../shaders/lite/basic-decal.frag.wgsl';
+import liteAtlasFragment from '../shaders/lite/lite-atlas.frag.wgsl';
+import liteAtlasTranslucentFragment from '../shaders/lite/lite-atlas-translucent.frag.wgsl';
+import liteCorniceFragment from '../shaders/lite/lite-cornice.frag.wgsl';
+import liteGenericFragment from '../shaders/lite/lite-generic.frag.wgsl';
+import liteInstancedFragment from '../shaders/lite/lite-instanced.frag.wgsl';
+import liteVehicleFragment from '../shaders/lite/lite-vehicle.frag.wgsl';
+import liteWaterFragment from '../shaders/lite/lite-water.frag.wgsl';
 import { waterFragment } from '../water/shaders.ts';
-import commonLibGlsl from '../shaders/common/common-lib.glsl';
-import commonUniformsGlsl from '../shaders/common/common-uniforms.glsl';
-import wallFragment from '../shaders/wall.frag.glsl';
-import genericFragment from '../shaders/surface/generic.frag.glsl';
-import instancedFragment from '../shaders/surface/instanced.frag.glsl';
+import commonLib from '../shaders/common/common-lib.wgsl';
+import commonUniforms from '../shaders/common/common-uniforms.wgsl';
+import wallFragment from '../shaders/wall.frag.wgsl';
+import genericFragment from '../shaders/surface/generic.frag.wgsl';
+import instancedFragment from '../shaders/surface/instanced.frag.wgsl';
 import { createMaterialBaker } from '../gpu/material-baker.ts';
 import { gs } from '../ui/graphics-settings.ts';
-import { removeClipDiscard } from './reflection.ts';
-import personFragment from '../people/shaders/person.frag.glsl';
-import crowdFragment from '../people/crowd/create-crowd/shaders/crowd.frag.glsl';
+import { NO_CLIP_DEFINE } from './reflection.ts';
+import personFragment from '../people/shaders/person.frag.wgsl';
+import crowdFragment from '../people/crowd/create-crowd/shaders/crowd.frag.wgsl';
 import { carFragment } from '../traffic/car-rendering.ts';
-import treeFragment from '../props/shaders/tree.frag.glsl';
+import treeFragment from '../props/shaders/tree.frag.wgsl';
 import { sharedUniforms } from './shared-uniforms.ts';
 import { isAppleDesktop, isMobile, isSoftwareRendering, renderer } from './renderer.ts';
 import { compileScheduler, requestShader, shaderTickets } from './shader-queue.ts';
@@ -76,12 +77,13 @@ const composeShaderText = (vertex: string, fragment: string, defines: string) =>
     shaderTextCache.set(
       key,
       (sources = [
-        defines + commonUniformsGlsl + vertex,
+        defines + commonUniforms + vertex,
         (useSimpleShadows() ? simpleShadowDefine : '') +
           defines +
-          commonUniformsGlsl +
-          commonLibGlsl +
-          (isAppleDesktop ? removeClipDiscard(fragment) : fragment),
+          (isAppleDesktop ? NO_CLIP_DEFINE : '') +
+          commonUniforms +
+          commonLib +
+          fragment,
       ]),
     );
   }
@@ -96,7 +98,6 @@ export const createMaterial = (vertex: string, fragment: string, uniforms: Unifo
   const defines = defineOverrides.get(shaderIdOf(vertex) + '|' + shaderIdOf(fragment) + '|' + requestedDefines) || requestedDefines;
   const sources = composeShaderText(vertex, fragment, defines);
   const material = new RawShaderMaterial({
-    glslVersion: GLSL3,
     vertexShader: sources[0],
     fragmentShader: sources[1],
     uniforms: {
@@ -270,7 +271,7 @@ export function startMaterials() {
       [instancedFragment, liteInstancedFragment],
       [crowdFragment, litePeopleFragment],
       [carFragment, liteVehicleFragment],
-      [treeFragment, makeLiteFoliageFragment(treeFragment)],
+      [treeFragment, liteFoliageFragment],
       [personFragment, liteAtlasFragment],
       [waterFragment, liteWaterFragment],
     ]);

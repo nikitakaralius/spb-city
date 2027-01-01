@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { skyPresetColorKeys, skyUniformNames, timeOfDayPresets } from '../render/time-of-day.ts';
 import { weatherSkyModifiers } from './sky.ts';
 import { createWeather } from './system.ts';
-import screenVertex from '../shaders/postprocess/screen.vert.glsl';
+import screenVertex from '../shaders/postprocess/screen.vert.wgsl';
 import { gs } from '../ui/graphics-settings.ts';
 import { queryElement, resumeState, urlParams } from '../boot/page-context.ts';
 import { sharedUniforms } from '../render/shared-uniforms.ts';

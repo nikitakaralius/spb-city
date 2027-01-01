@@ -1,6 +1,6 @@
-import exposureVertex from './shaders/exposure.vert.glsl';
-import exposureFragment from './shaders/exposure.frag.glsl';
-import { GLSL3, HalfFloatType, NearestFilter, RawShaderMaterial, Vector4, WebGLRenderTarget } from 'three';
+import exposureVertex from './shaders/exposure.vert.wgsl';
+import exposureFragment from './shaders/exposure.frag.wgsl';
+import { HalfFloatType, NearestFilter, RawShaderMaterial, Vector4, WebGLRenderTarget } from 'three';
 import type { Material, Texture } from 'three';
 
 /** плавная подстройка экспозиции по яркости кадра */
@@ -25,7 +25,6 @@ export class ExposureAdapter {
     this.r = [0, 1].map(() => new WebGLRenderTarget(1, 1, targetOptions));
     this.targetIndex = 0;
     this.material = new RawShaderMaterial({
-      glslVersion: GLSL3,
       vertexShader: exposureVertex,
       fragmentShader:
         exposureFragment,

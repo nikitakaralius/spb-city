@@ -1,5 +1,5 @@
-import crateVertex from './shaders/crate.vert.glsl';
-import crateFragment from './shaders/crate.frag.glsl';
+import crateVertex from './shaders/crate.vert.wgsl';
+import crateFragment from './shaders/crate.frag.wgsl';
 import { prepareInstances, showInSight } from '../../world/instances.ts';
 import type { EngineMesh } from '../../engine/page/render/draw-batching.ts';
 import type { DrawKit } from '../../world/instances.ts';

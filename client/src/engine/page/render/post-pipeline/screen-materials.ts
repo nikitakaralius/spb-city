@@ -1,6 +1,5 @@
-import { BufferAttribute, BufferGeometry, Camera, GLSL3, Mesh, RawShaderMaterial, Scene } from 'three';
-import screenVertex from '../../shaders/postprocess/screen.vert.glsl';
-import postPrecisionPrefix from '../../shaders/post-effects/precision.glsl';
+import { BufferAttribute, BufferGeometry, Camera, Mesh, RawShaderMaterial, Scene } from 'three';
+import screenVertex from '../../shaders/postprocess/screen.vert.wgsl';
 import type { Material, ShaderMaterialParameters, WebGLRenderTarget } from 'three';
 import type { PostUniforms } from './uniforms.ts';
 import type { UniformMap } from '../three-internals.ts';
@@ -32,8 +31,7 @@ export function createScreenMaterials({ renderer, uniforms }: ScreenMaterialsPar
     let material = materialCache.get(key);
     if (!material) {
       material = new RawShaderMaterial({
-        glslVersion: GLSL3,
-        vertexShader: postPrecisionPrefix + (config.vertexShader || screenVertex),
+        vertexShader: config.vertexShader || screenVertex,
         fragmentShader: typeof fragmentSource == 'function' ? fragmentSource() : fragmentSource,
         uniforms: {
           ...uniforms,

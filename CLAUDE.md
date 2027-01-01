@@ -12,7 +12,7 @@
 | `npm run play -- …` | играет сама: встаёт в точку, садится в машину, берёт оружие, снимает экран, ловит ошибки. Шаги: `npm run play -- --help` |
 | `npm run verify` | типы, все тесты, сервер, движок и сборка. Одна команда перед отправкой |
 | `npm run check` | только типы |
-| `node --import ./scripts/glsl-hook.ts --test "tests/weapon/*.test.ts"` | тесты одной части |
+| `node --import ./scripts/wgsl-hook.ts --test "tests/weapon/*.test.ts"` | тесты одной части |
 | `cargo run` в `server/` | местный сервер, игра на localhost найдёт его сама |
 
 ## Порядок

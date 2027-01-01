@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createSlicing } from '../../../src/engine/page/gpu/slicing.ts';
-import grassVertex from '../../../src/engine/page/props/shaders/grass.vert.glsl';
-import genericVertex from '../../../src/engine/page/shaders/surface/generic.vert.glsl';
-import instancedVertex from '../../../src/engine/page/shaders/surface/instanced.vert.glsl';
-import wallVertex from '../../../src/engine/page/shaders/wall.vert.glsl';
+import grassVertex from '../../../src/engine/page/props/shaders/grass.vert.wgsl';
+import genericVertex from '../../../src/engine/page/shaders/surface/generic.vert.wgsl';
+import instancedVertex from '../../../src/engine/page/shaders/surface/instanced.vert.wgsl';
+import wallVertex from '../../../src/engine/page/shaders/wall.vert.wgsl';
 
 test('KindOf_CityShaders_AreToldApart', () => {
   // Arrange

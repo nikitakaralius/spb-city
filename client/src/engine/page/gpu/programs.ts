@@ -1,9 +1,8 @@
 import { describeBlend, describeCull, describeDepth } from './states.ts';
 import type { Material } from 'three';
-import type { Engine, ProgramAbout } from './engine.ts';
-import { INTEGER_ATTRIBUTES } from './integer-attributes.ts';
+import { composeShaders, readShader } from './wgsl/compose.ts';
+import type { Engine, Field, ProgramAbout, Shaders } from './engine.ts';
 import type { PipelineBuilder } from './pipeline-builder.ts';
-import type { Translator } from './translator.ts';
 import type { Column, Layout } from './buffers.ts';
 import type { StoredTarget } from './images.ts';
 
@@ -36,18 +35,17 @@ export const arrangeRows = (attributes: ProgramAbout['attributes'], columns: Lay
       continue;
     }
     const isPerDraw = isPoints && column?.isInstanced;
-    rows.push({ stride: isPerDraw ? 0 : (column?.stride ?? 0), step: isPoints || column?.isInstanced ? 'instance' : 'vertex', attributes: [attribute] });
+    rows.push({
+      stride: isPerDraw ? 0 : (column?.stride ?? 0),
+      step: isPoints || column?.isInstanced ? 'instance' : 'vertex',
+      attributes: [attribute],
+    });
     names.push(column ? name : null);
   }
   return { rows, names };
 };
 
-type Shaders = Material & { vertexShader: string; fragmentShader: string };
-
-const table = Object.keys(INTEGER_ATTRIBUTES);
-
-/** Один порядок имён: тогда угаданный заранее перевод подойдёт и настоящей сетке. */
-const byTable = (a: string, b: string) => table.indexOf(a) - table.indexOf(b);
+type Shaded = Material & { vertexShader: string; fragmentShader: string };
 
 const ids = new Map<string, number>();
 
@@ -59,39 +57,23 @@ const idOf = (text: string) => {
 };
 
 /** Программы и конвейеры: один раз собранное больше не собирается. */
-export const createPrograms = (engine: Engine, builder: PipelineBuilder, translator: Translator) => {
+export const createPrograms = (engine: Engine, builder: PipelineBuilder, sharedFields: Field[]) => {
   const programs = new Map<string, Program | null>();
   const pipelines = new Map<string, number>();
   const stats = { programs: 0, pipelines: 0, programMs: 0, pipelineMs: 0 };
 
-  const build = (translated: string, isSoft: boolean, { columns }: Layout): Program | null => {
+  const build = ({ vertexShader, fragmentShader }: Shaded, { columns }: Layout, isSoft: boolean): Program | null => {
     const startedAt = performance.now();
     try {
-      const id = engine.program(translated, isSoft);
-      const about = JSON.parse(translated) as ProgramAbout;
+      const integers = Object.fromEntries(Object.entries(columns).flatMap(([name, { integer }]) => (integer ? [[name, integer]] : [])));
+      const shaders: Shaders = composeShaders(vertexShader, fragmentShader, sharedFields, integers, isSoft);
+      const { vertex: _, fragment: __, ...about } = shaders;
       const { rows, names } = arrangeRows(about.attributes, columns, about.is_points);
       stats.programs++;
-      return { ...about, id, rowNames: names, rowsText: JSON.stringify(rows) };
+      return { ...about, id: engine.program(JSON.stringify(shaders)), rowNames: names, rowsText: JSON.stringify(rows) };
     } catch (error) {
-      console.error(`Шейдер не перевёлся: ${error}`);
+      console.error(`Шейдер не собрался: ${error}`);
       return null;
-    } finally {
-      stats.programMs += performance.now() - startedAt;
-    }
-  };
-
-  /** Перевод пары шейдеров: готовый из фона, а если ждать нельзя, то сразу. */
-  const translate = ({ vertexShader: vertex, fragmentShader: fragment }: Shaders, integers: string, canWait: boolean) => {
-    const key = `${idOf(vertex)}|${idOf(fragment)}|${integers}`;
-    const ready = translator.get(key);
-    if (ready !== undefined) return ready;
-    if (canWait && translator.ask(key, vertex, fragment, integers)) return undefined;
-    const startedAt = performance.now();
-    try {
-      return translator.keep(key, engine.translate(vertex, fragment, integers));
-    } catch (error) {
-      console.error(`Шейдер не перевёлся: ${error}`);
-      return translator.keep(key, null);
     } finally {
       stats.programMs += performance.now() - startedAt;
     }
@@ -99,31 +81,30 @@ export const createPrograms = (engine: Engine, builder: PipelineBuilder, transla
 
   return {
     stats,
-    /** Переводит заранее. Сетки ещё нет, поэтому целые столбцы угадываются по именам: у города они всегда одни. */
-    warm: (material: Shaders) => {
-      const integers: { [name: string]: string } = {};
-      for (const name in INTEGER_ATTRIBUTES) if (new RegExp(`\\b${name}\\b`).test(material.vertexShader)) integers[name] = INTEGER_ATTRIBUTES[name];
-      translate(material, JSON.stringify(integers), true);
+    /** Разбирает тексты заранее: потом программа собирается быстро. */
+    warm: ({ vertexShader, fragmentShader }: Shaded) => {
+      const startedAt = performance.now();
+      readShader(vertexShader);
+      readShader(fragmentShader);
+      stats.programMs += performance.now() - startedAt;
     },
-    /** undefined: шейдер ещё переводится, null: не перевёлся. */
-    programFor: (material: Shaders, layout: Layout, isSoft: boolean, canWait: boolean) => {
-      const { vertexShader: vertex, fragmentShader: fragment } = material;
-      const integers: { [name: string]: string } = {};
-      for (const name of Object.keys(layout.columns).sort(byTable)) {
-        const { integer } = layout.columns[name];
-        if (integer && vertex.includes(name)) integers[name] = integer;
-      }
-      const key = `${idOf(vertex)}|${idOf(fragment)}|${isSoft ? 1 : 0}|${layout.key}`;
+    /** null: не собралась. */
+    programFor: (material: Shaded, layout: Layout, isSoft: boolean) => {
+      const key = `${idOf(material.vertexShader)}|${idOf(material.fragmentShader)}|${isSoft ? 1 : 0}|${layout.key}`;
       let program = programs.get(key);
-      if (program === undefined) {
-        const translated = translate(material, JSON.stringify(integers), canWait);
-        if (translated === undefined) return undefined;
-        programs.set(key, (program = translated === null ? null : build(translated, isSoft, layout)));
-      }
+      if (program === undefined) programs.set(key, (program = build(material, layout, isSoft)));
       return program;
     },
     /** Номер конвейера. 0: ещё собирается в фоне, а ждать этот проход не велел. */
-    pipelineFor: (program: Program, material: Material, state: number | string, classes: string, to: StoredTarget, isMirrored: boolean, canWait: boolean) => {
+    pipelineFor: (
+      program: Program,
+      material: Material,
+      state: number | string,
+      classes: string,
+      to: StoredTarget,
+      isMirrored: boolean,
+      canWait: boolean,
+    ) => {
       const key = `${program.id}|${state}|${classes}|${to.format}|${to.depthFormat}|${to.samples}|${isMirrored ? 1 : 0}`;
       let id = pipelines.get(key);
       if (id === undefined || (!id && !canWait)) {

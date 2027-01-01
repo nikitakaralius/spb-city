@@ -1,10 +1,10 @@
-import { AddEquation, CustomBlending, DoubleSide, GLSL3, MaxEquation, OneFactor, RawShaderMaterial } from 'three';
-import rippleTextureFragment from '../shaders/ripple-texture.frag.glsl';
-import shoreMapFragment from '../shaders/shore-map.frag.glsl';
-import shoreMapVertex from '../shaders/shore-map.vert.glsl';
-import verticalBlurFragment from '../shaders/vertical-blur.frag.glsl';
-import wakeFieldFragment from '../shaders/wake-field.frag.glsl';
-import wakeFieldVertex from '../shaders/wake-field.vert.glsl';
+import { AddEquation, CustomBlending, DoubleSide, MaxEquation, OneFactor, RawShaderMaterial } from 'three';
+import rippleTextureFragment from '../shaders/ripple-texture.frag.wgsl';
+import shoreMapFragment from '../shaders/shore-map.frag.wgsl';
+import shoreMapVertex from '../shaders/shore-map.vert.wgsl';
+import verticalBlurFragment from '../shaders/vertical-blur.frag.wgsl';
+import wakeFieldFragment from '../shaders/wake-field.frag.wgsl';
+import wakeFieldVertex from '../shaders/wake-field.vert.wgsl';
 import type { CreateScreenMaterial, MakeUniform } from '../surface-effects.ts';
 import type { ShaderMaterialParameters } from 'three';
 import type { SharedUniforms } from '../../render/shared-uniforms.ts';
@@ -13,7 +13,6 @@ import type { WaterUniforms } from './water-uniforms.ts';
 
 const makeMaterial = (vertexShader: string, fragmentShader: string, materialUniforms: UniformMap, overrides: ShaderMaterialParameters = {}) =>
   new RawShaderMaterial({
-    glslVersion: GLSL3,
     vertexShader,
     fragmentShader,
     uniforms: materialUniforms,

@@ -1,6 +1,6 @@
 import { BufferAttribute, BufferGeometry, DoubleSide } from 'three';
-import fallingLeafFragment from '../shaders/falling-leaf.frag.glsl';
-import fallingLeafVertex from '../shaders/falling-leaf.vert.glsl';
+import fallingLeafFragment from '../shaders/falling-leaf.frag.wgsl';
+import fallingLeafVertex from '../shaders/falling-leaf.vert.wgsl';
 import type { GreeneryParts } from '../greenery.ts';
 
 /** Чем заводят сетку с экземплярами. */

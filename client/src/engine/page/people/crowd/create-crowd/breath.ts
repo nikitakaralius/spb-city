@@ -1,6 +1,6 @@
 import { BufferAttribute, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Vector3 } from 'three';
-import breathFragment from './shaders/breath.frag.glsl';
-import breathVertex from './shaders/breath.vert.glsl';
+import breathFragment from './shaders/breath.frag.wgsl';
+import breathVertex from './shaders/breath.vert.wgsl';
 import type { AddMesh } from './crowd-meshes.ts';
 import type { EngineMesh } from '../../../render/draw-batching.ts';
 import type { CrowdPerson } from '../../walkers/kit.ts';

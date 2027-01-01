@@ -1,8 +1,8 @@
 import { DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry } from 'three';
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { quality } from '../boot/quality.ts';
-import instancedFragment from '../shaders/surface/instanced.frag.glsl';
-import instancedVertex from '../shaders/surface/instanced.vert.glsl';
+import instancedFragment from '../shaders/surface/instanced.frag.wgsl';
+import instancedVertex from '../shaders/surface/instanced.vert.wgsl';
 import { gs } from '../ui/graphics-settings.ts';
 import { updateNearCornices } from '../render/near-cornices.ts';
 import { currentSky } from '../weather/day-state.ts';

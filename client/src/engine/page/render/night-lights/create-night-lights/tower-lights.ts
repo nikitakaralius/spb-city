@@ -1,7 +1,7 @@
 import { BufferAttribute, BufferGeometry, Points, Vector3 } from 'three';
 import { additiveBlend } from './light-mesh.ts';
-import lightDotFragment from './shaders/light-dot.frag.glsl';
-import towerLightVertex from './shaders/tower-light.vert.glsl';
+import lightDotFragment from './shaders/light-dot.frag.wgsl';
+import towerLightVertex from './shaders/tower-light.vert.wgsl';
 import type { LightTools } from '../create-night-lights.ts';
 import type { Matrix4 } from 'three';
 

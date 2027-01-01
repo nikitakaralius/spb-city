@@ -1,11 +1,11 @@
-import waterVertexSource from './shaders/water.vert.glsl';
-import waterFragmentSource from './shaders/water.frag.glsl';
-import lampGlintSource from './shaders/lamp-glint.frag.glsl';
-import { fillSlots } from '../../shared/glsl.ts';
-import { waveGlsl } from './waves.ts';
+import waterVertexSource from './shaders/water.vert.wgsl';
+import waterFragmentSource from './shaders/water.frag.wgsl';
+import lampGlintSource from './shaders/lamp-glint.frag.wgsl';
+import { fillSlots } from '../../shared/shader-text.ts';
+import { waveShader } from './waves.ts';
 
-export const waterVertex = fillSlots(waterVertexSource, { waves: waveGlsl });
+export const waterVertex = fillSlots(waterVertexSource, { waves: waveShader });
 
-export const waterFragment = fillSlots(waterFragmentSource, { waves: waveGlsl });
+export const waterFragment = fillSlots(waterFragmentSource, { waves: waveShader });
 
-export const lampGlintFragment = fillSlots(lampGlintSource, { waves: waveGlsl });
+export const lampGlintFragment = fillSlots(lampGlintSource, { waves: waveShader });

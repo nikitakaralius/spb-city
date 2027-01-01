@@ -1,5 +1,5 @@
-import skidVertex from './shaders/skid.vert.glsl';
-import skidFragment from './shaders/skid.frag.glsl';
+import skidVertex from './shaders/skid.vert.wgsl';
+import skidFragment from './shaders/skid.frag.wgsl';
 import type { BufferAttribute } from 'three';
 import type { DrawKit } from '../world/instances.ts';
 

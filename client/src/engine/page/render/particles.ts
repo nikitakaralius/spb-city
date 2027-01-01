@@ -1,5 +1,5 @@
-import particleVertex from './shaders/particle.vert.glsl';
-import particleFragment from './shaders/particle.frag.glsl';
+import particleVertex from './shaders/particle.vert.wgsl';
+import particleFragment from './shaders/particle.frag.wgsl';
 import { BufferAttribute, BufferGeometry, DynamicDrawUsage, Points } from 'three';
 import type { CreateMaterial } from './materials.ts';
 import type { Scene } from 'three';

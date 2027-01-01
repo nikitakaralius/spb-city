@@ -1,9 +1,9 @@
-import exhaust from './plume.frag.glsl';
+import exhaust from './plume.frag.wgsl';
 import { createShape, outline, paint } from '../battle/air/shape.ts';
 import { prepareInstances, showInstances } from '../world/instances.ts';
-import { withDefines } from '../engine/shared/glsl.ts';
-import vertex from '../battle/air/shaders/plane.vert.glsl';
-import fragment from '../battle/air/shaders/plane.frag.glsl';
+import { withDefines } from '../engine/shared/shader-text.ts';
+import vertex from '../battle/air/shaders/plane.vert.wgsl';
+import fragment from '../battle/air/shaders/plane.frag.wgsl';
 import type { DrawKit } from '../world/instances.ts';
 
 export interface JetPose {

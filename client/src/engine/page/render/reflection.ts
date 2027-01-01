@@ -5,7 +5,8 @@ export const clipState = {
   on: 0,
 };
 
-export const removeClipDiscard = (source: string) => source.replaceAll('if(uClip>.5&&vP.y<uClip-9.)discard;', '');
+/** Снимает в шейдере отсечение по уровню воды: отражение отсекает косая плоскость. */
+export const NO_CLIP_DEFINE = '#define NO_CLIP\n';
 
 /** косая ближняя плоскость по уровню воды для отражения */
 export function applyObliqueClipPlane(viewProjection: Matrix4, camera: PerspectiveCamera, waterLevel: number) {

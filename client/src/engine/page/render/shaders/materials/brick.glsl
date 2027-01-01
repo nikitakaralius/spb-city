@@ -1,3 +1,0 @@
-vec4 L(vec2 u){float b=fb(u,ivec2(40),4,31),g=gr(u,51),a=fb(u,ivec2(3),5,21);vec2 w=u+vec2(fb(u,ivec2(36),2,3),fb(u,ivec2(36),2,8))*.0009,k=w*vec2(12.,40.);k.x+=.5*mod(floor(k.y),2.);ivec2 id=ivec2(floor(k)),q=ivec2(12,40);vec2 f=fract(k),e=min(f,1.-f)*vec2(.25,.075);
- float t=h1(id,q,1),r=.008,d=e.x<r&&e.y<r?r-length(r-e):min(e.x,e.y);d+=b*.003-.004*S(.7,1.,h1(id*2+ivec2(step(.5,f)),q*2,5))*S(.03,.0,e.x+e.y);float s=S(.0035,.0085,d);vec2 tl=(h2(id,q,9)-.5)*.006;
- float pit=pt(u,90,71,.4)*step(.5,rd(t,9));float bu=S(.55,.0,abs(f.x-.3-.4*t))*S(.7,1.,h1(id,q,17));float h=mix(.002+b*.0016+g*.0011,.0095+(t-.5)*.003+dot(f-.5,tl)+b*.0015+g*.0007-pit*.0026,s);return vec4(h,mix(.86+b*.1+g*.05,.2+.42*t+b*.14+g*.07+a*.07-pit*.1-bu*.14+.05*S(.02,.004,d),s),mix(.9,1.,s),0);}

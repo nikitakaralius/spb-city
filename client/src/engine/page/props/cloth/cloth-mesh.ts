@@ -1,6 +1,6 @@
 import { BufferAttribute, BufferGeometry, DataTexture, DynamicDrawUsage, FloatType, Matrix4, RGBAFormat, Sphere, Vector3 } from 'three';
-import personFragment from '../../people/shaders/person.frag.glsl';
-import personVertex from '../../people/shaders/person.vert.glsl';
+import personFragment from '../../people/shaders/person.frag.wgsl';
+import personVertex from '../../people/shaders/person.vert.wgsl';
 import { clothAtlasRects, paintClothAtlas } from './atlas.ts';
 import type { Flag } from '../../../shared/math/scalar.ts';
 import type { EngineMesh } from '../../render/draw-batching.ts';

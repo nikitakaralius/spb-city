@@ -1,7 +1,7 @@
 import { prepareInstances, showInstances } from '../world/instances.ts';
 import type { DrawKit, Instance } from '../world/instances.ts';
-import vertex from './burst.vert.glsl';
-import fragment from './burst.frag.glsl';
+import vertex from './burst.vert.wgsl';
+import fragment from './burst.frag.wgsl';
 
 const LIMIT = 96;
 function make(kit: DrawKit) {

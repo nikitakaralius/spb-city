@@ -1,1 +1,0 @@
-in vec4 vK;out vec4 O;void main(){float d=length(gl_PointCoord-.5);float a=smoothstep(.5,.22,d)*min(vK.a,1.);if(a<.01)discard;vec3 c=vK.r>1.5?vK.rgb:vK.rgb*(uAmbT*.8+uSunC*.34*smoothstep(-.02,.1,uSun.y)+vec3(1.,.7,.42)*uNight*.22);O=vec4(c,a);}

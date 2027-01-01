@@ -1,4 +1,0 @@
-vec4 L(vec2 u){vec2 w=u+vec2(fb(u,ivec2(20),3,3),fb(u,ivec2(20),3,8))*.0011;vec2 k=w*vec2(6.,8.);k.x+=.5*mod(floor(k.y),2.);ivec2 id=ivec2(floor(k)),q=ivec2(6,8);vec2 f=fract(k),e=min(f,1.-f)*vec2(.5,.375);float a=fb(u,ivec2(3),4,21),b=fb(u,ivec2(40),3,31),g=gr(u,51),t=h1(id,q,1),pk=pt(u,80,57,.34)*step(.6,h1(id,q,16));
- vec3 v=vo(u*236.,ivec2(236),61,1.);float sp=S(.8,.95,v.z)-S(.2,.05,v.z);float ch=S(.02,.0,e.x+e.y-.03*S(.6,1.,h1(id*2+ivec2(step(.5,f)),q*2,5))-b*.008);float d=min(e.x,e.y),s=S(.0035,.0085,d);vec2 tl=(h2(id,q,9)-.5)*.007*step(.45,h1(id,q,10));
- float c=step(.86,h1(id,q,14))*S(.0035,.0,abs(dot(f-.5,normalize(h2(id,q,15)-.5))*.42+b*.02));
- float h=s*.009+dot(f-.5,tl)*s+(h1(id,q,12)-.5)*.003*s+b*.0005+g*.0004-pk*.0016-ch*.005*s-c*.004+a*.0006;return vec4(h,mix(.12,.36+.26*t+a*.12+b*.09+g*.06+sp*.1-pk*.09-ch*.12-c*.25,s),1.-.4*c,0);}

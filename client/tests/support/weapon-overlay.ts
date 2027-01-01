@@ -12,7 +12,7 @@ export interface DrawCall {
   blend: number[] | null;
 }
 
-const SIGNS = { solid: 'uniform vec3 sun', smoke: 'uniform float soft', lens: 'discard', reticle: 'fwidth' };
+const SIGNS = { solid: 'uniform sun: vec3f', smoke: 'uniform soft: f32', lens: 'discard', reticle: 'fwidth' };
 /** Так в эталонах записано: краска ложится на старую с учётом своей прозрачности. */
 const OVER = [2048, 4096];
 

@@ -1,3 +1,0 @@
-in vec3 position;in vec4 iP;uniform mat4 uVP;uniform float uBm;out vec2 vQ;out vec3 vC;
-void main(){float t=uTime*.16+iP.w*2.4,L=820.;vec2 h=vec2(sin(t*1.3)+.5*sin(t*.7+iP.w),cos(t)+.4*sin(t*1.9))*.42;bool M=iP.w>6.5;/* маяк парка 300-летия: луч ходит по кругу */vec3 D=M?vec3(cos(uTime*.55),.012,sin(uTime*.55)):normalize(vec3(h.x,1.,h.y)),A=iP.xyz,p=A+D*L*position.y,s=cross(D,uCam-p);s=normalize(s+1e-5);p+=s*position.x*(M?.5+11.*position.y:1.6+30.*position.y);
- vQ=position.xy;float e=mod(iP.w,3.);vC=(e<1.?vec3(.62,.78,1.):e<2.?vec3(1.,.9,.72):vec3(.8,.72,1.))*(M?.7:uBm)*uNight*smoothstep(20.,160.,distance(uCam,p));gl_Position=uVP*vec4(p,1);}

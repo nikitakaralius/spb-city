@@ -1,6 +1,6 @@
 import { BufferAttribute, BufferGeometry, DataTexture, DynamicDrawUsage, FloatType, Matrix4, RGBAFormat, Sphere, Vector3 } from 'three';
-import personFragment from '../../../people/shaders/person.frag.glsl';
-import personVertex from '../../../people/shaders/person.vert.glsl';
+import personFragment from '../../../people/shaders/person.frag.wgsl';
+import personVertex from '../../../people/shaders/person.vert.wgsl';
 import type { addMesh as AddMeshFunction } from '../../../render/mesh-registry.ts';
 import type { MergedVertices, createSlotGeometry } from './slot-geometry.ts';
 

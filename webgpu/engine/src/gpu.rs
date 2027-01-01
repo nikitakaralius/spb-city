@@ -1,12 +1,11 @@
 //! Всё, что лежит в видеокарте, по номерам, и выполнение команд.
 
 use crate::commands::{Command, Commands, Draw, Id, Pass};
-use crate::pipelines::{Layouts, Program, State, seen_by};
+use crate::pipelines::{About, Layouts, Program, State};
 use crate::questions::{Answer, Questions};
 use crate::textures::{Image, Sampling, Shape};
 use crate::tools::Tools;
 use std::collections::HashMap;
-use translate::{Integers, Shared, translate};
 use wgpu::*;
 
 /// Вещи под номерами: номер не используется второй раз.
@@ -33,7 +32,8 @@ pub struct Gpu {
     pub device: Device,
     pub queue: Queue,
     screens: Vec<Screen>,
-    shared: Shared,
+    /// размер общих значений в байтах
+    shared: u64,
     layouts: Layouts,
     tools: Tools,
     last: Id,
@@ -51,6 +51,8 @@ pub struct Gpu {
 }
 
 const NUMBERS: u64 = 1 << 20;
+/// пока игра не назвала размер общих значений
+const SHARED: u64 = 16;
 
 fn numbers_buffer(device: &Device, size: u64) -> Buffer {
     let usage = BufferUsages::UNIFORM | BufferUsages::COPY_DST;
@@ -63,14 +65,14 @@ fn numbers_group(device: &Device, layout: &BindGroupLayout, buffer: &Buffer, siz
 }
 
 impl Gpu {
-    pub fn new(device: Device, queue: Queue, screen: Screen, shared: Shared) -> Self {
+    pub fn new(device: Device, queue: Queue, screen: Screen) -> Self {
         let layouts = Layouts::new(&device);
         let numbers = numbers_buffer(&device, NUMBERS);
-        let shared_group = numbers_group(&device, &layouts.shared, &numbers, translate::block::size(shared.fields()) as u64 * 4);
+        let shared_group = numbers_group(&device, &layouts.shared, &numbers, SHARED);
         Self {
             tools: Tools::new(&device),
             screens: vec![screen],
-            shared,
+            shared: SHARED,
             layouts,
             last: 0,
             programs: Shelf(HashMap::new()),
@@ -93,29 +95,14 @@ impl Gpu {
         self.last
     }
 
-    /// Договаривается о раскладке общих значений, до первой программы.
-    pub fn share(&mut self, shared: Shared) {
-        self.shared = shared;
-        let size = translate::block::size(self.shared.fields()) as u64 * 4;
-        self.shared_group = numbers_group(&self.device, &self.layouts.shared, &self.numbers, size);
+    /// Договаривается о размере общих значений, до первой программы.
+    pub fn share(&mut self, size: u32) {
+        self.shared = u64::from(size) * 4;
+        self.shared_group = numbers_group(&self.device, &self.layouts.shared, &self.numbers, self.shared);
     }
 
-    pub fn shared(&self) -> &Shared {
-        &self.shared
-    }
-
-    pub fn translate(&self, vertex: &str, fragment: &str, integers: &Integers) -> Result<translate::Program, String> {
-        translate(vertex, fragment, &self.shared, integers)
-    }
-
-    pub fn program(&mut self, mut about: translate::Program, is_soft: bool) -> Id {
-        if is_soft {
-            about.soften();
-        }
-        let module = |text: &str| {
-            self.device.create_shader_module(ShaderModuleDescriptor { label: None, source: ShaderSource::Wgsl(text.to_owned().into()) })
-        };
-        let program = Program { vertex: module(&about.vertex), fragment: module(&about.fragment), seen_by: seen_by(&about), about };
+    pub fn program(&mut self, about: About) -> Id {
+        let program = Program::new(&self.device, about);
         let id = self.next();
         self.programs.0.insert(id, program);
         id
@@ -124,7 +111,7 @@ impl Gpu {
     pub fn pipeline(&mut self, state: &State) -> Id {
         let program = self.programs.get(state.program);
         let pipeline = self.layouts.pipeline(&self.device, program, state);
-        let own = program.about.own_size as u32 * 4;
+        let own = program.own_size * 4;
         let id = self.next();
         self.pipelines.0.insert(id, (pipeline, own));
         id
@@ -193,7 +180,6 @@ impl Gpu {
         let program = self.programs.get(program);
         let layout = self.layouts.textures(&self.device, program, classes);
         let entries: Vec<BindGroupEntry> = program
-            .about
             .textures
             .iter()
             .zip(textures.iter().zip(samplers))
@@ -225,8 +211,7 @@ impl Gpu {
     fn upload_numbers(&mut self, numbers: &[u8]) {
         if self.numbers.size() < numbers.len() as u64 {
             self.numbers = numbers_buffer(&self.device, (numbers.len() as u64 * 2).next_multiple_of(256));
-            let size = translate::block::size(self.shared.fields()) as u64 * 4;
-            self.shared_group = numbers_group(&self.device, &self.layouts.shared, &self.numbers, size);
+            self.shared_group = numbers_group(&self.device, &self.layouts.shared, &self.numbers, self.shared);
             self.own_groups.clear();
         }
         self.queue.write_buffer(&self.numbers, 0, numbers);

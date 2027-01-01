@@ -1,1 +1,0 @@
-precision highp float;in vec3 position;in float w;out float v;flat out vec3 r;void main(){v=position.z;float a=mod(w,8.)-3.14159;r=vec3(cos(a),sin(a),floor(w/8.)*.125);gl_Position=vec4(position.xy,0,1);gl_PointSize=(v<-8.5?92.:v<-.5?30.:v>.5&&v<2.?80.:74.)*POINT_SCALE;}

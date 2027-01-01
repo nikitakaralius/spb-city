@@ -14,8 +14,8 @@ import { createScreenMaterial, runScreenPass } from '../../render/post-processin
 import { renderFrameState, waterProbe } from '../../render/render-frame.ts';
 import { makeUniform, sharedUniforms } from '../../render/shared-uniforms.ts';
 import { createColorTarget, isAppleDesktop, isMobile, renderer } from '../../render/renderer.ts';
-import skyVertex from '../../shaders/sky.vert.glsl';
-import skyFragment from '../../shaders/sky.frag.glsl';
+import skyVertex from '../../shaders/sky.vert.wgsl';
+import skyFragment from '../../shaders/sky.frag.wgsl';
 import { tileStreamingState } from '../../tiles/tile-streaming.ts';
 import { canBoatBeAt, floodState } from '../../water/flood.ts';
 import { waterFragment, waterVertex } from '../../water/shaders.ts';

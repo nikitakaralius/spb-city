@@ -1,5 +1,0 @@
-in vec3 vC;in vec2 vU;in vec3 vP;flat in vec3 vL;out vec4 O;uniform sampler2D uRip;uniform float uPx;
-#include <waves>
-void main(){vec3 V=uCam-vP,L=normalize(vL-vP);float d=length(V);V/=d;vec2 p=vec2(vP.x,-vP.z);float t=uTime,fp=d*uPx/max(V.y,.06),am=seaA(seaT(p).r);vec3 H=normalize(V+L);vec2 e=-H.xz/H.y;e.y=-e.y;
- vec2 g=((texture(uRip,p/13.+vec2(t*.05,0)).rg*2.-1.)*.24+(texture(uRip,p.yx*vec2(1,-1)/4.3+vec2(t*.13,t*.05)).gr*2.-1.)*vec2(-1,1)*.2)*(.6+.4*am)+waveD(p,t,am,fp).yz;float q=.0016+.0045*smoothstep(.05,2.,fp);vec2 k=e-g;float D=min(exp(-dot(k,k)/(2.*q))/(6.283*q),60.);
- float F=.004+.045*pow(1.-max(dot(normalize(vec3(-g.x,1.,g.y)),V),0.),4.);float fr=smoothstep(180.,900.,d),gl=exp2(floor(log2(max(fp,.25)*9.))),gp=textureLod(uRip,vec2(p.x,p.y)/gl/2.3+vec2(t*.13,-t*.09),1.).b;/* вдали столбы не сливаются: тоньше, тусклее, с тёмными разрывами зыби */O=vec4(vC*D*F*pow(max(1.-vU.x*vU.x,0.),1.+3.*fr)*mix(1.,.1+1.1*smoothstep(.42,.72,gp),smoothstep(60.,400.,d))*mix(1.,.42,fr)*smoothstep(1.,.7,abs(vU.y)),1);}

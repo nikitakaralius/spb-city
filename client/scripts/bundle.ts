@@ -1,5 +1,5 @@
 import { packVehicles } from './car-models.ts';
-import { glslFiles } from './glsl.ts';
+import { shaderFiles } from './wgsl.ts';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -58,21 +58,7 @@ const bundle = async (root: URL, entry: string, plugins: Plugin[]) => {
 };
 
 /** Страница: движок и вся игра одним скриптом. */
-export const bundlePage = (root: URL) => bundle(root, 'src/index.ts', [glslFiles, gunModels(new URL('models/', root)), fastHypot]);
-
-/** Фоновый переводчик шейдеров: сам движок лежит рядом отдельным файлом. */
-export const bundleTranslator = async (root: URL) => {
-  const { outputFiles } = await build({
-    absWorkingDir: fileURLToPath(root),
-    entryPoints: ['src/engine/page/gpu/translator-worker.ts'],
-    bundle: true,
-    format: 'esm',
-    target: 'es2022',
-    minify: true,
-    write: false,
-  });
-  return Buffer.from(outputFiles[0].contents);
-};
+export const bundlePage = (root: URL) => bundle(root, 'src/index.ts', [shaderFiles, gunModels(new URL('models/', root)), fastHypot]);
 
 /** Воркер: строит дома, дороги и памятники. */
-export const bundleWorker = (root: URL) => bundle(root, 'src/engine/worker/index.ts', [glslFiles, onlyUsed]);
+export const bundleWorker = (root: URL) => bundle(root, 'src/engine/worker/index.ts', [shaderFiles, onlyUsed]);

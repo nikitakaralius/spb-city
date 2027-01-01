@@ -1,1 +1,0 @@
-in vec2 vA;uniform vec4 uWx;uniform float uPour;out vec4 O;void main(){float k=1.-vA.y*vA.y;O=vec4(uAmbT*1.25+uHor*.9+vec3(1.,.72,.45)*uNight*.3+vec3(.7,.8,1.)*uWx.y*2.,vA.x*k*uPour*(.3+.16*uNight));}

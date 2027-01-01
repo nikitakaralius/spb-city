@@ -1,1 +1,0 @@
-precision highp float;in vec2 aP;in vec4 aL;uniform vec3 uO3;out float vk;void main(){vk=floor(aL.y*255.+.5);vec2 q=(aP-uO3.xy)/uO3.z*2.;gl_Position=vk>2.5||max(abs(q.x),abs(q.y))>1.02?vec4(2,2,2,1):vec4(q,0,1);gl_PointSize=14.;}

@@ -1,7 +1,7 @@
 import { BufferAttribute, BufferGeometry, DataTexture, FloatType, Matrix4, RGBAFormat, Sphere, Vector3 } from 'three';
 import { POSE_BONE_COUNT } from '../../people/arm-reach.ts';
-import personFragment from '../../people/shaders/person.frag.glsl';
-import personVertex from '../../people/shaders/person.vert.glsl';
+import personFragment from '../../people/shaders/person.frag.wgsl';
+import personVertex from '../../people/shaders/person.vert.wgsl';
 import type { Player } from '../../player/placement.ts';
 import type { Scene, SceneTools } from '../scene-engine.ts';
 import type { MeshBuffers } from './mesh-buffers.ts';

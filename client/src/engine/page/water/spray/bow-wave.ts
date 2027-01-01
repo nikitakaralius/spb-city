@@ -1,7 +1,7 @@
 import { BufferAttribute, BufferGeometry, Mesh, Vector4 } from 'three';
 import { waveHeight } from '../waves.ts';
-import bowWaveFragment from './shaders/bow-wave.frag.glsl';
-import bowWaveVertex from './shaders/bow-wave.vert.glsl';
+import bowWaveFragment from './shaders/bow-wave.frag.wgsl';
+import bowWaveVertex from './shaders/bow-wave.vert.wgsl';
 import type { CreateMaterial } from '../../render/materials.ts';
 import type { Drops } from './drops.ts';
 import type { Player } from '../../player/placement.ts';

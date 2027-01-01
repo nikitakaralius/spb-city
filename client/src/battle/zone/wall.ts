@@ -1,6 +1,6 @@
-import wallFragment from './shaders/wall.frag.glsl';
-import wallVertex from './shaders/wall.vert.glsl';
-import { withDefines } from '../../engine/shared/glsl.ts';
+import wallFragment from './shaders/wall.frag.wgsl';
+import wallVertex from './shaders/wall.vert.wgsl';
+import { withDefines } from '../../engine/shared/shader-text.ts';
 import { prepareInstances, showInstances } from '../../world/instances.ts';
 import type { EngineMesh } from '../../engine/page/render/draw-batching.ts';
 import type { Circle } from '../../net/protocol.ts';

@@ -3,12 +3,12 @@ import * as THREE from 'three';
 import { LITE_DEFINE } from '../../render/materials.ts';
 import { addMesh } from '../../render/mesh-registry.ts';
 import { makeUniform } from '../../render/shared-uniforms.ts';
-import instancedFragment from '../../shaders/surface/instanced.frag.glsl';
-import instancedVertex from '../../shaders/surface/instanced.vert.glsl';
+import instancedFragment from '../../shaders/surface/instanced.frag.wgsl';
+import instancedVertex from '../../shaders/surface/instanced.vert.wgsl';
 import { instancedGeometry } from '../../tiles/visibility.ts';
 import { attachCarInstanceBuffer } from '../../traffic/car-effects.ts';
 import { carFragment } from '../../traffic/car-rendering.ts';
-import carVertex from '../../traffic/shaders/car.vert.glsl';
+import carVertex from '../../traffic/shaders/car.vert.wgsl';
 import type { BufferAttribute, BufferGeometry } from 'three';
 
 /** меш из множества копий, положение которых меняется каждый кадр */

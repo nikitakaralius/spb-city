@@ -1,7 +1,7 @@
 import { BufferAttribute, BufferGeometry, DynamicDrawUsage } from 'three';
 import { sea } from '../waves.ts';
-import sprayFragment from './shaders/spray.frag.glsl';
-import sprayVertex from './shaders/spray.vert.glsl';
+import sprayFragment from './shaders/spray.frag.wgsl';
+import sprayVertex from './shaders/spray.vert.wgsl';
 import type { AddPoints } from './points.ts';
 
 /** капли и всплески: до 3600 капель, новые вытесняют старые */

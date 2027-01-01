@@ -1,6 +1,6 @@
 import { createCrowd } from '../../people/crowd/create-crowd.ts';
-import crowdFragment from '../../people/crowd/create-crowd/shaders/crowd.frag.glsl';
-import crowdVertex from '../../people/crowd/create-crowd/shaders/crowd.vert.glsl';
+import crowdFragment from '../../people/crowd/create-crowd/shaders/crowd.frag.wgsl';
+import crowdVertex from '../../people/crowd/create-crowd/shaders/crowd.vert.wgsl';
 import { threeClasses } from '../metro-station.ts';
 import { createMaterial } from './materials.ts';
 import { createVisiblePeople } from './visible-people.ts';

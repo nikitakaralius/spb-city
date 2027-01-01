@@ -1,8 +1,8 @@
 import { BufferAttribute, DoubleSide, InstancedBufferAttribute, InstancedBufferGeometry, Mesh } from 'three';
 import { vectorLength } from '../../../../shared/math/vector-length.ts';
 import { additiveBlend, uniformOf } from './light-mesh.ts';
-import searchlightFragment from './shaders/searchlight.frag.glsl';
-import searchlightVertex from './shaders/searchlight.vert.glsl';
+import searchlightFragment from './shaders/searchlight.frag.wgsl';
+import searchlightVertex from './shaders/searchlight.vert.wgsl';
 import type { CreateMaterial } from '../../materials.ts';
 import type { Scene } from 'three';
 

@@ -1,3 +1,0 @@
-vec4 L(vec2 u){float a=fb(u,ivec2(5,3),3,21),b=fb(u,ivec2(30),4,31);float x=u.x*4.,i=floor(x),f=(fract(x)-.5)*.6;float d=.3-abs(f);float y=u.y+h1(ivec2(int(i),0),ivec2(4,1),3);float yy=(fract(y)-.5)*2.4;float sm=S(.013,.006,d),lp=S(.0,.004,yy)*S(.03,.022,yy);
- float ru=S(.25,.6,fb(u,ivec2(8,5),5,41)+.55*S(.05,.0,d)+.4*S(.05,-.06,abs(yy-.02))-.12)+.0;float dr=S(.3,.75,fb(u,ivec2(44,3),3,61));ru=clamp(ru+.35*dr*S(.2,.0,yy)*S(-.6,.0,yy),0.,1.);
- float h=sm*.022+S(.03,.013,d)*.0015+lp*.0045+a*.0034+b*.0004*ru+ru*.0012*gr(u,51);return vec4(h,mix(.45+a*.12+b*.09+gr(u,55)*.03+.07*(h1(ivec2(int(i),int(floor(y))),ivec2(4,1),7)-.5),.8+b*.2+gr(u,53)*.06,ru),1.,0);}

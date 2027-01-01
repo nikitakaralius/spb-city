@@ -1,1 +1,0 @@
-precision highp float;in vec3 position;in vec4 aA;in vec4 aB;out vec2 vP;flat out vec4 vA;flat out vec4 vB;uniform vec4 uO;void main(){vP=position.xy;vA=aA;vB=aB;gl_Position=vec4((position.xy-uO.xy)*uO.z*2.,0,1);}

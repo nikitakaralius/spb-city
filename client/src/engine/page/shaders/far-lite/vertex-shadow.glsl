@@ -1,2 +1,0 @@
-flat in vec3 fS;float shF(vec3 P,vec3 N){if(uShm<.5)return 1.;vec3 q=(uM0*vec4(P+N*fS.x,1)).xyz;if(max(abs(q.x-.5),abs(q.y-.5))<.48&&q.z<1.)return(textureLod(uS0,vec3(q.xy+vec2(.6,.25)*.0007,q.z),0.)+textureLod(uS0,vec3(q.xy-vec2(.6,.25)*.0007,q.z),0.))*.5;
- q=(uM1*vec4(P+N*fS.y,1)).xyz;if(max(abs(q.x-.5),abs(q.y-.5))<.48&&q.z<1.)return textureLod(uS1,q,0.);q=(uM2*vec4(P+N*fS.z,1)).xyz;float m=max(abs(q.x-.5),abs(q.y-.5));return m<.49&&q.z<1.?mix(textureLod(uS2,q,0.),1.,smoothstep(.4,.49,m)):1.;}

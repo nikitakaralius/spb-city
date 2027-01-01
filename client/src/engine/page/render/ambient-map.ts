@@ -1,9 +1,8 @@
-import topDownQuadVertex from './shaders/top-down-quad.vert.glsl';
-import litGroundFragment from './shaders/lit-ground.frag.glsl';
-import litGroundBlurFragment from './shaders/lit-ground-blur.frag.glsl';
+import topDownQuadVertex from './shaders/top-down-quad.vert.wgsl';
+import litGroundFragment from './shaders/lit-ground.frag.wgsl';
+import litGroundBlurFragment from './shaders/lit-ground-blur.frag.wgsl';
 import {
   DepthTexture,
-  GLSL3,
   LinearMipmapLinearFilter,
   OrthographicCamera,
   RawShaderMaterial,
@@ -72,7 +71,6 @@ export class TopDownAmbientMap {
     this.camera.up.set(0, 0, -1);
     const makeMaterial = (fragment: string, materialUniforms: UniformMap) =>
       new RawShaderMaterial({
-        glslVersion: GLSL3,
         vertexShader: topDownQuadVertex,
         fragmentShader: fragment,
         uniforms: materialUniforms,

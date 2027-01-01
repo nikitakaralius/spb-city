@@ -1,1 +1,0 @@
-in float vA,vB;out vec4 O;void main(){vec2 q=gl_PointCoord-.5;float d=length(q)*2.,n=n2(gl_PointCoord*5.+vA*7.);O=vec4(vec3(.93,.95,.95)*(uAmbT*.9+uSunC*.35*max(uSun.y+.15,0.)+vec3(1.,.66,.36)*uNight*.3),smoothstep(1.,.05,d+n*.6)*vA*vB);}

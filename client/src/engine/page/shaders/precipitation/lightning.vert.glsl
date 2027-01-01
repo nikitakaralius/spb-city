@@ -1,1 +1,0 @@
-in vec4 position,aB;uniform mat4 uVP;uniform vec2 uRes;uniform vec4 uBolt;out vec2 vA;void main(){vec4 a=uVP*vec4(position.xyz,1),b=uVP*vec4(aB.xyz,1);vec2 t=(b.xy/max(b.w,.1)-a.xy/max(a.w,.1))*uRes;t=normalize(vec2(-t.y,t.x)+1e-5);float k=aB.w,w=max(uRes.y*2.4*k/max(a.w,1.),1.1);a.xy+=t*position.w*w/uRes*a.w*2.2;vA=vec2(position.w,k);gl_Position=a.w>1.?a:vec4(2,2,2,1);}

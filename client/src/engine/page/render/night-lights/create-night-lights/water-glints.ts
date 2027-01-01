@@ -2,7 +2,7 @@ import { BufferAttribute, DoubleSide, DynamicDrawUsage, InstancedBufferAttribute
 import { vectorLength } from '../../../../shared/math/vector-length.ts';
 import { lampGlintFragment } from '../../../water/shaders.ts';
 import { additiveBlend, freeAfterUpload } from './light-mesh.ts';
-import waterGlintVertex from './shaders/water-glint.vert.glsl';
+import waterGlintVertex from './shaders/water-glint.vert.wgsl';
 import type { LightTools } from '../create-night-lights.ts';
 import type { NightLightData } from '../build-night-light-data.ts';
 

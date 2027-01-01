@@ -1,1 +1,0 @@
-uniform sampler2D tD;uniform vec2 uNF,uPr;float lz(float d){return uNF.x*uNF.y/(uNF.y-d*(uNF.y-uNF.x));}float z(vec2 u){return lz(textureLod(tD,u,0.).r);}vec3 ps(vec2 u,float d){return vec3((u*2.-1.)*uPr*d,-d);}float pgn(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}

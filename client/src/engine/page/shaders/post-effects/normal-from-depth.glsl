@@ -1,1 +1,0 @@
-vec3 pnr(vec2 u,vec3 P,vec2 e){vec3 a=ps(u+vec2(e.x,0),z(u+vec2(e.x,0)))-P,b=P-ps(u-vec2(e.x,0),z(u-vec2(e.x,0))),c=ps(u+vec2(0,e.y),z(u+vec2(0,e.y)))-P,f=P-ps(u-vec2(0,e.y),z(u-vec2(0,e.y)));return normalize(cross(abs(a.z)<abs(b.z)?a:b,abs(c.z)<abs(f.z)?c:f));}

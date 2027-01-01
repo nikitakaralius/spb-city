@@ -6,7 +6,7 @@ import { transform } from 'esbuild';
 
 import { bytes as raceWasm } from './race-wasm.ts';
 import { writeRaceData } from './race-data.ts';
-import { bundlePage, bundleTranslator, bundleWorker } from './bundle.ts';
+import { bundlePage, bundleWorker } from './bundle.ts';
 import { buildEngine } from './engine.ts';
 import type { Loader } from 'esbuild';
 
@@ -50,7 +50,7 @@ const archives = {
   spb: describe('spb', pack(Buffer.concat([base, read('data/roads/routes.json')]))),
 };
 const list = Object.fromEntries(Object.entries(archives).map(([key, { bytes: _, ...about }]) => [key, about]));
-const engineFiles = { ...buildEngine(), 'translator.js': await bundleTranslator(root) };
+const engineFiles = buildEngine();
 const engineHash = createHash('sha256');
 for (const bytes of Object.values(engineFiles)) engineHash.update(bytes);
 const engine = `engine-${engineHash.digest('hex').slice(0, 10)}`;

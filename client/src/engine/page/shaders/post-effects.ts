@@ -1,6 +1,6 @@
-import atmosphereCompositeSource from './post-effects/atmosphere-composite.frag.glsl';
-import compositeSource from './post-effects/composite.frag.glsl';
-import { fillSlots } from '../../shared/glsl.ts';
+import atmosphereCompositeSource from './post-effects/atmosphere-composite.frag.wgsl';
+import compositeSource from './post-effects/composite.frag.wgsl';
+import { fillSlots } from '../../shared/shader-text.ts';
 
 /** строит сборку кадра с эффектами */
 export const makeAtmosphereCompositeFragment = (defines: string) => fillSlots(atmosphereCompositeSource, { effects: defines });

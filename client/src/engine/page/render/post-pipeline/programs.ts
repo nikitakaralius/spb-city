@@ -1,21 +1,20 @@
 import { CustomBlending, OneFactor, Vector2 } from 'three';
-import ambientOcclusionFragment from '../../shaders/postprocess/ambient-occlusion.frag.glsl';
-import occlusionBlurFragment from '../../shaders/postprocess/occlusion-blur.frag.glsl';
+import ambientOcclusionFragment from '../../shaders/postprocess/ambient-occlusion.frag.wgsl';
+import occlusionBlurFragment from '../../shaders/postprocess/occlusion-blur.frag.wgsl';
 import { deviceModeFlags, gs } from '../../ui/graphics-settings.ts';
-import average16Fragment from '../../shaders/post-effects/average16.frag.glsl';
-import bloomDownsampleFragment from '../../shaders/post-effects/bloom-downsample.frag.glsl';
-import bloomUpsampleFragment from '../../shaders/post-effects/bloom-upsample.frag.glsl';
-import downsampleColorDepthFragment from '../../shaders/post-effects/downsample-color-depth.frag.glsl';
-import halfResOcclusionFragment from '../../shaders/post-effects/half-res-occlusion.frag.glsl';
-import indirectBlurFragment from '../../shaders/post-effects/indirect-blur.frag.glsl';
-import indirectLightFragment from '../../shaders/post-effects/indirect-light.frag.glsl';
-import lightShaftsFragment from '../../shaders/post-effects/light-shafts.frag.glsl';
-import postPrecisionPrefix from '../../shaders/post-effects/precision.glsl';
-import screenReflectionFragment from '../../shaders/post-effects/screen-reflection.frag.glsl';
-import shaftsBlurFragment from '../../shaders/post-effects/shafts-blur.frag.glsl';
-import starburstFragment from '../../shaders/post-effects/starburst.frag.glsl';
-import temporalAntialiasFragment from '../../shaders/post-effects/temporal-antialias.frag.glsl';
-import wideBloomFragment from '../../shaders/post-effects/wide-bloom.frag.glsl';
+import average16Fragment from '../../shaders/post-effects/average16.frag.wgsl';
+import bloomDownsampleFragment from '../../shaders/post-effects/bloom-downsample.frag.wgsl';
+import bloomUpsampleFragment from '../../shaders/post-effects/bloom-upsample.frag.wgsl';
+import downsampleColorDepthFragment from '../../shaders/post-effects/downsample-color-depth.frag.wgsl';
+import halfResOcclusionFragment from '../../shaders/post-effects/half-res-occlusion.frag.wgsl';
+import indirectBlurFragment from '../../shaders/post-effects/indirect-blur.frag.wgsl';
+import indirectLightFragment from '../../shaders/post-effects/indirect-light.frag.wgsl';
+import lightShaftsFragment from '../../shaders/post-effects/light-shafts.frag.wgsl';
+import screenReflectionFragment from '../../shaders/post-effects/screen-reflection.frag.wgsl';
+import shaftsBlurFragment from '../../shaders/post-effects/shafts-blur.frag.wgsl';
+import starburstFragment from '../../shaders/post-effects/starburst.frag.wgsl';
+import temporalAntialiasFragment from '../../shaders/post-effects/temporal-antialias.frag.wgsl';
+import wideBloomFragment from '../../shaders/post-effects/wide-bloom.frag.wgsl';
 import { makeUniform } from '../shared-uniforms.ts';
 import type { ScreenMaterials } from './screen-materials.ts';
 import type { SharedUniforms } from '../shared-uniforms.ts';
@@ -72,7 +71,6 @@ export const createPrograms = ({ getMaterial, sharedUniforms }: PostProgramsPart
       return getMaterial(
         'sh' + highShafts,
         () =>
-          postPrecisionPrefix +
           `#define NLM 32
 #define STN ${highShafts ? 36 : 20}
 #define STL ${highShafts ? '700.' : '420.'}
@@ -104,7 +102,6 @@ export const createPrograms = ({ getMaterial, sharedUniforms }: PostProgramsPart
       return getMaterial(
         'rf' + highReflections,
         () =>
-          postPrecisionPrefix +
           `#define SSN ${highReflections ? 26 : 18}
 ` +
           screenReflectionFragment,

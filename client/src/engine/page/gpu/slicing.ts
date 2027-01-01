@@ -1,8 +1,8 @@
 import { Matrix4, Vector3 } from 'three';
-import wallVertex from '../shaders/wall.vert.glsl';
-import genericVertex from '../shaders/surface/generic.vert.glsl';
-import instancedVertex from '../shaders/surface/instanced.vert.glsl';
-import grassVertex from '../props/shaders/grass.vert.glsl';
+import wallVertex from '../shaders/wall.vert.wgsl';
+import genericVertex from '../shaders/surface/generic.vert.wgsl';
+import instancedVertex from '../shaders/surface/instanced.vert.wgsl';
+import grassVertex from '../props/shaders/grass.vert.wgsl';
 import { findSeen, sliceThings, sliceTriangles, sliceTufts, sliceWalls, writeLocalPlanes } from './chunks.ts';
 import type { Chunks } from './chunks.ts';
 import type { Layout } from './buffers.ts';

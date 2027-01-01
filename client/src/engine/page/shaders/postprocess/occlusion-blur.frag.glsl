@@ -1,1 +1,0 @@
-precision highp float;in vec2 vU;out vec4 O;uniform sampler2D tA;uniform vec2 uD;void main(){vec4 c=texture(tA,vU);float s=c.r,w=1.;for(int i=-3;i<=3;i++){if(i==0)continue;vec4 q=texture(tA,vU+uD*float(i));float k=exp(-abs(q.g-c.g)/(c.g*.03+.05));s+=q.r*k;w+=k;}O=vec4(s/w,c.g,0,1);}

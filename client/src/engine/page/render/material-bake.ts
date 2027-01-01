@@ -1,25 +1,25 @@
-import plasterMaterialGlsl from './shaders/materials/plaster.glsl';
-import peelingPlasterMaterialGlsl from './shaders/materials/peeling-plaster.glsl';
-import graniteMaterialGlsl from './shaders/materials/granite.glsl';
-import asphaltMaterialGlsl from './shaders/materials/asphalt.glsl';
-import cobblestoneMaterialGlsl from './shaders/materials/cobblestone.glsl';
-import pavingSlabsMaterialGlsl from './shaders/materials/paving-slabs.glsl';
-import brickMaterialGlsl from './shaders/materials/brick.glsl';
-import metalRoofMaterialGlsl from './shaders/materials/metal-roof.glsl';
-import concreteMaterialGlsl from './shaders/materials/concrete.glsl';
-import dirtStreaksMaterialGlsl from './shaders/materials/dirt-streaks.glsl';
-import grassMaterialGlsl from './shaders/materials/grass.glsl';
-import soilMaterialGlsl from './shaders/materials/soil.glsl';
-import ripplesMaterialGlsl from './shaders/materials/ripples.glsl';
-import noiseMaterialGlsl from './shaders/materials/noise.glsl';
-import barkMaterialGlsl from './shaders/materials/bark.glsl';
-import marbleMaterialGlsl from './shaders/materials/marble.glsl';
-import cracksMaterialGlsl from './shaders/materials/cracks.glsl';
-import bakeTriangleVertex from './shaders/bake-triangle.vert.glsl';
-import materialBakeHeader from './shaders/material-bake-header.glsl';
-import plainPackMain from './shaders/plain-pack-main.glsl';
-import heightPackMain from './shaders/height-pack-main.glsl';
-import normalOcclusionFragment from './shaders/normal-occlusion.frag.glsl';
+import plasterMaterial from './shaders/materials/plaster.wgsl';
+import peelingPlasterMaterial from './shaders/materials/peeling-plaster.wgsl';
+import graniteMaterial from './shaders/materials/granite.wgsl';
+import asphaltMaterial from './shaders/materials/asphalt.wgsl';
+import cobblestoneMaterial from './shaders/materials/cobblestone.wgsl';
+import pavingSlabsMaterial from './shaders/materials/paving-slabs.wgsl';
+import brickMaterial from './shaders/materials/brick.wgsl';
+import metalRoofMaterial from './shaders/materials/metal-roof.wgsl';
+import concreteMaterial from './shaders/materials/concrete.wgsl';
+import dirtStreaksMaterial from './shaders/materials/dirt-streaks.wgsl';
+import grassMaterial from './shaders/materials/grass.wgsl';
+import soilMaterial from './shaders/materials/soil.wgsl';
+import ripplesMaterial from './shaders/materials/ripples.wgsl';
+import noiseMaterial from './shaders/materials/noise.wgsl';
+import barkMaterial from './shaders/materials/bark.wgsl';
+import marbleMaterial from './shaders/materials/marble.wgsl';
+import cracksMaterial from './shaders/materials/cracks.wgsl';
+import bakeTriangleVertex from './shaders/bake-triangle.vert.wgsl';
+import materialBakeHeader from './shaders/material-bake-header.wgsl';
+import plainPackMain from './shaders/plain-pack-main.wgsl';
+import heightPackMain from './shaders/height-pack-main.wgsl';
+import normalOcclusionFragment from './shaders/normal-occlusion.frag.wgsl';
 /** рецепты текстур: размер, глубина, функция слоя */
 /** Рецепт слоя: метров в плитке, глубина рельефа, сила затенения, сила уклона, код шейдера. */
 type MaterialRecipe = [tileMeters: number, heightDepth: number, occlusionStrength: number, slopeScale: number, source: string];
@@ -30,189 +30,166 @@ const materialRecipes: MaterialRecipe[] = [
     0.012,
     240,
     1,
-    plasterMaterialGlsl,
+    plasterMaterial,
   ],
   [
     4,
     0.05,
     75,
     1,
-    peelingPlasterMaterialGlsl,
+    peelingPlasterMaterial,
   ],
   [
     1.5,
     0.012,
     300,
     1,
-    graniteMaterialGlsl,
+    graniteMaterial,
   ],
   [
     2,
     0.02,
     150,
     1,
-    asphaltMaterialGlsl,
+    asphaltMaterial,
   ],
   [
     2.4,
     0.06,
     26,
     1,
-    cobblestoneMaterialGlsl,
+    cobblestoneMaterial,
   ],
   [
     3,
     0.02,
     90,
     1,
-    pavingSlabsMaterialGlsl,
+    pavingSlabsMaterial,
   ],
   [
     3,
     0.035,
     75,
     1,
-    brickMaterialGlsl,
+    brickMaterial,
   ],
   [
     2.4,
     0.06,
     22,
     1,
-    metalRoofMaterialGlsl,
+    metalRoofMaterial,
   ],
   [
     3,
     0.012,
     200,
     1,
-    concreteMaterialGlsl,
+    concreteMaterial,
   ],
   [
     4,
     1,
     0,
     0,
-    dirtStreaksMaterialGlsl,
+    dirtStreaksMaterial,
   ],
   [
     2,
     0.09,
     20,
     0.55,
-    grassMaterialGlsl,
+    grassMaterial,
   ],
   [
     2,
     0.05,
     20,
     1,
-    soilMaterialGlsl,
+    soilMaterial,
   ],
   [
     4,
     0.3,
     0,
     1,
-    ripplesMaterialGlsl,
+    ripplesMaterial,
   ],
   [
     16,
     1,
     0,
     0,
-    noiseMaterialGlsl,
+    noiseMaterial,
   ],
   [
     1,
     0.09,
     22,
     1,
-    barkMaterialGlsl,
+    barkMaterial,
   ],
   [
     2,
     0.004,
     0,
     1,
-    marbleMaterialGlsl,
+    marbleMaterial,
   ],
   [
     8,
     0.02,
     0,
     1,
-    cracksMaterialGlsl,
+    cracksMaterial,
   ],
 ];
 
-/** сворачивает вызовы шума в циклы ради быстрой компиляции */
+/** Сворачивает одинаковые вызовы шума в циклы: видеокарте так собирать шейдер гораздо быстрее. */
 const optimizeMaterialRecipe = (source: string) => {
   const noiseCalls: string[] = [];
   const crackCalls: [cells: string, width: string, seed: string, noise: number, widthNoise: number][] = [];
   const pitCalls: string[][] = [];
-  const entryMarker = 'vec4 L(vec2 u){';
+  const entryMarker = 'fn L(u: vec2f) -> vec4f {\n';
   const addNoiseCall = (cellsX: string | number, cellsY: string | number, octaves: string | number, seed: string | number) => {
-    const call = `ivec4(${cellsX},${cellsY},${octaves},${seed})`;
+    const call = `vec4i(${cellsX}, ${cellsY}, ${octaves}, ${seed})`;
     const found = noiseCalls.indexOf(call);
     return found < 0 ? noiseCalls.push(call) - 1 : found;
   };
-  let bodyStart = source.indexOf(entryMarker);
-  if (bodyStart < 0) {
-    return source;
-  }
-  bodyStart += entryMarker.length;
+  const addCrackCall = (cells: string, width: string, seed: string) => {
+    const addDistortion = (shift: number) => addNoiseCall(Number(cells) * 2, Number(cells) * 2, 4, Number(seed) + shift);
+    return crackCalls.push([cells, width, seed, addDistortion(5), addDistortion(9)]) - 1;
+  };
+  const bodyStart = source.indexOf(entryMarker) + entryMarker.length;
+  if (bodyStart < entryMarker.length) return source;
   const body = source
     .slice(bodyStart)
+    .replace(/\bcr\(u, vec2i\((\d+)\), ([\d.]+), (\d+)\)/g, (_, cells: string, width: string, seed: string) => `cracks[${addCrackCall(cells, width, seed)}]`)
+    .replace(/\bpt\(u, (\d+), (\d+), ([\d.]+)\)/g, (_, ...pit: string[]) => `pits[${pitCalls.push(pit.slice(0, 3)) - 1}]`)
     .replace(
-      /\bcr\(u,ivec2\((\d+)\),(\.\d+),(\d+)\)/g,
-      (match: string, cells: string, width: string, seed: string) =>
-        `C_[${crackCalls.push([cells, width, seed, addNoiseCall((cells as unknown as number) * 2, (cells as unknown as number) * 2, 4, +seed + 5), addNoiseCall((cells as unknown as number) * 2, (cells as unknown as number) * 2, 4, +seed + 9)]) - 1}]`,
-    )
-    .replace(/\bpt\(u,(\d+),(\d+),(\.\d+)\)/g, (match: string, cells: string, seed: string, threshold: string) => `P_[${pitCalls.push([cells, seed, threshold]) - 1}]`)
-    .replace(
-      /\bfb\(u,ivec2\((\d+)(?:,(\d+))?\),(\d+),(\d+)\)/g,
-      (match: string, cellsX: string, cellsY: string | undefined, octaves: string, seed: string) => `F_[${addNoiseCall(cellsX, cellsY || cellsX, octaves, seed)}]`,
+      /\bfb\(u, vec2i\((\d+)(?:, (\d+))?\), (\d+), (\d+)\)/g,
+      (_, cellsX: string, cellsY: string | undefined, octaves: string, seed: string) => `noises[${addNoiseCall(cellsX, cellsY ?? cellsX, octaves, seed)}]`,
     );
-  const makeLoop = (calls: unknown[], statement: string) => `for(int i=0;i<${calls.length}+uI;i++){${statement}}`;
-  const makeConstArray = (type: string, arrayName: string, values: string[]) =>
-    `const ${type} ${arrayName}[${values.length}]=${type}[${values.length}](${values.join()});`;
+  const constants = (name: string, type: string, values: string[]) => `  const ${name} = array<${type}, ${values.length}>(${values.join(', ')});\n`;
+  const loop = (name: string, calls: unknown[], value: string) =>
+    `  var ${name}: array<f32, ${calls.length}>;\n  for (var i = 0; i < ${calls.length} + uI; i++) {\n    ${name}[i] = ${value};\n  }\n`;
   let prelude = '';
   if (noiseCalls.length) {
-    prelude +=
-      makeConstArray('ivec4', 'TF', noiseCalls) +
-      `float F_[${noiseCalls.length}];` +
-      makeLoop(noiseCalls, 'ivec4 t=TF[i];F_[i]=fb(u,t.xy,t.z,t.w);');
+    prelude += constants('NOISES', 'vec4i', noiseCalls) + loop('noises', noiseCalls, 'fb(u, NOISES[i].xy, NOISES[i].z, NOISES[i].w)');
   }
   if (crackCalls.length) {
+    const settings = crackCalls.map(([cells, , seed, noise, widthNoise]) => `vec4i(${cells}, ${seed}, ${noise}, ${widthNoise})`);
     prelude +=
-      makeConstArray(
-        'ivec4',
-        'TC',
-        crackCalls.map((crack) => `ivec4(${crack[0]},${crack[2]},${crack[3]},${crack[4]})`),
-      ) +
-      makeConstArray(
-        'float',
-        'TW',
-        crackCalls.map((crack) => crack[1]),
-      ) +
-      `float C_[${crackCalls.length}];` +
-      makeLoop(crackCalls, 'ivec4 t=TC[i];C_[i]=cf(u,t.xx,TW[i],t.y,F_[t.z],F_[t.w]);');
+      constants('CRACKS', 'vec4i', settings) +
+      constants('CRACK_WIDTHS', 'f32', crackCalls.map(([, width]) => width)) +
+      loop('cracks', crackCalls, 'cf(u, CRACKS[i].xx, CRACK_WIDTHS[i], CRACKS[i].y, noises[CRACKS[i].z], noises[CRACKS[i].w])');
   }
   if (pitCalls.length) {
     prelude +=
-      makeConstArray(
-        'ivec2',
-        'TP',
-        pitCalls.map((pit) => `ivec2(${pit[0]},${pit[1]})`),
-      ) +
-      makeConstArray(
-        'float',
-        'TH',
-        pitCalls.map((pit) => pit[2]),
-      ) +
-      `float P_[${pitCalls.length}];` +
-      makeLoop(pitCalls, 'P_[i]=pt(u,TP[i].x,TP[i].y,TH[i]);');
+      constants('PITS', 'vec2i', pitCalls.map(([cells, seed]) => `vec2i(${cells}, ${seed})`)) +
+      constants('PIT_SIZES', 'f32', pitCalls.map(([, , size]) => size)) +
+      loop('pits', pitCalls, 'pt(u, PITS[i].x, PITS[i].y, PIT_SIZES[i])');
   }
   return source.slice(0, bodyStart) + prelude + body;
 };

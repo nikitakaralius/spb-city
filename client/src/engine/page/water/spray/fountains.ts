@@ -1,9 +1,9 @@
 import { BufferAttribute, BufferGeometry, Mesh } from 'three';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
-import fountainPoolFragment from './shaders/fountain-pool.frag.glsl';
-import fountainPoolVertex from './shaders/fountain-pool.vert.glsl';
-import fountainVertex from './shaders/fountain.vert.glsl';
-import sprayFragment from './shaders/spray.frag.glsl';
+import fountainPoolFragment from './shaders/fountain-pool.frag.wgsl';
+import fountainPoolVertex from './shaders/fountain-pool.vert.wgsl';
+import fountainVertex from './shaders/fountain.vert.wgsl';
+import sprayFragment from './shaders/spray.frag.wgsl';
 import type { AddPoints } from './points.ts';
 import type { CreateMaterial } from '../../render/materials.ts';
 import type { Fountain } from '../../../shared/city/fountains.ts';

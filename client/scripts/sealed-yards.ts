@@ -24,7 +24,7 @@ for (const { name, x, y, radius } of readArenas()) {
 
 writeFileSync(
   new URL('../src/weapon/crates/sealed.ts', import.meta.url),
-  `/** Клетки боя, где случайное место попало в глухой двор. Создано командой node --import ./scripts/glsl-hook.ts scripts/sealed-yards.ts, руками не править. */
+  `/** Клетки боя, где случайное место попало в глухой двор. Создано командой node --import ./scripts/wgsl-hook.ts scripts/sealed-yards.ts, руками не править. */
 export const SEALED: ReadonlySet<string> = new Set('${[...sealed].sort().join(' ')}'.split(' '));
 `,
 );

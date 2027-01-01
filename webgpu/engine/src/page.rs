@@ -2,7 +2,6 @@
 
 use crate::gpu::{Gpu, Screen};
 use serde::Deserialize;
-use translate::Shared;
 use wasm_bindgen::prelude::*;
 use web_sys::HtmlCanvasElement;
 use wgpu::*;
@@ -13,21 +12,6 @@ pub struct Engine {
     adapter: Adapter,
     gpu: Gpu,
     about: String,
-}
-
-#[derive(Deserialize)]
-struct Value {
-    name: String,
-    kind: String,
-    count: usize,
-}
-
-/// Перевод без видеокарты, для фонового потока. values как у share().
-#[wasm_bindgen]
-pub fn translate_pair(values: &str, vertex: &str, fragment: &str, integers: &str) -> Result<String, JsError> {
-    let values: Vec<Value> = read(values)?;
-    let shared = Shared::new(values.iter().map(|value| (value.name.as_str(), value.kind.as_str(), value.count)));
-    Ok(serde_json::to_string(&translate::translate(vertex, fragment, &shared, &read(integers)?).map_err(failure)?)?)
 }
 
 fn failure(error: impl std::fmt::Display) -> JsError {
@@ -84,7 +68,7 @@ impl Engine {
             format!("{} {} {}", info.name, info.driver, info.driver_info),
             device.limits().min_uniform_buffer_offset_alignment
         );
-        Ok(Self { gpu: Gpu::new(device, queue, Screen { surface, config }, Shared::new([])), about, instance, adapter })
+        Ok(Self { gpu: Gpu::new(device, queue, Screen { surface, config }), about, instance, adapter })
     }
 
     /// Прозрачный холст поверх игры; отдаёт номер, под которым на нём показывают.
@@ -111,21 +95,14 @@ impl Engine {
         self.about.clone()
     }
 
-    /// values: общие значения игры, `[{name, kind, count}]`; в ответ их места, `[{name, kind, count, offset}]`.
-    pub fn share(&mut self, values: &str) -> Result<String, JsError> {
-        let values: Vec<Value> = read(values)?;
-        self.gpu.share(Shared::new(values.iter().map(|value| (value.name.as_str(), value.kind.as_str(), value.count))));
-        Ok(serde_json::to_string(self.gpu.shared().fields())?)
+    /// Размер общих значений игры в числах; до первой отрисовки.
+    pub fn share(&mut self, size: u32) {
+        self.gpu.share(size);
     }
 
-    /// Перевод для program(). integers: целые в памяти атрибуты, `{"aP": "i"}`.
-    pub fn translate(&self, vertex: &str, fragment: &str, integers: &str) -> Result<String, JsError> {
-        Ok(serde_json::to_string(&self.gpu.translate(vertex, fragment, &read(integers)?).map_err(failure)?)?)
-    }
-
-    /// translated: готовый перевод; is_soft: прозрачность решает, сколько точек сглаживания закрыть.
-    pub fn program(&mut self, translated: &str, is_soft: bool) -> Result<u32, JsError> {
-        Ok(self.gpu.program(read(translated)?, is_soft))
+    /// about: собранные шейдеры и что им нужно, как в `pipelines::About`.
+    pub fn program(&mut self, about: &str) -> Result<u32, JsError> {
+        Ok(self.gpu.program(read(about)?))
     }
 
     pub fn pipeline(&mut self, state: &str) -> Result<u32, JsError> {

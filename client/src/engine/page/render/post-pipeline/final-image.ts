@@ -2,7 +2,7 @@ import { Vector2, Vector3, Vector4 } from 'three';
 import { gs } from '../../ui/graphics-settings.ts';
 import { photoLook } from '../../camera/film-look.ts';
 import { compositeFragment } from '../../shaders/post-effects.ts';
-import compositeVertex from '../../shaders/post-effects/composite.vert.glsl';
+import compositeVertex from '../../shaders/post-effects/composite.vert.wgsl';
 import { makeUniform } from '../shared-uniforms.ts';
 import type { Flag } from '../../../shared/math/scalar.ts';
 import type { GradeSettings } from '../render-frame/main-pass.ts';

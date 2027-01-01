@@ -1,2 +1,0 @@
-in vec2 position;in vec4 iA;in vec3 iB;uniform mat4 uVP;out vec2 vQ;out vec3 vP;flat out vec2 vK;
-void main(){float k=iB.z,s=k<1.5?.46:.56;vec3 n=vec3(iA.z,0,-iA.w);if(k<0.){/* лампа под козырьком подъезда */vec3 c=vec3(iA.x,iB.x,-iA.y)+n*(k<-1.5?.24:.7),e=uCam-c;s=max(.38,length(e)*.007);e=normalize(cross(vec3(0,1,0),e));vP=c+e*position.x*s+vec3(0,position.y*s,0);vQ=position;vK=vec2(k,iB.y);gl_Position=uVP*vec4(vP,1);return;}vP=vec3(iA.x,iB.x,-iA.y)+n*(.62+position.x*s)+vec3(0,position.y*s,0);vQ=position;vK=vec2(k,iB.y);gl_Position=uVP*vec4(vP,1);}

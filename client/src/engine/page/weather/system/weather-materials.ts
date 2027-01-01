@@ -1,7 +1,7 @@
-import cloudDomeFragment from '../../shaders/clouds/cloud-dome.frag.glsl';
-import cloudNoiseFragment from '../../shaders/clouds/cloud-noise.frag.glsl';
-import cloudShadowMapFragment from '../../shaders/clouds/cloud-shadow-map.frag.glsl';
-import lensDropsFragment from '../../shaders/precipitation/lens-drops.frag.glsl';
+import cloudDomeFragment from '../../shaders/clouds/cloud-dome.frag.wgsl';
+import cloudNoiseFragment from '../../shaders/clouds/cloud-noise.frag.wgsl';
+import cloudShadowMapFragment from '../../shaders/clouds/cloud-shadow-map.frag.wgsl';
+import lensDropsFragment from '../../shaders/precipitation/lens-drops.frag.wgsl';
 import type { EngineMaterial } from '../../render/materials.ts';
 import type { WeatherParts } from '../system.ts';
 

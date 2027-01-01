@@ -3,12 +3,12 @@ import {
   RawShaderMaterial, Scene,
 } from 'three';
 import { REST } from './catalog.ts';
-import glowFragment from './shaders/glow.frag.glsl';
-import lensFragment from './shaders/lens.frag.glsl';
-import reticleFragment from './shaders/reticle.frag.glsl';
-import spriteVertex from './shaders/sprite.vert.glsl';
+import glowFragment from './shaders/glow.frag.wgsl';
+import lensFragment from './shaders/lens.frag.wgsl';
+import reticleFragment from './shaders/reticle.frag.wgsl';
+import spriteVertex from './shaders/sprite.vert.wgsl';
 import { SOLID } from './shaders.ts';
-import smokeFragment from './smoke/shaders/smoke.frag.glsl';
+import smokeFragment from './smoke/shaders/smoke.frag.wgsl';
 import type { Overlay } from '../engine/page/gpu/overlay.ts';
 import type { GunLight } from './light.ts';
 import type { PartPlace } from './parts.ts';

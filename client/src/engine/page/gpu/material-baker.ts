@@ -1,4 +1,4 @@
-import { BufferGeometry, Camera, Color, GLSL3, LinearFilter, LinearMipmapLinearFilter, Mesh, NearestFilter, NoBlending, RawShaderMaterial, RepeatWrapping, Scene, UnsignedByteType, Vector2, Vector4, WebGLArrayRenderTarget, WebGLRenderTarget } from 'three';
+import { BufferGeometry, Camera, Color, LinearFilter, LinearMipmapLinearFilter, Mesh, NearestFilter, NoBlending, RawShaderMaterial, RepeatWrapping, Scene, UnsignedByteType, Vector2, Vector4, WebGLArrayRenderTarget, WebGLRenderTarget } from 'three';
 import { bakeShaders, layerCount, layerNumbers } from '../render/material-bake.ts';
 import type { Texture } from 'three';
 import type { Renderer } from './renderer.ts';
@@ -21,7 +21,6 @@ export const createMaterialBaker = (renderer: Renderer, done: (texture: Texture)
   const height: { value: Texture | null } = { value: null };
   const create = (fragmentShader: string) =>
     new RawShaderMaterial({
-      glslVersion: GLSL3,
       vertexShader: bakeShaders.vertex,
       fragmentShader,
       uniforms: { uZ: size, uK: strength, tH: height },

@@ -1,7 +1,7 @@
 import { DataTexture } from 'three';
 import { gs } from '../../ui/graphics-settings.ts';
 import { makeAtmosphereCompositeFragment } from '../../shaders/post-effects.ts';
-import motionBlurFragment from '../../shaders/post-effects/motion-blur.frag.glsl';
+import motionBlurFragment from '../../shaders/post-effects/motion-blur.frag.wgsl';
 import { makeUniform } from '../shared-uniforms.ts';
 import type { PostParts } from '../post-pipeline.ts';
 import type { Texture } from 'three';
@@ -41,7 +41,7 @@ export function createComposePass({
 ` +
           (effects.useCheapAo
             ? `#define AO4
-uniform vec2 uAoP;
+uniform uAoP: vec2f;
 `
             : '')
         : '') +

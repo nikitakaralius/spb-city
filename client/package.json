@@ -4,16 +4,16 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.ts",
-    "bake": "node --import ./scripts/glsl-hook.ts scripts/bake-fields.ts",
+    "bake": "node --import ./scripts/wgsl-hook.ts scripts/bake-fields.ts",
     "serve": "node scripts/serve.ts",
     "race": "node scripts/serve.ts --race",
     "play": "node scripts/play.ts",
     "verify": "node scripts/verify.ts",
-    "test:race": "node --import ./scripts/glsl-hook.ts --test --test-concurrency=1 \"tests/race/*.test.ts\"",
+    "test:race": "node --import ./scripts/wgsl-hook.ts --test --test-concurrency=1 \"tests/race/*.test.ts\"",
     "start": "npm run build && npm run serve",
     "check": "tsc",
-    "test": "node --import ./scripts/glsl-hook.ts --test \"tests/**/*.test.ts\"",
-    "test:record": "GOLDEN=write node --import ./scripts/glsl-hook.ts --test \"tests/**/*.test.ts\""
+    "test": "node --import ./scripts/wgsl-hook.ts --test \"tests/**/*.test.ts\"",
+    "test:record": "GOLDEN=write node --import ./scripts/wgsl-hook.ts --test \"tests/**/*.test.ts\""
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

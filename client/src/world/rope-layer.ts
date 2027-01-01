@@ -1,5 +1,5 @@
-import fragment from './shaders/rope.frag.glsl';
-import vertex from './shaders/rope.vert.glsl';
+import fragment from './shaders/rope.frag.wgsl';
+import vertex from './shaders/rope.vert.wgsl';
 import { prepareInstances, showInstances } from './instances.ts';
 import type { EngineMesh } from '../engine/page/render/draw-batching.ts';
 import type { DrawKit } from './instances.ts';

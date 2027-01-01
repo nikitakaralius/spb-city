@@ -1,6 +1,6 @@
-import canopyVertex from './shaders/canopy.vert.glsl';
-import canopyFragment from './shaders/canopy.frag.glsl';
-import { withDefines } from '../../engine/shared/glsl.ts';
+import canopyVertex from './shaders/canopy.vert.wgsl';
+import canopyFragment from './shaders/canopy.frag.wgsl';
+import { withDefines } from '../../engine/shared/shader-text.ts';
 import { prepareInstances, showInstances } from '../../world/instances.ts';
 import { CELLS, createCanopyShape, KIND } from './canopy-model.ts';
 import { paint } from './shape.ts';
@@ -25,7 +25,7 @@ const COLORS = [
 ].map((set) => set.map(paint));
 const PATTERNS = 3;
 
-const vec3 = (color: number[]) => `vec3(${color.map((value: number) => value.toFixed(4)).join()})`;
+const vec3 = (color: number[]) => `vec3f(${color.map((value: number) => value.toFixed(4)).join()})`;
 const is = (kind: number) => `(k>${(kind - 0.5).toFixed(1)}&&k<${(kind + 0.5).toFixed(1)})`;
 
 /** Чей это кусок сетки: шейдеру вид приходит дробным числом k. */

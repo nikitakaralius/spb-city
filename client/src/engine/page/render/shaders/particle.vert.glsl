@@ -1,1 +1,0 @@
-in vec4 aX,aK;uniform mat4 uVP;uniform float uPH;out vec4 vK;void main(){vK=aK;vec4 p=uVP*vec4(aX.xyz,1);gl_Position=p;vK.a*=smoothstep(.25,1.1,p.w);gl_PointSize=clamp(aX.w*uPH/max(p.w,.05),1.,120.);}

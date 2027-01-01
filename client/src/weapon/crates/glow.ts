@@ -1,5 +1,5 @@
-import glowVertex from './shaders/find-glow.vert.glsl';
-import glowFragment from './shaders/find-glow.frag.glsl';
+import glowVertex from './shaders/find-glow.vert.wgsl';
+import glowFragment from './shaders/find-glow.frag.wgsl';
 import { prepareInstances, showInstances } from '../../world/instances.ts';
 import type { EngineMesh } from '../../engine/page/render/draw-batching.ts';
 import type { DrawKit } from '../../world/instances.ts';

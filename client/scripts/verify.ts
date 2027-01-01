@@ -22,7 +22,7 @@ const env = cargoEnv();
 const tsc = fileURLToPath(new URL('../node_modules/typescript/bin/tsc', import.meta.url));
 const checks: Check[] = [
   { title: 'типы', commands: [[client, process.execPath, tsc]] },
-  { title: 'тесты', commands: [[client, process.execPath, '--import', './scripts/glsl-hook.ts', '--test', '--test-reporter=tap', 'tests/**/*.test.ts']] },
+  { title: 'тесты', commands: [[client, process.execPath, '--import', './scripts/wgsl-hook.ts', '--test', '--test-reporter=tap', 'tests/**/*.test.ts']] },
   {
     title: 'сервер',
     commands: [

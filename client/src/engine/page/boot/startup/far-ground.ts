@@ -4,8 +4,8 @@ import { releaseBuffer } from '../../../shared/geometry/mesh-unpack.ts';
 import { addMesh } from '../../render/mesh-registry.ts';
 import { makeUniform, sharedUniforms } from '../../render/shared-uniforms.ts';
 import { streetLightsState } from '../../render/street-lights.ts';
-import farCityVertex from '../../shaders/far-city.vert.glsl';
-import farGroundFragment from '../../shaders/far-ground.frag.glsl';
+import farCityVertex from '../../shaders/far-city.vert.wgsl';
+import farGroundFragment from '../../shaders/far-ground.frag.wgsl';
 import { tileStreamingState } from '../../tiles/tile-streaming.ts';
 import { buildSeaMap } from '../../water/waves.ts';
 

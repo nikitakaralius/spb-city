@@ -10,10 +10,10 @@ import {
   Vector4,
 } from 'three';
 import { additiveBlend, uniformOf } from './light-mesh.ts';
-import lampBeamFragment from './shaders/lamp-beam.frag.glsl';
-import lampBeamVertex from './shaders/lamp-beam.vert.glsl';
-import lightDotFragment from './shaders/light-dot.frag.glsl';
-import streetLampVertex from './shaders/street-lamp.vert.glsl';
+import lampBeamFragment from './shaders/lamp-beam.frag.wgsl';
+import lampBeamVertex from './shaders/lamp-beam.vert.wgsl';
+import lightDotFragment from './shaders/light-dot.frag.wgsl';
+import streetLampVertex from './shaders/street-lamp.vert.wgsl';
 import type { LightTools } from '../create-night-lights.ts';
 import type { Uniform } from '../../shared-uniforms.ts';
 

@@ -10,7 +10,8 @@ import { createQuestions } from './questions.ts';
 import { createSlicing } from './slicing.ts';
 import { collectItems } from './scene.ts';
 import { stateKey } from './states.ts';
-import { createTranslator } from './translator.ts';
+import { placeShared } from './wgsl/compose.ts';
+import { sizeOf } from './wgsl/numbers.ts';
 import { describeValue, writeValue } from './values.ts';
 import type { BufferGeometry, Camera, ColorRepresentation, InstancedBufferGeometry, Material, Mesh, Object3D, Texture, WebGLRenderTarget } from 'three';
 import type { Engine, EngineAbout, Field } from './engine.ts';
@@ -104,7 +105,6 @@ export const createRenderer = (engine: Engine, canvas: HTMLCanvasElement, shared
   const list = new NumberList(alignment);
   const builder = createPipelineBuilder(GPUDevice.prototype);
   const questions = createQuestions(engine, () => turn);
-  const translator = createTranslator();
   const info = { render: { calls: 0, triangles: 0, points: 0, frame: 0 } };
   const uses = new WeakMap<Material, Use[]>();
   const clearColor = new Color(0);
@@ -160,7 +160,10 @@ export const createRenderer = (engine: Engine, canvas: HTMLCanvasElement, shared
   };
   const buffers = createBuffers({ ...shared, discard: (id) => discardedBuffers.push(id) });
   const images = createImages({ ...shared, features, shrink, discard: (id) => discardedImages.push(id) });
-  const programs = createPrograms(engine, builder, translator);
+  const sharedFields = placeShared(Object.entries(sharedUniforms).flatMap(([name, { value }]) => describeValue(name, value) ?? []));
+  const sharedSize = sizeOf(sharedFields);
+  engine.share(sharedSize);
+  const programs = createPrograms(engine, builder, sharedFields);
   const slicing = createSlicing();
   const toScreen = new Matrix4();
   const nothing = engine.buffer(16, false);
@@ -258,11 +261,6 @@ export const createRenderer = (engine: Engine, canvas: HTMLCanvasElement, shared
     planFlush();
   };
 
-  const sharedValues = Object.entries(sharedUniforms).flatMap(([name, { value }]) => describeValue(name, value) ?? []);
-  const sharedText = JSON.stringify(sharedValues);
-  const sharedFields = JSON.parse(engine.share(sharedText)) as Field[];
-  translator.start(sharedText);
-  const sharedSize = Math.max(...sharedFields.map(({ offset, kind, count }) => offset + (kind === 'mat4' ? 16 : 4) * (count || 1)));
   const gameFields = sharedFields.filter(({ name }) => name in sharedUniforms);
   const passField = (name: string) => sharedFields.find((field) => field.name === name)!;
   const [projection, view, eye, viewport] = ['projectionMatrix', 'viewMatrix', 'cameraPosition', 'viewportSize'].map(passField);
@@ -335,7 +333,7 @@ export const createRenderer = (engine: Engine, canvas: HTMLCanvasElement, shared
     let use: Use | undefined;
     for (const one of known) if (one.layout.id === layout.id && one.isSoft === isSoft && one.version === material.version) use = one;
     if (!use) {
-      const program = programs.programFor(material, layout, isSoft, !renderer.sortObjects);
+      const program = programs.programFor(material, layout, isSoft);
       if (!program) return null;
       known.push((use = createUse(material, program, layout, isSoft)));
     }
@@ -510,7 +508,7 @@ export const createRenderer = (engine: Engine, canvas: HTMLCanvasElement, shared
     /** выполняется, когда видеокарта отвалилась */
     lost: engine.lost(),
     /** что-то ещё собирается в фоне */
-    isBusy: () => builder.pending + translator.pending > 0,
+    isBusy: () => builder.pending > 0,
     /** старый цвет картинки, в которую рисуют, не нужен */
     forgetColor: () => {
       at.isForgotten = true;
@@ -548,7 +546,7 @@ export const createRenderer = (engine: Engine, canvas: HTMLCanvasElement, shared
         const { material } = object as Mesh;
         if ((material as ShaderMaterial | undefined)?.vertexShader) programs.warm(material as ShaderMaterial);
       });
-      return translator.settled();
+      return Promise.resolve();
     },
     initTexture: (texture: Texture) => void images.store(texture, 'sampler2D'),
     initRenderTarget: (target: WebGLRenderTarget) => void images.targetOf(target),

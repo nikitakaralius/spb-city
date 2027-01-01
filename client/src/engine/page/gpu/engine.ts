@@ -4,10 +4,10 @@ import { fixVisibilityQueries } from './visibility-fix.ts';
 export interface Engine {
   /** JSON: имя видеокарты, её возможности и шаг чисел в буфере */
   readonly about: string;
-  share(values: string): string;
-  /** отдаёт JSON для program() */
-  translate(vertex: string, fragment: string, integers: string): string;
-  program(translated: string, isSoft: boolean): number;
+  /** размер общих значений в числах */
+  share(size: number): void;
+  /** Shaders в JSON */
+  program(shaders: string): number;
   pipeline(state: string): number;
   free_pipeline(id: number): void;
   buffer(size: number, isIndex: boolean): number;
@@ -38,7 +38,6 @@ export interface EngineAbout {
 /** engine.js, который собирает wasm-bindgen. */
 export interface EngineModule {
   default(): Promise<unknown>;
-  translate_pair(values: string, vertex: string, fragment: string, integers: string): string;
   Engine: { create(canvas: HTMLCanvasElement): Promise<Engine> };
 }
 
@@ -55,10 +54,16 @@ export interface Field {
 export interface ProgramAbout {
   own: Field[];
   own_size: number;
-  textures: { name: string; kind: string; binding: number }[];
+  textures: { name: string; kind: string; binding: number; in_vertex: boolean; in_fragment: boolean }[];
   attributes: { name: string; kind: string; location: number }[];
   is_points: boolean;
   uses_shared: boolean;
+}
+
+/** Собранная пара шейдеров на WGSL. */
+export interface Shaders extends ProgramAbout {
+  vertex: string;
+  fragment: string;
 }
 
 /** Папка движка: отпечаток в имени, чтобы браузер не взял файлы от другой сборки. */

@@ -23,7 +23,6 @@ const buildGeometry = (builder: StationMeshBuilder) => {
 
 export const createMaterial = (vertexShader: string, fragmentShader: string, uniforms: UniformMap) =>
   new threeClasses.RawShaderMaterial({
-    glslVersion: threeClasses.GLSL3,
     vertexShader,
     fragmentShader,
     side: threeClasses.DoubleSide,

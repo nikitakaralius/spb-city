@@ -1,8 +1,8 @@
 import { BufferAttribute, BufferGeometry, Points } from 'three';
 import { additiveBlend, freeAfterUpload } from './light-mesh.ts';
-import farCarLightsVertex from './shaders/far-car-lights.vert.glsl';
-import lightDotFragment from './shaders/light-dot.frag.glsl';
-import streetLampVertex from './shaders/street-lamp.vert.glsl';
+import farCarLightsVertex from './shaders/far-car-lights.vert.wgsl';
+import lightDotFragment from './shaders/light-dot.frag.wgsl';
+import streetLampVertex from './shaders/street-lamp.vert.wgsl';
 import type { LightTools } from '../create-night-lights.ts';
 import type { NightLightData } from '../build-night-light-data.ts';
 import type { Uniform } from '../../shared-uniforms.ts';

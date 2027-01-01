@@ -1,5 +1,5 @@
-import scooterVertex from './shaders/scooter.vert.glsl';
-import scooterFragment from './shaders/scooter.frag.glsl';
+import scooterVertex from './shaders/scooter.vert.wgsl';
+import scooterFragment from './shaders/scooter.frag.wgsl';
 import { prepareInstances, showInstances } from '../../world/instances.ts';
 import { createScooterMesh } from './model.ts';
 import type { EngineMesh } from '../../engine/page/render/draw-batching.ts';

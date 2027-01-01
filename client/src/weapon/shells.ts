@@ -1,5 +1,5 @@
-import shellVertex from './shaders/shell.vert.glsl';
-import shellFragment from './shaders/shell.frag.glsl';
+import shellVertex from './shaders/shell.vert.wgsl';
+import shellFragment from './shaders/shell.frag.wgsl';
 import { prepareInstances, showInstances } from '../world/instances.ts';
 import { buildCase } from './shells/case.ts';
 import type { Game } from '../engine/page/boot/startup/game-object.ts';

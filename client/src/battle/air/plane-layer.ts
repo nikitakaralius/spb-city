@@ -1,8 +1,8 @@
-import planeVertex from './shaders/plane.vert.glsl';
-import propellerDiscVertex from './shaders/propeller-disc.vert.glsl';
-import planeFragment from './shaders/plane.frag.glsl';
-import propellerDiscFragment from './shaders/propeller-disc.frag.glsl';
-import { withDefines } from '../../engine/shared/glsl.ts';
+import planeVertex from './shaders/plane.vert.wgsl';
+import propellerDiscVertex from './shaders/propeller-disc.vert.wgsl';
+import planeFragment from './shaders/plane.frag.wgsl';
+import propellerDiscFragment from './shaders/propeller-disc.frag.wgsl';
+import { withDefines } from '../../engine/shared/shader-text.ts';
 import { prepareInstances, showInstances } from '../../world/instances.ts';
 import { createPlaneShape, KIND, PROPELLER_DISC, SIZE } from './plane-model.ts';
 import type { EngineMesh } from '../../engine/page/render/draw-batching.ts';

@@ -1,5 +1,5 @@
 [workspace]
-members = ["engine", "translate"]
+members = ["engine"]
 resolver = "3"
 
 [profile.release]

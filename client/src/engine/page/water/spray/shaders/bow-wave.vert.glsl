@@ -1,3 +1,0 @@
-in vec3 position;uniform mat4 uVP;uniform vec4 uB,uC;out vec4 vA;out vec3 vW;void main(){float u=position.x,v=position.y,g=position.z,k=uC.x,t=max(0.,1.-g*uC.y*.8),z=uC.z+.4-u*6.8,hb=1.24*sqrt(clamp((3.8-z)/3.,0.,1.));
- float s=smoothstep(0.,.16,u)*(1.-u*u),W=(.9+3.6*u)*(.3+.7*k)*t,H=(.16+.86*k)*t*s*(.75+.5*sin((uB.w+z)*1.7+g*2.)*sin((uB.w+z)*.63)),o=hb-.12*(1.-v)+v*W,y=H*(v*(1.12-v)*3.1+.22*(1.-v))-.07+(.06*sin((uB.w+z)*5.+g)+.1*sin((uB.w+z)*9.-v*7.+g*3.)*v)*v*s*k;vec2 f=vec2(sin(uB.z),-cos(uB.z)),r=vec2(cos(uB.z),sin(uB.z));vec2 p=uB.xy+f*z+r*g*o;
- vW=vec3(p.x,uC.w+y,p.y);vA=vec4(u,v,(uB.w+z)+g*37.,k*t);gl_Position=uVP*vec4(vW,1);}

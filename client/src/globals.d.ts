@@ -43,8 +43,8 @@ declare module 'clipper-lib' {
   export default ClipperLib;
 }
 
-/** шейдер: текст файла вместе с подключёнными кусками, см. scripts/glsl.ts */
-declare module '*.glsl' {
+/** шейдер: текст файла вместе с подключёнными кусками, см. scripts/wgsl.ts */
+declare module '*.wgsl' {
   const source: string;
   export default source;
 }

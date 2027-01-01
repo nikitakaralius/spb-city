@@ -1,2 +1,0 @@
-#include "./precision.glsl"
-in vec2 vU;out vec4 O;uniform sampler2D tA;uniform vec2 uD;uniform float uT;void main(){vec3 c=(textureLod(tA,vU+uD*vec2(-1,-1),0.)+textureLod(tA,vU+uD*vec2(1,-1),0.)+textureLod(tA,vU+uD*vec2(-1,1),0.)+textureLod(tA,vU+uD,0.)).rgb*.0625+(textureLod(tA,vU+uD*vec2(-1,0),0.)+textureLod(tA,vU+uD*vec2(1,0),0.)+textureLod(tA,vU+uD*vec2(0,-1),0.)+textureLod(tA,vU+uD*vec2(0,1),0.)).rgb*.125+textureLod(tA,vU,0.).rgb*.25;O=vec4(c*uT,1);}

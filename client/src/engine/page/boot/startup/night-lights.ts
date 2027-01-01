@@ -1,7 +1,7 @@
-import lampGlowVertex from './shaders/lamp-glow.vert.glsl';
-import lampGlowFragment from './shaders/lamp-glow.frag.glsl';
-import { withDefines } from '../../../shared/glsl.ts';
-import { AdditiveBlending, BufferGeometry, Camera, GLSL3, HalfFloatType, Points, RawShaderMaterial, Scene, WebGLRenderTarget } from 'three';
+import lampGlowVertex from './shaders/lamp-glow.vert.wgsl';
+import lampGlowFragment from './shaders/lamp-glow.frag.wgsl';
+import { withDefines } from '../../../shared/shader-text.ts';
+import { AdditiveBlending, BufferGeometry, Camera, HalfFloatType, Points, RawShaderMaterial, Scene, WebGLRenderTarget } from 'three';
 import * as THREE from 'three';
 import { groundHeightAt } from '../../city/ground-height.ts';
 import { createLocalDetails } from '../../landmarks/local-details.ts';
@@ -31,7 +31,6 @@ export function setUpLampMap() {
   streetLightsState.lampMapPoints = new Points(
     new BufferGeometry(),
     new RawShaderMaterial({
-      glslVersion: GLSL3,
       vertexShader: withDefines(lampGlowVertex, { POINT_SCALE: isMobile ? '1.' : '2.' }),
       fragmentShader: lampGlowFragment,
       blending: AdditiveBlending,

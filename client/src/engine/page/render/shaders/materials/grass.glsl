@@ -1,4 +1,0 @@
-vec4 L(vec2 u){float a=fb(u,ivec2(4),5,1),b=fb(u,ivec2(40),4,31),e=S(.16,.5,a+.25*b),g=gr(u,51);vec3 v=vo(u*70.,ivec2(70),71,1.);float h=-.032+a*.01+b*.006+g*.0015+S(.6,.2,v.x)*.006*v.z,t=mix(.36,.14,S(.35,.8,e))+b*.08+g*.04+(v.z-.5)*.09;
- // девять слоёв тонких стеблей, лежат кустиками
- for(int k=0;k<9;k++){int n=26+k*3;vec2 p=u*float(n);ivec2 i=ivec2(floor(p));for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){ivec2 c=i+ivec2(x,y);vec2 r=h2(c,ivec2(n),k*9+2),q=h2(c,ivec2(n),k*9+5);if(q.y<e*1.25)continue;float an=gn(vec2(md(c.x,n),md(c.y,n))*6./float(n),ivec2(6),91)*4.+(r.x-.5)*4.4+float(k)*.7;vec2 d=p-(vec2(c)+r),w=vec2(cos(an),sin(an));float s=dot(d,w)/(.75+.5*r.y);if(s<0.||s>1.)continue;float o=abs(dot(d,vec2(-w.y,w.x))-(q.x-.5)*.8*s*s),z=.06*(1.-s*s*.8);if(o<z){float H=-.026+.05*(s*(1.6-s))*(.45+.8*q.y)+.004*float(k)-o*.05;if(H>h){h=H;t=.36+.36*rd(q.x,7)+.2*s-.14*S(.5,1.,1.-o/z);}}}}
- return vec4(h,t,1.,0);}

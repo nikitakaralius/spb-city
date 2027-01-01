@@ -1,5 +1,5 @@
 import { Vector2 } from 'three';
-import ambientOcclusionFragment from '../../shaders/postprocess/ambient-occlusion.frag.glsl';
+import ambientOcclusionFragment from '../../shaders/postprocess/ambient-occlusion.frag.wgsl';
 import { makeUniform } from '../shared-uniforms.ts';
 import type { PostParts } from '../post-pipeline.ts';
 
