@@ -1,0 +1,149 @@
+//! То, что видит игра в браузере.
+
+use crate::gpu::{Gpu, Screen};
+use serde::Deserialize;
+use translate::Shared;
+use wasm_bindgen::prelude::*;
+use web_sys::HtmlCanvasElement;
+use wgpu::*;
+
+#[wasm_bindgen]
+pub struct Engine {
+    gpu: Gpu,
+    about: String,
+}
+
+#[derive(Deserialize)]
+struct Value {
+    name: String,
+    kind: String,
+    count: usize,
+}
+
+fn failure(error: impl std::fmt::Display) -> JsError {
+    JsError::new(&error.to_string())
+}
+
+fn read<'a, T: Deserialize<'a>>(text: &'a str) -> Result<T, JsError> {
+    serde_json::from_str(text).map_err(|error| failure(format!("{error}: {text}")))
+}
+
+#[wasm_bindgen]
+impl Engine {
+    /// shared: список общих значений игры, `[{name, kind, count}]`.
+    pub async fn create(canvas: HtmlCanvasElement, shared: String) -> Result<Engine, JsError> {
+        let values: Vec<Value> = read(&shared)?;
+        let size = (canvas.width().max(1), canvas.height().max(1));
+        let instance = Instance::new(InstanceDescriptor::new_without_display_handle());
+        let surface = instance.create_surface(SurfaceTarget::Canvas(canvas))?;
+        let options = RequestAdapterOptions {
+            power_preference: PowerPreference::HighPerformance,
+            compatible_surface: Some(&surface),
+            ..Default::default()
+        };
+        let adapter = instance.request_adapter(&options).await?;
+        let wanted = Features::RG11B10UFLOAT_RENDERABLE | Features::TIMESTAMP_QUERY | Features::FLOAT32_FILTERABLE;
+        let (device, queue) = adapter
+            .request_device(&DeviceDescriptor {
+                required_features: adapter.features() & wanted,
+                required_limits: adapter.limits(),
+                ..Default::default()
+            })
+            .await?;
+        device.on_uncaptured_error(std::sync::Arc::new(|error| web_sys::console::error_1(&error.to_string().into())));
+        let config = surface.get_default_config(&adapter, size.0, size.1).ok_or_else(|| failure("холст не подходит"))?;
+        surface.configure(&device, &config);
+        let info = adapter.get_info();
+        let features: Vec<&str> = device.features().iter_names().map(|(name, _)| name).collect();
+        let about = format!(
+            r#"{{"name":{:?},"features":{features:?},"alignment":{}}}"#,
+            format!("{} {} {}", info.name, info.driver, info.driver_info),
+            device.limits().min_uniform_buffer_offset_alignment
+        );
+        let shared = Shared::new(values.iter().map(|value| (value.name.as_str(), value.kind.as_str(), value.count)));
+        Ok(Self { gpu: Gpu::new(device, queue, Some(Screen { surface, config }), shared), about })
+    }
+
+    #[wasm_bindgen(getter)]
+    pub fn about(&self) -> String {
+        self.about.clone()
+    }
+
+    /// Раскладка общих значений: `[{name, kind, count, offset}]`.
+    #[wasm_bindgen(getter)]
+    pub fn shared(&self) -> String {
+        serde_json::to_string(self.gpu.shared().fields()).unwrap()
+    }
+
+    /// integers: целые в памяти атрибуты, `{"aP": "i"}`.
+    pub fn program(&mut self, vertex: &str, fragment: &str, integers: &str) -> Result<u32, JsError> {
+        self.gpu.program(vertex, fragment, &read(integers)?).map_err(failure)
+    }
+
+    pub fn describe(&self, program: u32) -> String {
+        serde_json::to_string(self.gpu.about(program)).unwrap()
+    }
+
+    pub fn pipeline(&mut self, state: &str) -> Result<u32, JsError> {
+        Ok(self.gpu.pipeline(&read(state)?))
+    }
+
+    pub fn buffer(&mut self, size: u32, is_index: bool) -> u32 {
+        self.gpu.buffer(size, is_index)
+    }
+
+    pub fn write_buffer(&self, id: u32, offset: u32, data: &[u8]) {
+        self.gpu.write_buffer(id, offset, data);
+    }
+
+    pub fn free_buffer(&mut self, id: u32) {
+        self.gpu.free_buffer(id);
+    }
+
+    pub fn image(&mut self, shape: &str) -> Result<u32, JsError> {
+        Ok(self.gpu.image(&read(shape)?))
+    }
+
+    pub fn write_image(&self, id: u32, layer: u32, mip: u32, data: &[u8]) {
+        self.gpu.write_image(id, layer, mip, data);
+    }
+
+    pub fn free_image(&mut self, id: u32) {
+        self.gpu.free_image(id);
+    }
+
+    pub fn sampler(&mut self, sampling: &str) -> Result<u32, JsError> {
+        Ok(self.gpu.sampler(&read(sampling)?))
+    }
+
+    pub fn bindings(&mut self, program: u32, classes: &str, textures: &[u32], samplers: &[u32]) -> u32 {
+        self.gpu.bindings(program, classes, textures, samplers)
+    }
+
+    pub fn resize(&mut self, width: u32, height: u32) {
+        self.gpu.resize(width, height);
+    }
+
+    pub fn run(&mut self, commands: &[u32], numbers: &[u8]) {
+        self.gpu.run(commands, numbers);
+    }
+
+    /// Обещание: видеокарта закончила всё, что ей отправили.
+    pub fn finished(&self) -> js_sys::Promise {
+        js_sys::Promise::new(&mut |resolve, _| {
+            let resolve = Signal(resolve);
+            self.gpu.queue.on_submitted_work_done(move || resolve.send());
+        })
+    }
+}
+
+/// В браузере один поток, поэтому функцию страницы можно отдать обработчику.
+struct Signal(js_sys::Function);
+
+unsafe impl Send for Signal {}
+
+impl Signal {
+    fn send(&self) {
+        let _ = self.0.call0(&JsValue::NULL);
+    }
+}

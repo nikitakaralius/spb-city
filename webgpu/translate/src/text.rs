@@ -1,18 +1,36 @@
 //! Правки текста GLSL, которые не зависят от смысла шейдера.
 
 use regex::{Captures, Regex};
+use std::cell::RefCell;
+use std::collections::HashMap;
 use std::ops::Range;
 
+thread_local! {
+    /// собирать выражение дольше, чем искать по нему
+    static KNOWN: RefCell<HashMap<String, Regex>> = RefCell::new(HashMap::new());
+}
+
+pub fn regex(pattern: &str) -> Regex {
+    KNOWN.with_borrow_mut(|known| {
+        if let Some(found) = known.get(pattern) {
+            return found.clone();
+        }
+        let new = Regex::new(pattern).unwrap();
+        known.insert(pattern.to_owned(), new.clone());
+        new
+    })
+}
+
 pub fn replace(text: &str, pattern: &str, with: &str) -> String {
-    Regex::new(pattern).unwrap().replace_all(text, with).into_owned()
+    regex(pattern).replace_all(text, with).into_owned()
 }
 
 pub fn rename(text: &str, name: &str, with: &str) -> String {
-    Regex::new(&format!(r"\b{name}\b")).unwrap().replace_all(text, regex::NoExpand(with)).into_owned()
+    regex(&format!(r"\b{name}\b")).replace_all(text, regex::NoExpand(with)).into_owned()
 }
 
 pub fn mentions(text: &str, name: &str) -> bool {
-    Regex::new(&format!(r"\b{name}\b")).unwrap().is_match(text)
+    regex(&format!(r"\b{name}\b")).is_match(text)
 }
 
 /// Конец участка, который открыт скобкой в `from`: место закрывающей скобки.
@@ -51,7 +69,7 @@ pub fn split(list: &str) -> Vec<&str> {
 
 /// В вершинном шейдере уровень текстуры сам не выбирается: берём верхний.
 pub fn at_top_level(source: &str) -> String {
-    let call = Regex::new(r"\btexture\(").unwrap();
+    let call = regex(r"\btexture\(");
     let mut text = source.to_owned();
     while let Some(found) = call.find(&text).map(|found| found.range()) {
         let end = closing(&text, found.end - 1, '(', ')').expect("скобка не закрыта");
@@ -70,7 +88,7 @@ struct Function {
 
 /// Последняя функция с текстурой среди аргументов: её не зовут другие такие же, они объявлены раньше.
 fn with_texture(text: &str) -> Option<Function> {
-    let head = Regex::new(r"\b\w+ (\w+)\(([^()]*\bsampler\w+ \w+[^()]*)\)\s*\{").unwrap();
+    let head = regex(r"\b\w+ (\w+)\(([^()]*\bsampler\w+ \w+[^()]*)\)\s*\{");
     let found = head.captures_iter(text).last()?;
     let whole = found.get(0).unwrap();
     let place = split(&found[2]).iter().position(|part| part.contains("sampler")).unwrap();
@@ -85,7 +103,7 @@ pub fn one_function_per_texture(source: &str) -> String {
     while let Some(Function { whole, name, texture: (place, argument) }) = with_texture(&text) {
         let body = text[whole.clone()].to_owned();
         text.replace_range(whole.clone(), "");
-        let call = Regex::new(&format!(r"\b{name}\(")).unwrap();
+        let call = regex(&format!(r"\b{name}\("));
         let mut used: Vec<String> = Vec::new();
         let mut from = 0;
         while let Some(found) = call.find_at(&text, from).map(|found| found.range()) {
@@ -124,7 +142,7 @@ pub fn tidy(source: &str) -> String {
 /// Объявления `in` и `out` с номерами мест: номер выбирает вызывающий по имени.
 pub fn number_places(source: &str, direction: &str, mut number: impl FnMut(&str, &str) -> usize) -> String {
     let pattern = format!(r"(?m)(^|[;}}\n])[ \t]*(?:layout\([^)]*\)\s*)?((?:flat |smooth )?){direction} (\w+) ([\w, ]+);");
-    let declaration = Regex::new(&pattern).unwrap();
+    let declaration = regex(&pattern);
     let mut text = source.to_owned();
     loop {
         let next = declaration.replace(&text, |c: &Captures| {

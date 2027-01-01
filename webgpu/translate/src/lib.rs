@@ -9,10 +9,10 @@ use naga::ShaderStage;
 use naga::back::wgsl;
 use naga::front::glsl;
 use naga::valid::{Capabilities, ValidationFlags, Validator};
-use regex::Regex;
+use regex::Captures;
 use serde::Serialize;
 use std::collections::BTreeMap;
-use text::{mentions, rename, replace};
+use text::{mentions, regex, rename, replace};
 
 /// Общие значения игры, затем значения прохода. Раскладка одна на все шейдеры.
 pub struct Shared {
@@ -91,8 +91,8 @@ struct Uniform {
 
 /// Забирает объявления uniform из текста.
 fn take_uniforms(text: &str) -> (String, Vec<Uniform>) {
-    let declaration = Regex::new(r"uniform\s+(\w+)\s+([^;{]+);").unwrap();
-    let item = Regex::new(r"^(\w+)\s*(?:\[\s*(\d+)\s*\])?$").unwrap();
+    let declaration = regex(r"uniform\s+(\w+)\s+([^;{]+);");
+    let item = regex(r"^(\w+)\s*(?:\[\s*(\d+)\s*\])?$");
     let found = declaration.captures_iter(text).flat_map(|c| {
         let kind = c[1].to_owned();
         let names: Vec<Uniform> = c[2]
@@ -114,20 +114,20 @@ fn take_uniforms(text: &str) -> (String, Vec<Uniform>) {
 fn with_integers(source: &str, integers: &Integers) -> String {
     let mut text = source.to_owned();
     // игра сама делает это для Direct3D: #define aP vec4(aP)
-    let itself = Regex::new(r"#define (\w+) vec\d\((\w+)\)\n").unwrap();
+    let itself = regex(r"#define (\w+) vec\d\((\w+)\)\n");
     let done: Vec<String> = itself.captures_iter(&text).filter(|c| c[1] == c[2]).map(|c| c[0].to_owned()).collect();
     for define in done {
         text = text.replace(&define, "");
         let name = define.split_whitespace().nth(1).unwrap();
         text = replace(&text, &format!(r"\bin [iu](vec\d) {name}\b"), &format!("in $1 {name}"));
     }
-    let declaration = Regex::new(r"\bin (float|vec\d) ([\w, ]+);").unwrap();
+    let declaration = regex(r"\bin (float|vec\d) ([\w, ]+);");
     let declared: Vec<(String, String)> = declaration
         .captures_iter(&text)
         .flat_map(|c| c[2].split(',').map(|name| (name.trim().to_owned(), c[1].to_owned())).collect::<Vec<_>>())
         .collect();
     text = declaration
-        .replace_all(&text, |c: &regex::Captures| {
+        .replace_all(&text, |c: &Captures| {
             c[2].split(',').map(|name| format!("in {} {};", &c[1], name.trim())).collect::<Vec<_>>().join("\n")
         })
         .into_owned();
@@ -160,7 +160,7 @@ const SQUARE: &str = "vec2 corner=vec2(gl_VertexIndex&1,gl_VertexIndex>>1)*2.-1.
 /// Строки картинки в памяти идут снизу вверх, как в WebGL, а глубина от нуля до единицы.
 fn with_our_clip_space(source: &str, is_points: bool) -> String {
     let square = if is_points { SQUARE } else { "" };
-    let text = Regex::new(r"\bvoid main\(\s*(void)?\s*\)").unwrap().replace(source, "void place_()").into_owned();
+    let text = regex(r"\bvoid main\(\s*(void)?\s*\)").replace(source, "void place_()").into_owned();
     format!("{text}\nvoid main(){{place_();{square}gl_Position.y=-gl_Position.y;gl_Position.z=(gl_Position.z+gl_Position.w)*.5;}}\n")
 }
 
@@ -228,7 +228,7 @@ pub fn translate(vertex: &str, fragment: &str, shared: &Shared, integers: &Integ
     let mut attributes: Vec<Attribute> = Vec::new();
     let vertex = text::number_places(&vertex, "in", |name, kind| {
         let location = attributes.len();
-        let name = integers.contains_key(name.trim_end_matches("_i")).then(|| name.trim_end_matches("_i")).unwrap_or(name);
+        let name = name.strip_suffix("_i").filter(|name| integers.contains_key(*name)).unwrap_or(name);
         attributes.push(Attribute { name: name.into(), kind: kind.into(), location });
         location
     });

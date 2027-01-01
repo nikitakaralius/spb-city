@@ -1,0 +1,343 @@
+//! Всё, что лежит в видеокарте, по номерам, и выполнение команд.
+
+use crate::commands::{Command, Commands, Draw, Id, Pass};
+use crate::pipelines::{Layouts, Program, State};
+use crate::textures::{Image, Sampling, Shape};
+use crate::tools::Tools;
+use std::collections::HashMap;
+use translate::{Integers, Shared, translate};
+use wgpu::*;
+
+/// Вещи под номерами: номер не используется второй раз.
+struct Shelf<T>(HashMap<Id, T>);
+
+impl<T> Shelf<T> {
+    fn get(&self, id: Id) -> &T {
+        self.0.get(&id).unwrap_or_else(|| panic!("нет {} под номером {id}", std::any::type_name::<T>()))
+    }
+}
+
+struct Bindings {
+    group: BindGroup,
+    textures: Vec<Id>,
+}
+
+/// Куда показывать готовый кадр.
+pub struct Screen {
+    pub surface: Surface<'static>,
+    pub config: SurfaceConfiguration,
+}
+
+pub struct Gpu {
+    pub device: Device,
+    pub queue: Queue,
+    screen: Option<Screen>,
+    shared: Shared,
+    layouts: Layouts,
+    tools: Tools,
+    last: Id,
+    programs: Shelf<Program>,
+    pipelines: Shelf<(RenderPipeline, u32)>,
+    buffers: Shelf<Buffer>,
+    images: Shelf<Image>,
+    samplers: Shelf<Sampler>,
+    bindings: Shelf<Bindings>,
+    /// числа шейдеров всех проходов одной отправки
+    numbers: Buffer,
+    shared_group: BindGroup,
+    own_groups: HashMap<u32, BindGroup>,
+}
+
+const NUMBERS: u64 = 1 << 20;
+
+fn numbers_buffer(device: &Device, size: u64) -> Buffer {
+    let usage = BufferUsages::UNIFORM | BufferUsages::COPY_DST;
+    device.create_buffer(&BufferDescriptor { label: Some("numbers"), size, usage, mapped_at_creation: false })
+}
+
+fn numbers_group(device: &Device, layout: &BindGroupLayout, buffer: &Buffer, size: u64) -> BindGroup {
+    let resource = BindingResource::Buffer(BufferBinding { buffer, offset: 0, size: BufferSize::new(size) });
+    device.create_bind_group(&BindGroupDescriptor { label: None, layout, entries: &[BindGroupEntry { binding: 0, resource }] })
+}
+
+impl Gpu {
+    pub fn new(device: Device, queue: Queue, screen: Option<Screen>, shared: Shared) -> Self {
+        let layouts = Layouts::new(&device);
+        let numbers = numbers_buffer(&device, NUMBERS);
+        let shared_group = numbers_group(&device, &layouts.shared, &numbers, translate::block::size(shared.fields()) as u64 * 4);
+        Self {
+            tools: Tools::new(&device),
+            screen,
+            shared,
+            layouts,
+            last: 0,
+            programs: Shelf(HashMap::new()),
+            pipelines: Shelf(HashMap::new()),
+            buffers: Shelf(HashMap::new()),
+            images: Shelf(HashMap::new()),
+            samplers: Shelf(HashMap::new()),
+            bindings: Shelf(HashMap::new()),
+            numbers,
+            shared_group,
+            own_groups: HashMap::new(),
+            device,
+            queue,
+        }
+    }
+
+    fn next(&mut self) -> Id {
+        self.last += 1;
+        self.last
+    }
+
+    pub fn shared(&self) -> &Shared {
+        &self.shared
+    }
+
+    pub fn program(&mut self, vertex: &str, fragment: &str, integers: &Integers) -> Result<Id, String> {
+        let about = translate(vertex, fragment, &self.shared, integers)?;
+        let module = |text: &str| {
+            self.device.create_shader_module(ShaderModuleDescriptor { label: None, source: ShaderSource::Wgsl(text.to_owned().into()) })
+        };
+        let program = Program { vertex: module(&about.vertex), fragment: module(&about.fragment), about };
+        let id = self.next();
+        self.programs.0.insert(id, program);
+        Ok(id)
+    }
+
+    pub fn about(&self, program: Id) -> &translate::Program {
+        &self.programs.get(program).about
+    }
+
+    pub fn pipeline(&mut self, state: &State) -> Id {
+        let program = self.programs.get(state.program);
+        let pipeline = self.layouts.pipeline(&self.device, program, state);
+        let own = program.about.own_size as u32 * 4;
+        let id = self.next();
+        self.pipelines.0.insert(id, (pipeline, own));
+        id
+    }
+
+    /// Размер в байтах кратен четырём.
+    pub fn buffer(&mut self, size: u32, is_index: bool) -> Id {
+        let usage = if is_index { BufferUsages::INDEX } else { BufferUsages::VERTEX } | BufferUsages::COPY_DST;
+        let size = u64::from(size.max(4)).next_multiple_of(4);
+        let buffer = self.device.create_buffer(&BufferDescriptor { label: None, size, usage, mapped_at_creation: false });
+        let id = self.next();
+        self.buffers.0.insert(id, buffer);
+        id
+    }
+
+    pub fn write_buffer(&self, id: Id, offset: u32, data: &[u8]) {
+        self.queue.write_buffer(self.buffers.get(id), offset.into(), data);
+    }
+
+    pub fn free_buffer(&mut self, id: Id) {
+        if let Some(buffer) = self.buffers.0.remove(&id) {
+            buffer.destroy();
+        }
+    }
+
+    pub fn image(&mut self, shape: &Shape) -> Id {
+        let image = Image::new(&self.device, shape);
+        let id = self.next();
+        self.images.0.insert(id, image);
+        id
+    }
+
+    /// Заливает один слой одного уровня целиком.
+    pub fn write_image(&self, id: Id, layer: u32, mip: u32, data: &[u8]) {
+        let texture = &self.images.get(id).texture;
+        let (width, height) = ((texture.width() >> mip).max(1), (texture.height() >> mip).max(1));
+        let bytes_per_row = width * texture.format().block_copy_size(None).expect("картинку такого вида не залить");
+        self.queue.write_texture(
+            TexelCopyTextureInfo { texture, mip_level: mip, origin: Origin3d { x: 0, y: 0, z: layer }, aspect: TextureAspect::All },
+            data,
+            TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(bytes_per_row), rows_per_image: Some(height) },
+            Extent3d { width, height, depth_or_array_layers: 1 },
+        );
+    }
+
+    pub fn free_image(&mut self, id: Id) {
+        if let Some(image) = self.images.0.remove(&id) {
+            image.texture.destroy();
+            self.bindings.0.retain(|_, bindings| !bindings.textures.contains(&id));
+        }
+    }
+
+    pub fn sampler(&mut self, sampling: &Sampling) -> Id {
+        let sampler = sampling.sampler(&self.device);
+        let id = self.next();
+        self.samplers.0.insert(id, sampler);
+        id
+    }
+
+    /// Текстуры и сэмплеры программы по порядку её списка.
+    pub fn bindings(&mut self, program: Id, classes: &str, textures: &[Id], samplers: &[Id]) -> Id {
+        let about = &self.programs.get(program).about;
+        let layout = self.layouts.textures(&self.device, about, classes);
+        let entries: Vec<BindGroupEntry> = about
+            .textures
+            .iter()
+            .zip(textures.iter().zip(samplers))
+            .flat_map(|(texture, (&image, &sampler))| {
+                [
+                    BindGroupEntry { binding: texture.binding, resource: BindingResource::TextureView(&self.images.get(image).view) },
+                    BindGroupEntry { binding: texture.binding + 1, resource: BindingResource::Sampler(self.samplers.get(sampler)) },
+                ]
+            })
+            .collect();
+        let group = self.device.create_bind_group(&BindGroupDescriptor { label: None, layout, entries: &entries });
+        let id = self.next();
+        self.bindings.0.insert(id, Bindings { group, textures: textures.to_vec() });
+        id
+    }
+
+    pub fn resize(&mut self, width: u32, height: u32) {
+        if let Some(screen) = &mut self.screen {
+            (screen.config.width, screen.config.height) = (width, height);
+            screen.surface.configure(&self.device, &screen.config);
+        }
+    }
+
+    fn upload_numbers(&mut self, numbers: &[u8]) {
+        if self.numbers.size() < numbers.len() as u64 {
+            self.numbers = numbers_buffer(&self.device, (numbers.len() as u64 * 2).next_multiple_of(256));
+            let size = translate::block::size(self.shared.fields()) as u64 * 4;
+            self.shared_group = numbers_group(&self.device, &self.layouts.shared, &self.numbers, size);
+            self.own_groups.clear();
+        }
+        self.queue.write_buffer(&self.numbers, 0, numbers);
+    }
+
+    /// Выполняет команды; числа шейдеров лежат одним куском, команды знают места в нём.
+    pub fn run(&mut self, commands: &[u32], numbers: &[u8]) {
+        self.upload_numbers(numbers);
+        for draw in Commands(commands).filter_map(|command| if let Command::Draw(draw) = command { Some(draw) } else { None }) {
+            let own = self.pipelines.get(draw.pipeline).1.max(16);
+            if !self.own_groups.contains_key(&own) {
+                self.own_groups.insert(own, numbers_group(&self.device, &self.layouts.own, &self.numbers, own.into()));
+            }
+        }
+        let mut encoder = self.device.create_command_encoder(&CommandEncoderDescriptor::default());
+        let mut shown = None;
+        let mut list = Commands(commands).peekable();
+        while let Some(command) = list.next() {
+            match command {
+                Command::Pass(pass) => {
+                    let mut drawing = self.begin(&mut encoder, &pass);
+                    let mut bound = Bound::default();
+                    while let Some(Command::Draw(draw)) = list.next_if(|next| matches!(next, Command::Draw(_))) {
+                        self.draw(&mut drawing, &mut bound, &draw);
+                    }
+                }
+                Command::Draw(_) => panic!("рисовать можно только внутри прохода"),
+                Command::Copy { from, to } => {
+                    let (from, to) = (&self.images.get(from).texture, &self.images.get(to).texture);
+                    encoder.copy_texture_to_texture(from.as_image_copy(), to.as_image_copy(), to.size());
+                }
+                Command::Mipmaps { texture } => self.tools.shrink(&self.device, &mut encoder, self.images.get(texture)),
+                Command::ResolveDepth { from, to } => {
+                    self.tools.resolve_depth(&self.device, &mut encoder, self.images.get(from), self.images.get(to));
+                }
+                Command::Present { texture } => {
+                    let Some(screen) = &self.screen else { continue };
+                    let (CurrentSurfaceTexture::Success(frame) | CurrentSurfaceTexture::Suboptimal(frame)) = screen.surface.get_current_texture()
+                    else {
+                        continue;
+                    };
+                    let view = frame.texture.create_view(&TextureViewDescriptor::default());
+                    self.tools.present(&self.device, &mut encoder, self.images.get(texture), &view, screen.config.format);
+                    shown = Some(frame);
+                }
+            }
+        }
+        self.queue.submit([encoder.finish()]);
+        if let Some(frame) = shown {
+            self.queue.present(frame);
+        }
+    }
+
+    fn begin(&self, encoder: &mut CommandEncoder, pass: &Pass) -> RenderPass<'static> {
+        let color = (pass.color != 0).then(|| self.images.get(pass.color).target(pass.layer, 0));
+        let resolve = (pass.resolve != 0).then(|| self.images.get(pass.resolve).target(0, 0));
+        let depth = (pass.depth != 0).then(|| self.images.get(pass.depth).target(0, 0));
+        let [r, g, b, a] = pass.background.map(f64::from);
+        let color = color.as_ref().map(|view| RenderPassColorAttachment {
+            view,
+            depth_slice: None,
+            resolve_target: resolve.as_ref(),
+            ops: Operations {
+                load: if pass.clears_color { LoadOp::Clear(Color { r, g, b, a }) } else { LoadOp::Load },
+                store: StoreOp::Store,
+            },
+        });
+        let mut drawing = encoder
+            .begin_render_pass(&RenderPassDescriptor {
+                color_attachments: &[color][..usize::from(pass.color != 0)],
+                depth_stencil_attachment: depth.as_ref().map(|view| RenderPassDepthStencilAttachment {
+                    view,
+                    depth_ops: Some(Operations {
+                        load: if pass.clears_depth { LoadOp::Clear(1.) } else { LoadOp::Load },
+                        store: StoreOp::Store,
+                    }),
+                    stencil_ops: None,
+                }),
+                ..Default::default()
+            })
+            .forget_lifetime();
+        let (view, cut) = (pass.viewport, pass.scissor);
+        drawing.set_viewport(view.x as f32, view.y as f32, view.width as f32, view.height as f32, 0., 1.);
+        drawing.set_scissor_rect(cut.x, cut.y, cut.width, cut.height);
+        drawing
+    }
+
+    fn draw(&self, pass: &mut RenderPass, bound: &mut Bound, draw: &Draw) {
+        let (pipeline, own) = self.pipelines.get(draw.pipeline);
+        if bound.pipeline != draw.pipeline {
+            bound.pipeline = draw.pipeline;
+            pass.set_pipeline(pipeline);
+        }
+        if bound.shared != Some(draw.shared) {
+            bound.shared = Some(draw.shared);
+            pass.set_bind_group(0, &self.shared_group, &[draw.shared]);
+        }
+        if bound.own != Some((*own, draw.own)) {
+            bound.own = Some((*own, draw.own));
+            pass.set_bind_group(1, &self.own_groups[&(*own).max(16)], &[draw.own]);
+        }
+        if bound.bindings != draw.bindings {
+            bound.bindings = draw.bindings;
+            pass.set_bind_group(2, &self.bindings.get(draw.bindings).group, &[]);
+        }
+        for (slot, &[buffer, offset]) in draw.buffers.iter().enumerate() {
+            if bound.buffers.get(slot) != Some(&[buffer, offset]) {
+                bound.buffers.truncate(slot);
+                bound.buffers.push([buffer, offset]);
+                pass.set_vertex_buffer(slot as u32, self.buffers.get(buffer).slice(u64::from(offset)..));
+            }
+        }
+        let range = draw.first..draw.first + draw.count;
+        if draw.index == 0 {
+            pass.draw(range, 0..draw.instances);
+            return;
+        }
+        if bound.index != draw.index {
+            bound.index = draw.index;
+            let format = if draw.index_size == 4 { IndexFormat::Uint32 } else { IndexFormat::Uint16 };
+            pass.set_index_buffer(self.buffers.get(draw.index).slice(..), format);
+        }
+        pass.draw_indexed(range, 0, 0..draw.instances);
+    }
+}
+
+/// Что уже подключено в этом проходе: одно и то же второй раз не подключаем.
+#[derive(Default)]
+struct Bound {
+    pipeline: Id,
+    shared: Option<u32>,
+    own: Option<(u32, u32)>,
+    bindings: Id,
+    buffers: Vec<[u32; 2]>,
+    index: Id,
+}

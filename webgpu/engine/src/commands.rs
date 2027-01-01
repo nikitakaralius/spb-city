@@ -1,0 +1,134 @@
+//! Список команд на проход: числа u32 подряд, первое говорит, что делать.
+
+const PASS: u32 = 1;
+const DRAW: u32 = 2;
+const COPY: u32 = 3;
+const MIPMAPS: u32 = 4;
+const RESOLVE_DEPTH: u32 = 5;
+const PRESENT: u32 = 6;
+
+/// Ноль вместо номера: ничего нет.
+pub type Id = u32;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Rect {
+    pub x: u32,
+    pub y: u32,
+    pub width: u32,
+    pub height: u32,
+}
+
+#[derive(Debug, PartialEq)]
+pub struct Pass {
+    pub color: Id,
+    pub layer: u32,
+    /// куда свести сглаженную картинку
+    pub resolve: Id,
+    pub depth: Id,
+    pub clears_color: bool,
+    pub clears_depth: bool,
+    pub background: [f32; 4],
+    pub viewport: Rect,
+    pub scissor: Rect,
+}
+
+#[derive(Debug, PartialEq)]
+pub struct Draw<'a> {
+    pub pipeline: Id,
+    pub bindings: Id,
+    /// места чисел в общем буфере, в байтах
+    pub shared: u32,
+    pub own: u32,
+    /// пары: буфер и сдвиг в байтах
+    pub buffers: &'a [[u32; 2]],
+    pub index: Id,
+    /// байт на индекс: 2 или 4
+    pub index_size: u32,
+    pub first: u32,
+    pub count: u32,
+    pub instances: u32,
+}
+
+#[derive(Debug, PartialEq)]
+pub enum Command<'a> {
+    Pass(Pass),
+    Draw(Draw<'a>),
+    Copy { from: Id, to: Id },
+    Mipmaps { texture: Id },
+    ResolveDepth { from: Id, to: Id },
+    Present { texture: Id },
+}
+
+/// Читает команды одну за другой.
+pub struct Commands<'a>(pub &'a [u32]);
+
+impl<'a> Commands<'a> {
+    fn take<const N: usize>(&mut self) -> Option<&'a [u32; N]> {
+        let (head, rest) = self.0.split_first_chunk::<N>()?;
+        self.0 = rest;
+        Some(head)
+    }
+}
+
+fn rect(&[x, y, width, height]: &[u32; 4]) -> Rect {
+    Rect { x, y, width, height }
+}
+
+impl<'a> Iterator for Commands<'a> {
+    type Item = Command<'a>;
+
+    fn next(&mut self) -> Option<Command<'a>> {
+        let [kind] = *self.take()?;
+        Some(match kind {
+            PASS => {
+                let [color, layer, resolve, depth, flags] = *self.take()?;
+                Command::Pass(Pass {
+                    color,
+                    layer,
+                    resolve,
+                    depth,
+                    clears_color: flags & 1 != 0,
+                    clears_depth: flags & 2 != 0,
+                    background: self.take::<4>()?.map(f32::from_bits),
+                    viewport: rect(self.take()?),
+                    scissor: rect(self.take()?),
+                })
+            }
+            DRAW => {
+                let [pipeline, bindings, shared, own, index, index_size, first, count, instances, buffers] = *self.take()?;
+                let (pairs, rest) = self.0.split_at_checked(buffers as usize * 2)?;
+                self.0 = rest;
+                let buffers = pairs.as_chunks::<2>().0;
+                Command::Draw(Draw { pipeline, bindings, shared, own, buffers, index, index_size, first, count, instances })
+            }
+            COPY => self.take().map(|&[from, to]| Command::Copy { from, to })?,
+            MIPMAPS => self.take().map(|&[texture]| Command::Mipmaps { texture })?,
+            RESOLVE_DEPTH => self.take().map(|&[from, to]| Command::ResolveDepth { from, to })?,
+            PRESENT => self.take().map(|&[texture]| Command::Present { texture })?,
+            _ => panic!("неизвестная команда {kind}"),
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn next_draw_reads_its_buffers_and_stops_before_next_command() {
+        let words = [DRAW, 7, 8, 0, 256, 9, 2, 3, 6, 1, 2, 10, 0, 11, 16, PRESENT, 5];
+
+        let commands: Vec<Command> = Commands(&words).collect();
+
+        let Command::Draw(draw) = &commands[0] else { panic!("первая команда не рисует") };
+        assert_eq!((draw.pipeline, draw.own, draw.count, draw.buffers), (7, 256, 6, &[[10, 0], [11, 16]][..]));
+        assert_eq!(commands[1], Command::Present { texture: 5 });
+    }
+
+    #[test]
+    fn next_cut_off_command_ends_the_list() {
+        let commands: Vec<Command> = Commands(&[COPY, 1]).collect();
+
+        assert!(commands.is_empty());
+    }
+}

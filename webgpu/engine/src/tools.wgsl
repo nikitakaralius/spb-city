@@ -1,0 +1,18 @@
+struct Corner { @builtin(position) place: vec4f, @location(0) uv: vec2f }
+
+@vertex fn cover(@builtin(vertex_index) i: u32) -> Corner {
+  let uv = vec2f(f32((i << 1) & 2), f32(i & 2));
+  return Corner(vec4f(uv.x * 2. - 1., 1. - uv.y * 2., 0., 1.), uv);
+}
+
+@group(0) @binding(0) var image: texture_2d<f32>;
+@group(0) @binding(1) var smooth_: sampler;
+
+@fragment fn shrink(in: Corner) -> @location(0) vec4f { return textureSampleLevel(image, smooth_, in.uv, 0.); }
+
+// строки картинки в памяти идут снизу вверх
+@fragment fn present(in: Corner) -> @location(0) vec4f {
+  let size = vec2i(textureDimensions(image));
+  let at = vec2i(in.place.xy);
+  return vec4f(textureLoad(image, vec2i(at.x, size.y - 1 - at.y), 0).rgb, 1.);
+}
