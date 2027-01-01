@@ -1,10 +1,8 @@
-import { cityEnabled } from '../engine/shared/driving/enabled.ts';
 import { dynamics } from '../engine/shared/driving/drive.ts';
 import { createGarage, profile } from '../engine/page/driving/garage.ts';
 import { clamp } from '../shared/math.ts';
 import { createCarCamera } from './camera.ts';
 import { createDash } from './dash.ts';
-import { createDrive } from './drive.ts';
 import { runOver } from './run-over.ts';
 import { createTireTraces } from './tire-traces.ts';
 import { createCarVoice } from './voice.ts';
@@ -34,9 +32,9 @@ const BUMPER = { edge: 0.7, slowest: 4, softest: 1.5 };
 const { abs, cos, hypot, max, sin } = Math;
 
 export const startCar = ({ game, people, crash, createCarSound }: CarParts) => {
-  const drive = cityEnabled ? dynamics.createDrive() : createDrive();
+  const drive = dynamics.createDrive();
   const camera = createCarCamera(game);
-  const garage = cityEnabled ? createGarage(drive, camera) : null;
+  const garage = createGarage(drive, camera);
   const traces = createTireTraces(game);
   const voice = createCarVoice({ game, state: drive.state, createCarSound });
   let current: CarState | null = null;
@@ -64,7 +62,7 @@ export const startCar = ({ game, people, crash, createCarSound }: CarParts) => {
 
   return {
     state: drive.state,
-    changeVehicle: () => garage?.reset(),
+    changeVehicle: () => garage.reset(),
     get car() {
       return current;
     },
@@ -85,25 +83,22 @@ export const startCar = ({ game, people, crash, createCarSound }: CarParts) => {
       current = car;
       voice.holdHandbrake(Boolean(input.handbrake));
       // A sub-step pedal tap must survive even when the car has not moved yet.
-      if (garage ? car.placement !== placement : !car.speed && !car.sideSpeed && !car.w && !car.throttle) drive.reset();
+      if (car.placement !== placement) drive.reset();
       placement = car.placement;
       const before = car.a;
-      if (garage) {
-        car.vehicleProfile = profile;
-        cap = Math.min(cap, profile.speedLimit ?? cap);
-        input.steering *= profile.steeringScale ?? 1;
-        input.throttle *= profile.power ?? 1;
-      }
-      drive.step(car, dt, limitSpeed(car, cap, input));
-      garage?.step(car, dt);
+      car.vehicleProfile = profile;
+      input.steering *= profile.steeringScale ?? 1;
+      input.throttle *= profile.power ?? 1;
+      drive.step(car, dt, limitSpeed(car, Math.min(cap, profile.speedLimit ?? cap), input));
+      garage.step(car, dt);
       hitPeople(car, dt);
       traces.leave(car, drive.state, dt);
       return car.a - before;
     },
     heading: (car: CarState) => camera.heading(car, drive.state.angle),
-    frame(kit: SkidKit, vehicle: Pick<PlayerCar, 'on'>) {
+    frame(kit: SkidKit, vehicle: PlayerCar) {
       traces.attach(kit);
-      garage?.frame(kit, vehicle as PlayerCar, camera.inside && game.mode === 'car');
+      garage.frame(kit, vehicle, camera.inside && game.mode === 'car');
       crash.step();
       if (!vehicle.on) dash?.hide();
     },

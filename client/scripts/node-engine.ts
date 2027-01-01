@@ -13,7 +13,7 @@ export const bundleForNode = async (root: URL, entry: Pick<BuildOptions, 'stdin'
     ...entry,
     absWorkingDir: fileURLToPath(root),
     bundle: true, format: 'esm', platform: 'node', target: 'es2022', write: false, logLevel: 'error', legalComments: 'none',
-    define: { 'globalThis.__SPB_CITY__': 'true', __SPB_MODELS__: '{}' },
+    define: { __SPB_MODELS__: '{}' },
     plugins: [glslFiles, {
       name: 'no-game',
       setup(context) {

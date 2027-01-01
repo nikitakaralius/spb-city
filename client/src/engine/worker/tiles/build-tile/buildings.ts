@@ -16,7 +16,6 @@ import type { EdgeSpan } from '../../geometry/buildings.ts';
 import type { FacadeFrame } from './buildings/facade-frame.ts';
 import type { TileParts } from '../build-tile.ts';
 import type { Canopy, RingMetrics } from '../../geometry/facades.ts';
-import type { FacadeLayer } from '../../facades/layer.ts';
 
 /** дом, его ребро и то, что рисуется на фасаде */
 export interface BuildingParts extends TileParts {
@@ -61,7 +60,7 @@ export function addBuildings({
       const building = describeBuilding({ buildingIndex, buildings, tile, roadSegments, context, originX, originY });
       const { rings, facadeKind, baseY, eaveY, isNewBuild, metrics, canopy, wallFrom, wallTo, arches, firewallColor, edgeCover } = building;
       topY = Math.max(topY, eaveY + buildings.roofHeightQuarters[buildingIndex] / 4);
-      const facade = voLayer && voLayer.owner(buildings, buildingIndex, rings[0]);
+      const facade = voLayer.owner(buildings, buildingIndex, rings[0]);
       let edgeCounter = 0;
       const addWall = createWallWriter({ building, wallData, originX, originY });
       rings.forEach((ring, ringIndex) => {
@@ -83,7 +82,7 @@ export function addBuildings({
           const owned = !ringIndex && facade && facade.edges.includes(edgeStart);
           if (owned) {
             const face = facade.starts ? facade.starts.get(edgeStart) : edgeStart === facade.edges[0] ? facade : null;
-            if (face) topY = Math.max(topY, (voLayer as FacadeLayer).add(mesh, originX, originY, eaveY, face));
+            if (face) topY = Math.max(topY, voLayer.add(mesh, originX, originY, eaveY, face));
             if (!facade.house.stockRise) continue;
           }
           const { archCode, width, flags, isEndWall } = edge;

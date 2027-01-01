@@ -159,9 +159,7 @@ export function createDriver({ traffic, world }: { traffic: TrafficState; world:
     pace.isMotorcade = isMotorcade;
     pace.maxAccel = maxAccel;
     pace.freeAccel = max(-2, maxAccel * (1 - (car.speed / max(0.1, desiredSpeed)) ** 4));
-    pace.range = traffic.flow
-      ? min(66, 8 + car.speed * 1.6 + (car.speed * car.speed) / 4.4)
-      : min(48, 8 + car.speed * 1.4 + (car.speed * car.speed) / 4.4);
+    pace.range = min(66, 8 + car.speed * 1.6 + (car.speed * car.speed) / 4.4);
   };
 
   const decideAccel = (car: TrafficCar, dt: number) => {

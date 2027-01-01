@@ -15,7 +15,6 @@ test('Free city keeps vehicle selection, keyboard menu and native map controls w
     const style=dom.getComputedStyle(dom.document.getElementById(id)!);
     return [style.backgroundColor,style.color,style.borderRadius,style.padding,style.fontSize,style.fontWeight,style.height];
   };
-  globalThis.__SPB_CITY__=true;
   const assigned:string[]=[];
   Object.assign(globalThis,{location:{href:'http://127.0.0.1:5188/?server=',search:'?server=',assign:(url:string)=>assigned.push(url)}});
   Object.assign(globalThis,{matchMedia:(query:string)=>({matches:query.includes('pointer:fine')})});

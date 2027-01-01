@@ -42,14 +42,14 @@ const isMergingAhead = (car: TrafficCar, body: TrafficBody, connector: CarPath) 
 
 /** кузова и пешеходы рядом с машиной, которые могут помешать */
 const collectNearby = (traffic: TrafficState, car: TrafficCar, connector: CarPath, range: number, foundBodies: TrafficBody[], foundWalkers: number[][]) => {
-  const { bodies, walkers, bystanders } = traffic;
+  const { walkers, bystanders } = traffic;
   foundBodies.length = 0;
   foundWalkers.length = 0;
   const rangeSq = (range + 9) ** 2;
   const hx = sin(car.yaw);
   const hy = cos(car.yaw);
   const minAhead = (car.currentPath.isConnector && abs(car.currentPath.turn!) > 1) || (connector && connector.isConnector && abs(connector.turn!) > 1) ? -99 : -car.halfLength - 1.5;
-  for (const body of traffic.flow ? traffic.flow.near(car, range + 12) : bodies) {
+  for (const body of traffic.flow.near(car, range + 12)) {
     if (body.owner === car || abs(body.z - car.z) > 2.4) {
       continue;
     }
@@ -120,7 +120,7 @@ export function createObstacleScan(traffic: TrafficState) {
     const { isMotorcade, range } = pace;
     const connector = car.currentPath.isConnector ? car.currentPath : car.route[car.route.indexOf(car.currentPath) + 1];
     collectNearby(traffic, car, connector, range, bodies, walkers);
-    if (!isMotorcade && traffic.flow && bodies.length) accel = traffic.flow.merge(car, connector, bodies, accel);
+    if (!isMotorcade && bodies.length) accel = traffic.flow.merge(car, connector, bodies, accel);
     car.isWalkerAhead = 0;
     if (!bodies.length && !walkers.length) {
       return accel;
@@ -128,7 +128,7 @@ export function createObstacleScan(traffic: TrafficState) {
     let walkerGap = Infinity;
     for (let reach = car.halfLength * 0.75; reach < range + car.halfLength; reach += 1.2) {
       const sample = routePoint(car, car.routeDistance + reach, probeSample);
-      let shift = car.change ? traffic.flow!.shift(car.change, car.routeDistance + reach) : car.sideShift;
+      let shift = car.change ? traffic.flow.shift(car.change, car.routeDistance + reach) : car.sideShift;
       if (car.detourObstacle && car.speed > 0.3) {
         shift += clamp(car.targetShift - car.sideShift, -0.17 * (reach - car.halfLength * 0.75), 0.17 * (reach - car.halfLength * 0.75));
       }
@@ -164,17 +164,11 @@ export function createObstacleScan(traffic: TrafficState) {
             }
             const gap = reach + max(0, alongOffset) - body.w - car.halfLength;
             const headingCos = cos(body.yaw - atan2(sample[3], sample[4]));
-            const leaderSpeed = traffic.flow ? traffic.flow.speed(body, sample[3], sample[4]) : max(0, (body.speed || 0) * headingCos);
+            const leaderSpeed = traffic.flow.speed(body, sample[3], sample[4]);
             if (!(!body.owner.player && body.owner.convoyPlace === undefined && headingCos < -0.3 && body.speed > 0.5 && gap > 12 && !isMotorcade)) {
-              const limit = traffic.flow && !isMotorcade ?
-                traffic.flow.follow(car, pace.freeAccel, pace.maxAccel, gap, leaderSpeed, isMerging) : followAccel(
-                car,
-                pace,
-                gap,
-                leaderSpeed,
-                isMotorcade && body.owner.convoyPlace !== undefined ? 4.5 : 1.9,
-                isMotorcade ? 0.32 : 1.15,
-              );
+              const limit = isMotorcade
+                ? followAccel(car, pace, gap, leaderSpeed, body.owner.convoyPlace !== undefined ? 4.5 : 1.9, 0.32)
+                : traffic.flow.follow(car, pace.freeAccel, pace.maxAccel, gap, leaderSpeed, isMerging);
               if (limit < accel) {
                 accel = limit;
                 car.blocker = body.owner;

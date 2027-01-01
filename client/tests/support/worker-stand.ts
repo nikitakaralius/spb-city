@@ -23,8 +23,8 @@ const digest = (value: unknown) => {
 };
 
 /** Воркер движка, который отдаёт не ответы, а их отпечатки. */
-export const createWorkerStand = async ({ city = false } = {}) => {
-  const { send, settle } = await startWorker(root, city);
+export const createWorkerStand = async () => {
+  const { send, settle } = await startWorker(root);
   return {
     send,
     settle: async (isDone: (answers: WorkerAnswer[]) => boolean) =>
@@ -32,4 +32,5 @@ export const createWorkerStand = async ({ city = false } = {}) => {
   };
 };
 
-export const readCity = () => new Uint8Array(readFileSync(new URL('data/city.bin', root))).buffer;
+/** Карта и правила движения одним куском, как в собранной игре. */
+export const readCity = () => new Uint8Array(Buffer.concat(['data/city.bin', 'data/roads/routes.json'].map((file) => readFileSync(new URL(file, root))))).buffer;

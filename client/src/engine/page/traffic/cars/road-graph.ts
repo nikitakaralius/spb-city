@@ -1,4 +1,3 @@
-import { cityEnabled } from '../../../shared/driving/enabled.ts';
 import { roadNet } from '../../../shared/driving/roads.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { lanesPerDirection } from '../lanes.ts';
@@ -152,7 +151,7 @@ export function createRoadGraph({ traffic, nodeIndex }: { traffic: TrafficState;
     }
     const heading = headingAtEnd(arc.edge, arc.direction);
     const isDeadEnd = outArcs(arc.to).every((following) => {
-      if (following.edge === arc.edge || (cityEnabled && !roadNet.turn(arc, following))) {
+      if (following.edge === arc.edge || !roadNet.turn(arc, following)) {
         return 1;
       }
       const followingHeading = headingAtEnd(following.edge, following.direction > 0 ? -1 : 1);

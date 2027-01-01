@@ -1,4 +1,3 @@
-import { cityEnabled } from '../../shared/driving/enabled.ts';
 import { addCarriageway } from './roads/carriageway.ts';
 import { addRoadsides } from './roads/roadsides.ts';
 import { addBarriers } from './roads/barriers.ts';
@@ -13,7 +12,6 @@ import { releaseBuffer } from '../../shared/geometry/mesh-unpack.ts';
 import { workerCityState } from '../tiles/worker-city.ts';
 import { collectNearbySegments, probeCrossingRoads } from './roads/crossing-roads.ts';
 import type { Road } from '../../shared/city/decode/roads-and-water.ts';
-import type { BridgeCeiling } from '../../shared/city/road-fixes.ts';
 import type { TileMeshBuilder } from '../tiles/tile-geometry.ts';
 import type { TramTrack } from '../../shared/driving/road-render.ts';
 
@@ -126,21 +124,10 @@ export const liftLinesOntoBridges = (tile: number, roads: Road[], source = worke
   });
 };
 
-const bridgeCeilingByTile = new Map<number, BridgeCeiling | null>();
-
-export const tileBridgeCeiling = (tile: number) => {
-  if (cityEnabled) {
-    const city = workerCityState.workerCity;
-    if (!('ceiling' in city)) city.ceiling = buildBridgeCeiling(city.roads);
-    return city.ceiling;
-  }
-  if (!bridgeCeilingByTile.has(tile)) {
-    if (bridgeCeilingByTile.size > 20) {
-      bridgeCeilingByTile.clear();
-    }
-    bridgeCeilingByTile.set(tile, buildBridgeCeiling(workerCityState.roadsByTileWorkerCity.get(tile) || []));
-  }
-  return bridgeCeilingByTile.get(tile);
+export const cityBridgeCeiling = () => {
+  const city = workerCityState.workerCity;
+  if (!('ceiling' in city)) city.ceiling = buildBridgeCeiling(city.roads);
+  return city.ceiling;
 };
 
 /** проезжая часть, тротуары, бордюры, перила и опоры моста */
@@ -151,7 +138,7 @@ export function addRoad(mesh: TileMeshBuilder, road: Road, originX: number, orig
   const { nodeCount, nodes, roadLength } = createRoadNodes(road);
   const deck = describeRoadDeck(road, roadLength);
   const { outerHalf } = deck;
-  const bridgeCeiling = road.isBridge && road.isOverWater && road.roadClass && !(road.peakHeight! > 2.7) ? tileBridgeCeiling(tile) : null;
+  const bridgeCeiling = road.isBridge && road.isOverWater && road.roadClass && !(road.peakHeight! > 2.7) ? cityBridgeCeiling() : null;
   const tileCenterX = CITY_MIN_X + ((tile % TILE_COLUMNS) + 0.5) * TILE_SIZE;
   const tileCenterY = CITY_MIN_Y + (((tile / TILE_COLUMNS) | 0) + 0.5) * TILE_SIZE;
   for (let i = 0; i < nodeCount - 1; i++) {
@@ -162,13 +149,13 @@ export function addRoad(mesh: TileMeshBuilder, road: Road, originX: number, orig
     if (
       Math.abs(midX - tileCenterX) > TILE_SIZE / 2 ||
       Math.abs(midY - tileCenterY) > TILE_SIZE / 2 ||
-      (!road.isBridge && ((!startNode.z && !endNode.z) || ((!cityEnabled || deck.isFootway) && startNode.z < 0.31 && endNode.z < 0.31)))
+      (!road.isBridge && ((!startNode.z && !endNode.z) || (deck.isFootway && startNode.z < 0.31 && endNode.z < 0.31)))
     ) {
       continue;
     }
     const segment = createRoadSegment({ startNode, endNode, mesh, originX, bridgeCeiling, originY, outerHalf, road, tile });
 
-    if (cityEnabled && !road.isBridge && startNode.z < .31 && endNode.z < .31) {
+    if (!road.isBridge && startNode.z < .31 && endNode.z < .31) {
       segment.addStrip(startNode, endNode, -deck.halfWidth, deck.halfWidth, .05, 0, [70, 71, 74]);
       continue;
     }

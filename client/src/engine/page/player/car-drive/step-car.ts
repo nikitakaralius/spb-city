@@ -1,4 +1,3 @@
-import { cityEnabled } from '../../../shared/driving/enabled.ts';
 import { dynamics } from '../../../shared/driving/drive.ts';
 import { hooks } from '../../../../game.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
@@ -43,31 +42,19 @@ export function createCarStep({ game, car, driving, contacts, gatherCollision, b
     const wetness = uniforms.uWet.value;
     const winter = uniforms.uWinter.value;
     const grip = DRY_GRIP * (1 - 0.22 * wetness - 0.42 * winter);
-    const isReversing = carState.speed < -0.3 || (gasInput < 0 && carState.speed < 0.5);
-    let throttle = gasInput > 0 ? gasInput : 0;
-    let brake = 0;
-    if (gasInput < 0 && carState.speed > 0.5) {
-      brake = -gasInput;
-    }
-    if (gasInput > 0 && carState.speed < -0.4) {
-      brake = gasInput;
-      throttle = 0;
-    }
-    const pedals = cityEnabled ? dynamics.pedals(carState, gasInput, keys, car.isReady) : {
-      throttle: isReversing ? (gasInput < 0 ? -gasInput : 0) : throttle, brake, reverse: isReversing,
-    };
+    const pedals = dynamics.pedals(carState, gasInput, keys, car.isReady);
     const yawDelta = hooks.car.drive(carState, dt, {
       ...pedals,
       steering: steerInput,
       handbrake: isHandbrake,
-      clutch: cityEnabled && !!keys.clutchKick && car.isReady,
+      clutch: !!keys.clutchKick && car.isReady,
       grip: grip / DRY_GRIP,
       slope: carState.slopePitch,
       cap: car.cap,
     });
     player.yaw += yawDelta * hooks.car.follow;
     driving.lastYaw += yawDelta * hooks.car.follow;
-    if (cityEnabled) keys.clutchKick = false;
+    keys.clutchKick = false;
     return pedals.brake;
   };
   const noticeStuck = (dt: number, gasInput: number, moved: number, speed: number) => {
@@ -114,9 +101,9 @@ export function createCarStep({ game, car, driving, contacts, gatherCollision, b
     driving.lastYaw = player.yaw;
   };
   return (dt: number, gasInput: number, steerInput: number, keys: CarKeys) => {
-    const isHandbrake = cityEnabled ? car.isReady && !!(keys.Space || keys.handTap) &&
-      !globalThis.document?.body?.classList.contains('menu') : !!keys.Space;
-    if (cityEnabled) keys.handTap = false;
+    const isHandbrake = car.isReady && !!(keys.Space || keys.handTap) &&
+      !globalThis.document?.body?.classList.contains('menu');
+    keys.handTap = false;
     carState.isHandbrakeOn = isHandbrake ? 1 : 0;
     if (!car.isReady) {
       gasInput = steerInput = 0;
@@ -128,14 +115,14 @@ export function createCarStep({ game, car, driving, contacts, gatherCollision, b
     const speed = Math.abs(carState.speed);
     moveThroughObstacles(dt);
     keepOffEdges();
-    if (cityEnabled && braking && previousSpeed * carState.speed < 0) carState.speed = 0;
+    if (braking && previousSpeed * carState.speed < 0) carState.speed = 0;
     feelImpact(previousSpeed);
     followGround(dt);
     feelRoadBumps(speed);
     swingBody(dt);
     const moved = vectorLength(carState.x - motion.startX, carState.y - motion.startY);
     car.dist += moved;
-    noticeStuck(dt, cityEnabled && braking ? 0 : gasInput, moved, speed);
+    noticeStuck(dt, braking ? 0 : gasInput, moved, speed);
     cancelTurnSignal();
     returnLookAhead(dt, speed);
     view.syncPlayerToCar();

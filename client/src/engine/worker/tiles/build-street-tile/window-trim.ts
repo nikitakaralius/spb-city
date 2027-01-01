@@ -42,7 +42,7 @@ export function placeWindowTrim({ busy, first, buildings, tile, segments, addIns
         const ax = outline[i];
         const ay = outline[i + 1];
         const edgeLength = vectorLength(outline[next] - ax, outline[next + 1] - ay);
-        const owned = voLayer && voLayer.owner(buildings, buildingIndex, outline, i);
+        const owned = voLayer.owner(buildings, buildingIndex, outline, i);
         if (edgeLength < 4 || (owned && !owned.house.fit) || isEdgeBlocked(isWallBlocked, outline, i)) {
           continue;
         }

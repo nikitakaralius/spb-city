@@ -1,6 +1,5 @@
-import type { createDrive } from '../../src/car/drive.ts';
 import type { CarState } from '../../src/engine/page/player/car-drive/state.ts';
-import type { DriveInput } from '../../src/engine/shared/driving/drive.ts';
+import type { dynamics, DriveInput } from '../../src/engine/shared/driving/drive.ts';
 
 export const FRAME = 1 / 60;
 
@@ -9,7 +8,7 @@ export const createCar = (overrides: object = {}): CarState => (({ x: 0, y: 0, a
 export const pedals = (overrides: object = {}): DriveInput & { cap: number } => (({ throttle: 0, brake: 0, steering: 0, handbrake: false, reverse: false, grip: 1, slope: 0, ...overrides }) as DriveInput & { cap: number });
 
 /** Ведёт машину seconds секунд с одними и теми же педалями, visit видит каждый кадр. */
-export const ride = (drive: Pick<ReturnType<typeof createDrive>, 'step'>, car: CarState, seconds: number, input: Partial<DriveInput>, visit: (car: CarState) => void = () => {}) => {
+export const ride = (drive: Pick<ReturnType<typeof dynamics.createDrive>, 'step'>, car: CarState, seconds: number, input: Partial<DriveInput>, visit: (car: CarState) => void = () => {}) => {
   for (let i = 0; i < Math.round(seconds / FRAME); i++) {
     drive.step(car, FRAME, pedals(input));
     visit(car);

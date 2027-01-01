@@ -1,4 +1,3 @@
-import { cityEnabled } from '../driving/enabled.ts';
 import { roadControls } from '../driving/road-controls.ts';
 const controls = roadControls();
 import { vectorLength } from '../math/vector-length.ts';
@@ -236,7 +235,7 @@ export function buildTrafficSignals(city: City) {
             stopBackward = stopDistance;
           }
           directionMask |= direction > 0 ? 1 : 2;
-          if (road.w >= 5 && (!cityEnabled || controls.faces(road, signal.x, signal.y, direction))) {
+          if (road.w >= 5 && controls.faces(road, signal.x, signal.y, direction)) {
             posts.push([
               signal.x - forwardX * stopDistance,
               signal.y - forwardY * stopDistance,

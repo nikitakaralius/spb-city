@@ -26,7 +26,7 @@ export function addIcicles({ first, originX, originY, buildings, tile, segments,
       for (let i = 0; i < pointCount; i += 2) {
         const next = (i + 2) % pointCount;
         const edgeLength = vectorLength(outline[next] - outline[i], outline[next + 1] - outline[i + 1]);
-        if (edgeLength < 5 || (voLayer && voLayer.owner(buildings, buildingIndex, outline, i)) || !streetFrontKind(outline, i, segments)) {
+        if (edgeLength < 5 || voLayer.owner(buildings, buildingIndex, outline, i) || !streetFrontKind(outline, i, segments)) {
           continue;
         }
         const dirX = (outline[next] - outline[i]) / edgeLength;

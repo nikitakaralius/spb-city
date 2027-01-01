@@ -1,5 +1,4 @@
-import { cityEnabled } from '../../../shared/driving/enabled.ts';
-import { placeCrossingSigns, placeBusStop } from './mapped-objects/roadside-objects.ts';
+import { placeBusStop } from './mapped-objects/roadside-objects.ts';
 import { placeMetroEntrance } from './mapped-objects/metro-entrances.ts';
 import { workerCityState } from '../worker-city.ts';
 import { YARD_CLEARINGS } from '../exclusions.ts';
@@ -22,9 +21,7 @@ export function placeMappedObjects({ tile, isInTile, findNearestRoad, addInstanc
       ) &&
       nodeType != 1
     ) {
-      if (nodeType == 3 && !cityEnabled) {
-        placeCrossingSigns({ findNearestRoad, x, y, tile, addInstance });
-      } else if (nodeType == 2) {
+      if (nodeType == 2) {
         placeBusStop({ findNearestRoad, x, y, tile, addInstance });
       } else if (nodeType == 4) {
         placeMetroEntrance({ x, y, findNearestRoad, tile, buildings, instances, isOnRoad, originX, originY, addInstance });

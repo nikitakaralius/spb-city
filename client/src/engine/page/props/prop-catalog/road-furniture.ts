@@ -1,4 +1,3 @@
-import { cityEnabled } from '../../../shared/driving/enabled.ts';
 import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
 
 /** светофор */
@@ -59,64 +58,62 @@ export const drawCrossingSign = (shape: PropShape) => {
     6,
   );
   shape.box(0, 2.3, 0, 0.68, 0.68, 0.025, signBlue);
-  if (cityEnabled) shape.box(0, 2.3, -0.016, 0.68, 0.68, 0.004, [0.31, 0.33, 0.34, 0]);
-  for (const side of cityEnabled ? [1] : [1, -1]) {
-    const addSignPolygon = (outline: number[][], color: number[], offsetZ: number) => {
-      const vertices = outline.map(([x, y]) => shape.addVertex([x * side, y, side * offsetZ], [0, 0, side], color));
-      for (let i = 1; i < vertices.length - 1; i++) {
-        shape.indices.push(vertices[0], vertices[i], vertices[i + 1]);
-      }
-    };
-    addSignPolygon(
-      [
-        [-0.29, 2.35],
-        [0.29, 2.35],
-        [0, 2.92],
-      ],
-      signWhite,
-      0.018,
-    );
-    addSignPolygon(
-      [
-        [-0.035, 2.72],
-        [0.035, 2.72],
-        [0.035, 2.66],
-        [-0.035, 2.66],
-      ],
-      signBlack,
-      0.024,
-    );
-    addSignPolygon(
-      [
-        [-0.05, 2.65],
-        [0.03, 2.65],
-        [0.045, 2.52],
-        [-0.03, 2.52],
-      ],
-      signBlack,
-      0.024,
-    );
-    addSignPolygon(
-      [
-        [-0.03, 2.53],
-        [0.02, 2.53],
-        [-0.08, 2.38],
-        [-0.12, 2.38],
-      ],
-      signBlack,
-      0.024,
-    );
-    addSignPolygon(
-      [
-        [-0.01, 2.53],
-        [0.045, 2.53],
-        [0.1, 2.38],
-        [0.06, 2.38],
-      ],
-      signBlack,
-      0.024,
-    );
-  }
+  shape.box(0, 2.3, -0.016, 0.68, 0.68, 0.004, [0.31, 0.33, 0.34, 0]);
+  const addSignPolygon = (outline: number[][], color: number[], offsetZ: number) => {
+    const vertices = outline.map(([x, y]) => shape.addVertex([x, y, offsetZ], [0, 0, 1], color));
+    for (let i = 1; i < vertices.length - 1; i++) {
+      shape.indices.push(vertices[0], vertices[i], vertices[i + 1]);
+    }
+  };
+  addSignPolygon(
+    [
+      [-0.29, 2.35],
+      [0.29, 2.35],
+      [0, 2.92],
+    ],
+    signWhite,
+    0.018,
+  );
+  addSignPolygon(
+    [
+      [-0.035, 2.72],
+      [0.035, 2.72],
+      [0.035, 2.66],
+      [-0.035, 2.66],
+    ],
+    signBlack,
+    0.024,
+  );
+  addSignPolygon(
+    [
+      [-0.05, 2.65],
+      [0.03, 2.65],
+      [0.045, 2.52],
+      [-0.03, 2.52],
+    ],
+    signBlack,
+    0.024,
+  );
+  addSignPolygon(
+    [
+      [-0.03, 2.53],
+      [0.02, 2.53],
+      [-0.08, 2.38],
+      [-0.12, 2.38],
+    ],
+    signBlack,
+    0.024,
+  );
+  addSignPolygon(
+    [
+      [-0.01, 2.53],
+      [0.045, 2.53],
+      [0.1, 2.38],
+      [0.06, 2.38],
+    ],
+    signBlack,
+    0.024,
+  );
 };
 
 /** остановка с рекламным щитом */

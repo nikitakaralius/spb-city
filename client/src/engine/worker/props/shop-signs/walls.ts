@@ -60,7 +60,7 @@ export const collectSignWalls = (tile: number) => {
           b: buildingIndex,
           edgeStart: i,
           outline,
-          custom: voLayer && voLayer.owner(buildings, buildingIndex, outline, i),
+          custom: voLayer.owner(buildings, buildingIndex, outline, i),
         });
       }
     }

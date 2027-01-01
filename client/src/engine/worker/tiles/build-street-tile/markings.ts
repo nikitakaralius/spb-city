@@ -1,6 +1,6 @@
 import { POSITION_SCALE } from '../tile-geometry.ts';
 import { TILE_SIZE, tileIndexAt } from '../../../shared/city/grid.ts';
-import { isNearPath, liftLinesOntoBridges, tileBridgeCeiling } from '../../geometry/roads.ts';
+import { isNearPath, liftLinesOntoBridges, cityBridgeCeiling } from '../../geometry/roads.ts';
 import { isOnBridgeApproach } from '../../landmarks/nevsky-bridge.ts';
 import { buildingHits } from '../ground-mask.ts';
 import { YARD_CLEARINGS } from '../exclusions.ts';
@@ -12,7 +12,7 @@ import type { Road } from '../../../shared/city/decode/roads-and-water.ts';
 import type { Vec2 } from '../../../shared/math/vec3.ts';
 
 export function addMarkings({tile, roads, tramLines, ground, decals, originX, originY, isInTile, addInstance, instances}: Pick<StreetTileParts, 'tile' | 'roads' | 'tramLines' | 'ground' | 'decals' | 'originX' | 'originY' | 'isInTile' | 'addInstance' | 'instances'>) {
-  const ceiling = tileBridgeCeiling(tile);
+  const ceiling = cityBridgeCeiling();
   const crossings = roadCtl.gaps(roads);
   const index = workerCityState.paintTracks;
   const tracks = !index!.has(tile) ? [] : tramLines?.length === index!.get(tile)!.length

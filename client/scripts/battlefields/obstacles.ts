@@ -33,7 +33,7 @@ const request = (name: string) => JSON.parse(read(`${REQUESTS}${name}.json`).toS
 const round = (value: number) => Math.round(value * 100) / 100;
 
 const openWorker = async () => {
-  const worker = await startWorker(root, true);
+  const worker = await startWorker(root);
   const raw = new Uint8Array(Buffer.concat([read('data/city.bin'), read('data/roads/routes.json')])).buffer;
   worker.send({ ...request('city'), raw, sub: packedMetroData });
   await worker.settle((answers) => answers.length > 0);

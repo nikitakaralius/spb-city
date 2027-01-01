@@ -1,4 +1,3 @@
-import { cityEnabled } from '../../../shared/driving/enabled.ts';
 import { playerCar } from '../../player/vehicle-modes.ts';
 import { queryElement } from '../../boot/page-context.ts';
 import { enterCity } from '../../boot/enter-city.ts';
@@ -34,7 +33,7 @@ export function setupHoldButtons() {
       pointerEvent.preventDefault();
       enterCity();
       const keys = placementState.pressedKeys;
-      if (cityEnabled && keyCode === 'Brake' && playerCar?.isReady && !isPressed && !keys.KeyS && !keys.ArrowDown)
+      if (keyCode === 'Brake' && playerCar?.isReady && !isPressed && !keys.KeyS && !keys.ArrowDown)
         playerCar.carState.brakeHold = false;
       keys[keyCode] = 1;
       buttonPointers[keyCode] = pointerEvent.pointerId;

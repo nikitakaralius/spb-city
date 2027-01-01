@@ -12,8 +12,6 @@ import type { FacadeLayer } from '../../src/engine/worker/facades/layer.ts';
 type TestCar = Omit<PlayerCar, 'hit'> & { hit: (...place: number[]) => boolean };
 type CarPlacementParts = Parameters<typeof createCarPlacement>[0];
 
-// Use the same feature switch as the built page, in this test process only.
-globalThis.__SPB_CITY__ = true;
 const { startCar } = await import('../../src/car/index.ts');
 const { decodeCity } = await import('../../src/engine/shared/city/decode.ts');
 const { roadNet } = await import('../../src/engine/shared/driving/roads.ts');

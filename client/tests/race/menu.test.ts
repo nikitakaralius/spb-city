@@ -9,7 +9,6 @@ test('Race menu, vehicles, ready, race map, results, replay and exit', async () 
   const source = readFileSync(new URL('../../page/index.html', import.meta.url),'utf8');
   const html = source.slice(source.indexOf('<canvas id="c"'),source.indexOf('</body>')).split('<script')[0];
   const { document } = createWorld({html});
-  globalThis.__SPB_CITY__ = true;
   const assigned:string[]=[];
   Object.assign(globalThis,{location:{ search:'?race=NEVA', href:'http://localhost:5214/?server=&race=NEVA', assign:(url:string)=>assigned.push(url) }});
   Object.assign(globalThis,{matchMedia:(query:string)=>({matches:query.includes('pointer:fine')})});

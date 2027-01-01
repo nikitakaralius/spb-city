@@ -1,4 +1,3 @@
-import { cityEnabled } from '../../shared/driving/enabled.ts';
 import island from './island.json' with { type: 'json' };
 import center from './center.json' with { type: 'json' };
 import type { Buildings } from '../../shared/city/decode/buildings.ts';
@@ -335,7 +334,7 @@ export const voFit=(function place(busy: Set<string>,run: FacadeRun,edge: number
   busy.add(key);
   emit(start[0]+x*dx+depth*dy,start[1]+x*dy-depth*dx,y,width,scale);
 });
-export const voLayer=cityEnabled && (function withCorners(combined: CombineLayers,layer: MakeLayer,paint: PaintFacade,draw: DrawFacade,rows: FacadeRow[],weld: (mesh: TileMeshBuilder)=>void): FacadeLayer {
+export const voLayer=(function withCorners(combined: CombineLayers,layer: MakeLayer,paint: PaintFacade,draw: DrawFacade,rows: FacadeRow[],weld: (mesh: TileMeshBuilder)=>void): FacadeLayer {
   const primary=combined(rows,layer,paint),groups=new Map<number, HostDetail>(),detail=new Map<number, number[]>();
   for(const row of rows) {
     if(!row.returns&&!row.extra) continue;
@@ -2244,7 +2243,7 @@ export const voLayer=cityEnabled && (function withCorners(combined: CombineLayer
   mesh.vertexCount=count;
 }));
 
-if (cityEnabled) (function attach(layer: FacadeLayer,rows: CornerRow[],make: MakeLayer,draw: DrawFacade,seen?: (part: unknown)=>void) {
+(function attach(layer: FacadeLayer,rows: CornerRow[],make: MakeLayer,draw: DrawFacade,seen?: (part: unknown)=>void) {
   const own=layer.owner,add=layer.add,groups=new Map<number, CornerSide[]>();
   const line=rows.find((r)=>r.house.part==='line');
   const upper=rows.find((r)=>r.cap);
@@ -2330,7 +2329,7 @@ if (cityEnabled) (function attach(layer: FacadeLayer,rows: CornerRow[],make: Mak
     }
     return top;
   };
-})(voLayer as FacadeLayer,center as unknown as CornerRow[],facadeLayer,(function study(h: FacadeHouse,w: number,H: number,passage: PassageAt,emit: EmitFace) {
+})(voLayer,center as unknown as CornerRow[],facadeLayer,(function study(h: FacadeHouse,w: number,H: number,passage: PassageAt,emit: EmitFace) {
   const {kind,part,axes,levels:Y,trim,base,wall}=h;
   const bank=kind==='bank',chap=kind==='chap',mak=kind==='mak',waw=kind==='waw';
   const bevel=part==='chamfer',corner=part==='corner',north=part==='north';

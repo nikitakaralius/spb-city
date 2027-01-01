@@ -1,5 +1,4 @@
 import { type RaceTraffic } from '../race/mode.ts';
-import { cityEnabled } from '../../shared/driving/enabled.ts';
 import { roadNet } from '../../shared/driving/roads.ts';
 import { trafficFlow } from '../driving/traffic-flow.ts';
 import { vectorLength } from '../../shared/math/vector-length.ts';
@@ -113,7 +112,7 @@ export interface TrafficState {
   walkers: number[][];
   bystanders: number[][];
   tramDoorZones: number[][];
-  flow?: TrafficFlow;
+  flow: TrafficFlow;
 }
 
 /** полоса направления по номеру от края */
@@ -158,11 +157,12 @@ export function createCarTraffic(env: TrafficEnv) {
     walkers: [],
     bystanders: [],
     tramDoorZones: [],
+    flow: null!,
   };
   const graph = createRoadGraph({ traffic, nodeIndex: env.nodeIx });
   const laneOf = createLanePaths({ traffic, graph, signals: env.trafficSignals, city, nearby: world.roadsNearPlayer });
   const connectors = createConnectors({ traffic, graph });
-  if (cityEnabled) traffic.flow = trafficFlow({lane: laneOf, at: samplePath, connect: connectors.connectLanes, roadNet});
+  traffic.flow = trafficFlow({lane: laneOf, at: samplePath, connect: connectors.connectLanes, roadNet});
   const extendRoute = createRoutePlanner({ traffic, world, graph, laneOf, connectors });
   const addCar = (lane: CarPath, s: number, options?: Partial<TrafficCar>) => createCar(traffic, world, lane, s, options);
   const spawner = createSpawner({ traffic, world, graph, laneOf, addCar });
@@ -201,7 +201,7 @@ export function createCarTraffic(env: TrafficEnv) {
     }
     const trams = world.trams();
     traffic.bodies = collectBodies(trams);
-    traffic.flow?.index(traffic.bodies);
+    traffic.flow.index(traffic.bodies);
     traffic.walkers = [];
     traffic.bystanders = [];
     collectWalkers(traffic.walkers, traffic.bystanders);
@@ -209,7 +209,7 @@ export function createCarTraffic(env: TrafficEnv) {
     if (traffic.frameCount & 1) {
       coastToJunctions(cars, dt);
     } else {
-      traffic.flow?.plan(cars, traffic.simTime);
+      traffic.flow.plan(cars, traffic.simTime);
       issuePermits(approachJunctions(cars, extendRoute, traffic.time));
     }
     for (const car of cars) {

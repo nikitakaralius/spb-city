@@ -28,16 +28,15 @@ const fill = (template: string, values: Record<string, string | number>) =>
 
 const minify = async (path: string, loader: Loader) => (await transform(read(path).toString('utf8'), { loader, minify: true, target: 'es2022' })).code.trim();
 
-const city = !process.argv.includes('--stock');
 const [page, worker, styles, loader] = await Promise.all([
-  bundlePage(root, city),
-  bundleWorker(root, city),
+  bundlePage(root),
+  bundleWorker(root),
   minify('page/styles.css', 'css'),
   minify('page/loader.ts', 'ts'),
 ]);
 if (worker.length < 1000) throw Error('Empty city worker');
 const base = read('data/city.bin');
-if (city && createHash('sha256').update(base).digest('hex') !== '16bca3eec90a61d927ba6ff27b4b0d50d160183e5c655c0d85215d9b4364721c')
+if (createHash('sha256').update(base).digest('hex') !== '16bca3eec90a61d927ba6ff27b4b0d50d160183e5c655c0d85215d9b4364721c')
   throw Error('Revalidate city road and building IDs before enabling extensions');
 
 /** Файл с отпечатком в имени: браузер хранит его, пока он не поменяется. */
@@ -47,7 +46,7 @@ const describe = (title: string, bytes: Buffer) => {
 };
 const archives = {
   app: describe('app', pack(page, worker)),
-  spb: describe('spb', pack(city ? Buffer.concat([base, read('data/roads/routes.json')]) : base)),
+  spb: describe('spb', pack(Buffer.concat([base, read('data/roads/routes.json')]))),
 };
 const list = Object.fromEntries(Object.entries(archives).map(([key, { bytes: _, ...about }]) => [key, about]));
 const template = read('page/index.html').toString('utf8');
@@ -69,12 +68,10 @@ for (const file of ['hero-22073f62.webp', 'hero-p-43266833.webp', 'manifest.webm
 cpSync(new URL('sounds/', root), new URL('sounds/', dist), { recursive: true });
 copyFileSync(new URL('../licenses/randomation-vehicle-physics.txt', root), new URL('randomation-vehicle-physics.LICENSE.txt', dist));
 
-if (city) {
-  writeRaceData(dist);
-  writeFileSync(new URL('race.wasm', dist), raceWasm);
-  copyFileSync(new URL('data/facades/credits.json', root), new URL('facades.json', dist));
-  for (const name of ['drift-gang', 'vehicles', 'roads'])
-    copyFileSync(new URL('../licenses/' + name + '.txt', root), new URL(name + '.LICENSE.txt', dist));
-}
+for (const name of ['drift-gang', 'vehicles', 'roads'])
+  copyFileSync(new URL('../licenses/' + name + '.txt', root), new URL(name + '.LICENSE.txt', dist));
+copyFileSync(new URL('data/facades/credits.json', root), new URL('facades.json', dist));
+writeRaceData(dist);
+writeFileSync(new URL('race.wasm', dist), raceWasm);
 
 for (const { name, size } of Object.values(archives)) console.log(`dist/${name}: ${(size / 1e6).toFixed(2)} МБ`);

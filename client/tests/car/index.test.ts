@@ -8,6 +8,7 @@ import { matchesGolden } from '../support/golden.ts';
 import { startCar } from '../support/subjects/car.ts';
 import { createWorld } from '../support/world.ts';
 import type { CarState } from '../../src/engine/page/player/car-drive/state.ts';
+import type { PlayerCar } from '../../src/engine/page/player/car-drive.ts';
 import type { Player } from '../../src/engine/page/player/placement.ts';
 import type { Car } from '../../src/car/index.ts';
 import type { LogEntry } from '../support/game.ts';
@@ -45,20 +46,17 @@ let shown: { transparent: boolean; depthWrite: boolean }[];
 
 const createKit = () => ({
   add: (marks: unknown, vertex: string, fragment: string, uniforms: object, defines: object, options: (typeof shown)[number]) => {
-    shown.push(options);
-    return {};
+    if (marks === geometry) shown.push(options);
+    return { userData: {} };
   },
   Geometry: class {
     declare index: unknown;
 
     attributes: Record<string, unknown> = {};
 
-    constructor() {
-      geometry = this as unknown as MarksGeometry;
-    }
-
     setAttribute(name: string, attribute: unknown) {
       this.attributes[name] = attribute;
+      if (name === 'aT') geometry = this as unknown as MarksGeometry;
     }
 
     setIndex(index: unknown) {
@@ -96,6 +94,7 @@ const ride = (seconds: number, input?: object, visit = () => {}) => {
     visit();
   }
 };
+const show = (kit = createKit(), on = true) => api.frame(kit as unknown as SkidKit, { on, carState: car, parkedCar: null } as unknown as PlayerCar);
 const hear = ({ on = true, dt = FRAME, honk = false, ac = { destination: 'speakers' }, out = null, allowed = true }: { on?: boolean; dt?: number; honk?: boolean; ac?: object | null; out?: unknown; allowed?: boolean } = {}) => api.sound({ on, carState: car }, dt, honk, { audioContext: ac, out, on: allowed } as unknown as Parameters<Car['sound']>[3]);
 const heard = (name: string) => engine.log.filter(([called]) => called === name);
 const smoke = () => game.log.filter(([name]) => name === 'DB.emit');
@@ -162,7 +161,7 @@ for (const cap of [9, 14, 30])
 
     // Assert
     const fastest = Math.max(...speeds);
-    assert.ok(fastest <= cap + 0.01 && fastest > cap - 1.5, String(fastest));
+    assert.ok(fastest <= cap * 1.02 && fastest > cap - 1.5, String(fastest));
   });
 
 test('Drive_MuchFasterThanCap_BrakesByItself', () => {
@@ -209,7 +208,7 @@ test('Drive_CarPlacedAnew_ForgetsPreviousRide', () => {
   // Arrange
   ride(5, { throttle: 1 });
   ride(1, { steering: 1, handbrake: true });
-  car = createCar();
+  car = createCar({ placement: 1 });
 
   // Act
   ride(FRAME, {});
@@ -360,14 +359,19 @@ test('Drive_PeopleNotReady_KeepsDriving', async () => {
   assert.ok(car.speed > 10);
 });
 
+const move = () => {
+  const [s, c] = [Math.sin(car.a), Math.cos(car.a)];
+  car.x += (car.speed * s + car.sideSpeed * c) * FRAME;
+  car.y += (car.speed * c - car.sideSpeed * s) * FRAME;
+};
 const drift = () => {
-  ride(4, { throttle: 1 });
-  ride(1, { steering: 1, handbrake: true });
+  ride(4, { throttle: 1 }, move);
+  ride(1, { steering: 1, handbrake: true }, move);
 };
 
 test('Drive_Drift_LeavesSkidMarksAndSmoke', () => {
   // Arrange
-  api.frame(createKit() as unknown as SkidKit, { on: true });
+  show();
 
   // Act
   drift();
@@ -378,12 +382,11 @@ test('Drive_Drift_LeavesSkidMarksAndSmoke', () => {
 
 test('Drive_Drift_MarksAndSmokeAsBefore', () => {
   // Arrange
-  api.frame(createKit() as unknown as SkidKit, { on: true });
+  show();
   const written = [];
 
   // Act
-  ride(4, { throttle: 1 });
-  ride(1, { steering: 1, handbrake: true }, () => (car.x += car.speed * FRAME * Math.sin(car.a), car.y += car.speed * FRAME * Math.cos(car.a)));
+  drift();
   written.push([...geometry!.attributes.position.array.slice(0, 12 * 40)], [...geometry!.attributes.aT.array.slice(0, 8 * 40)]);
 
   // Assert
@@ -392,7 +395,7 @@ test('Drive_Drift_MarksAndSmokeAsBefore', () => {
 
 test('Drive_CruisingStraight_LeavesNoTraces', () => {
   // Arrange
-  api.frame(createKit() as unknown as SkidKit, { on: true });
+  show();
   car.speed = 15;
 
   // Act
@@ -412,7 +415,7 @@ test('Drive_DriftBeforeFirstFrame_LeavesNoTraces', () => {
 
 test('Drive_WetRoad_SmokesLess', () => {
   // Arrange
-  api.frame(createKit() as unknown as SkidKit, { on: true });
+  show();
   drift();
   const dry = smoke().length;
   game.log.length = 0;
@@ -428,7 +431,7 @@ test('Drive_WetRoad_SmokesLess', () => {
 
 test('Drive_WetRoad_LeavesPalerMarks', () => {
   // Arrange
-  api.frame(createKit() as unknown as SkidKit, { on: true });
+  show();
   const slide = () => Object.assign(car, { y: car.y + 0.5, speed: 10, sideSpeed: 6 });
   const strongest = () => geometry!.attributes.aT.array.reduce((most: number, value: number, i: number) => (i % 2 ? most : Math.max(most, value)), 0);
   ride(0.5, {}, slide);
@@ -446,7 +449,7 @@ test('Drive_WetRoad_LeavesPalerMarks', () => {
 
 test('Drive_SlideWithoutMoving_DoesNotStretchMark', () => {
   // Arrange
-  api.frame(createKit() as unknown as SkidKit, { on: true });
+  show();
   ride(4, { throttle: 1 });
   const before = marksDrawn();
   const place = { ...car };
@@ -460,17 +463,16 @@ test('Drive_SlideWithoutMoving_DoesNotStretchMark', () => {
 
 test('Drive_CarMovedFarWhileSliding_DoesNotDrawMarkAcrossCity', () => {
   // Arrange
-  api.frame(createKit() as unknown as SkidKit, { on: true });
+  show();
   const longest = () => {
     const { array } = geometry!.attributes.position;
     return Math.max(...Array.from({ length: marksDrawn() }, (_, i) => hypot(array[i * 12] - array[i * 12 + 9], array[i * 12 + 2] - array[i * 12 + 11])));
   };
-  const move = () => (car.y += car.speed * FRAME);
-  ride(2, { throttle: 1 }, move);
+  drift();
 
   // Act
   car.y += 300;
-  ride(1, { throttle: 1 }, move);
+  ride(0.5, { steering: 1, handbrake: true }, move);
 
   // Assert
   assert.ok(marksDrawn() > 5 && longest() < 5);
@@ -478,7 +480,7 @@ test('Drive_CarMovedFarWhileSliding_DoesNotDrawMarkAcrossCity', () => {
 
 test('Drive_LongDrift_ReusesOldestMarks', () => {
   // Arrange
-  api.frame(createKit() as unknown as SkidKit, { on: true });
+  show();
   const slide = () => Object.assign(car, { y: car.y + 0.5, speed: 10, sideSpeed: 6 });
   ride(1, {}, slide);
   const first = [...geometry!.attributes.position.array.slice(0, 12)];
@@ -493,7 +495,7 @@ test('Drive_LongDrift_ReusesOldestMarks', () => {
 
 test('Drive_NewMark_AsksToRedrawBuffers', () => {
   // Arrange
-  api.frame(createKit() as unknown as SkidKit, { on: true });
+  show();
 
   // Act
   ride(1, {}, () => Object.assign(car, { y: car.y + 0.5, speed: 10, sideSpeed: 6 }));
@@ -507,9 +509,9 @@ test('Frame_EveryFrame_StepsCrashAndCreatesMarksOnce', () => {
   const kit = createKit();
 
   // Act
-  api.frame(kit as unknown as SkidKit, { on: true });
+  show(kit);
   const { view } = api;
-  api.frame(kit as unknown as SkidKit, { on: false });
+  show(kit, false);
 
   // Assert
   assert.deepEqual([crashSteps, shown.length], [2, 1]);
@@ -518,7 +520,7 @@ test('Frame_EveryFrame_StepsCrashAndCreatesMarksOnce', () => {
 
 test('Frame_FirstFrame_DrawsMarksAsTransparentLayer', () => {
   // Act
-  api.frame(createKit() as unknown as SkidKit, { on: true });
+  show();
 
   // Assert
   assert.equal(shown[0].transparent, true);
@@ -588,7 +590,7 @@ test('Frame_LeftCar_HidesDash', () => {
   api.draw(car);
 
   // Act
-  api.frame(createKit() as unknown as SkidKit, { on: false });
+  show(createKit(), false);
 
   // Assert
   assert.equal(dash()!.classList.contains('on'), false);

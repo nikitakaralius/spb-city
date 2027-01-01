@@ -1,8 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { decodeCity } from '../src/engine/shared/city/decode.ts';
 import { compileRoads, openRoads } from './road-index.ts';
-import { smoothRoads } from '../src/engine/shared/driving/road-surface.ts';
-import { cityEnabled } from '../src/engine/shared/driving/enabled.ts';
 import { roadNet } from '../src/engine/shared/driving/roads.ts';
 import type { City } from '../src/engine/shared/city/decode.ts';
 import type { Road } from '../src/engine/shared/city/decode/roads-and-water.ts';
@@ -114,7 +112,5 @@ export function loadCourses(): Catalog & { connected: number } {
   const city = decodeCity(new Uint8Array(read('city.bin')), true);
   roadNet.attach(city.roads, read('roads/routes.json'));
   const courses = buildCourses(city);
-  // Node's plain decoder skips the vehicle height smoothing enabled in the bundle.
-  if (!cityEnabled) smoothRoads(city.roads);
   return { ...courses, roads: openRoads(compileRoads(city.roads)) };
 }

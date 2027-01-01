@@ -184,7 +184,7 @@ export function createJunctionPermits({ traffic, world }: { traffic: TrafficStat
       return true;
     }
     if (!car.isJammed) {
-      if (traffic.flow?.blocked(car, junction) || (junction.out && !hasRoomAfter(car, junction, cars))) {
+      if (traffic.flow.blocked(car, junction) || (junction.out && !hasRoomAfter(car, junction, cars))) {
         car.waitReason = 'full';
         junction.full = 1;
         return false;

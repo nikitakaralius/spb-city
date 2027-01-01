@@ -1,6 +1,5 @@
 import { crew } from '../../driving/cabin.ts';
 import { race, type GridSlot } from '../../race/mode.ts';
-import { cityEnabled } from '../../../shared/driving/enabled.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { pushCircleOut } from './contacts.ts';
 import { CAR_TOP_SPEED } from './state.ts';
@@ -30,11 +29,9 @@ export function createCarPlacement({ game, car, driving, contacts, gatherCollisi
   const { player } = game;
   const carState = car.carState;
   const resetCarAt = (spot: number[]) => {
-    if (cityEnabled) {
-      carState.placement = (carState.placement ?? 0) + 1;
-      carState.brakeHold = false;
-      carState.isHandbrakeOn = carState.isBraking = carState.throttle = carState.shiftTime = 0;
-    }
+    carState.placement = (carState.placement ?? 0) + 1;
+    carState.brakeHold = false;
+    carState.isHandbrakeOn = carState.isBraking = carState.throttle = carState.shiftTime = 0;
     carState.x = spot[0];
     carState.y = spot[1];
     carState.a = spot[2];
@@ -155,7 +152,7 @@ export function createCarPlacement({ game, car, driving, contacts, gatherCollisi
       for (const forward of [0.3, -1.4, 2, -2.6, 3.2]) {
         const x = anchor.x + cosHeading * sideways + sinHeading * forward;
         const y = anchor.y - sinHeading * sideways + cosHeading * forward;
-        const ground = game.ground(x, y, anchor.g + (cityEnabled ? 0.35 : 0.6));
+        const ground = game.ground(x, y, anchor.g + 0.35);
         if (
           ground === null ||
           Math.abs(ground - anchor.g) > 0.5 ||

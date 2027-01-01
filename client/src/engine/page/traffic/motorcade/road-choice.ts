@@ -1,4 +1,3 @@
-import { cityEnabled } from '../../../shared/driving/enabled.ts';
 import { roadNet } from '../../../shared/driving/roads.ts';
 import type { CarTraffic } from '../cars.ts';
 import type { City } from '../../../shared/city/decode.ts';
@@ -73,7 +72,7 @@ export const createRoadChoice = ({ traffic, city, isRoadShut, isOnTramTrack }: R
     for (const other of isIncoming ? traffic.inArcs(node) : traffic.outs(node)) {
       if (
         other.edge === arc.edge ||
-        (cityEnabled && !(isIncoming ? roadNet.turn(other, arc) : roadNet.turn(arc, other))) ||
+        !(isIncoming ? roadNet.turn(other, arc) : roadNet.turn(arc, other)) ||
         isUnsuitable(other, isRelaxed)
       ) {
         continue;

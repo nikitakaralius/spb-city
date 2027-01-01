@@ -1,4 +1,3 @@
-import { cityEnabled } from '../../shared/driving/enabled.ts';
 import { roadArt } from '../tiles/street.ts';
 import { SKIPPED_BRIDGES } from '../tiles/exclusions.ts';
 import { buildPalaceBridge } from '../landmarks/city-landmarks/build-palace-bridge.ts';
@@ -175,18 +174,16 @@ onmessage = (incoming: MessageEvent<WorkerJob>) => {
         }),
       );
     }
-    if (cityEnabled) {
-      const city = workerCityState.workerCity;
-      workerCityState.paintTracks = bucketByGrid(city.tram, line => line, 30);
-      roadArt.prepareTracks!(workerCityState.roadsByTileWorkerCity, workerCityState.paintTracks);
-      roadArt.prepareDeck!(buildPalaceBridge(null, true) as BridgeDeck, city.roads.find(road =>
-        road.isBridge && road.z && road.points.length > 10 && SKIPPED_BRIDGES.has(city.nameSkip[road.nameIndex])));
-    }
+    const city = workerCityState.workerCity;
+    workerCityState.paintTracks = bucketByGrid(city.tram, line => line, 30);
+    roadArt.prepareTracks!(workerCityState.roadsByTileWorkerCity, workerCityState.paintTracks);
+    roadArt.prepareDeck!(buildPalaceBridge(null, true) as BridgeDeck, city.roads.find(road =>
+      road.isBridge && road.z && road.points.length > 10 && SKIPPED_BRIDGES.has(city.nameSkip[road.nameIndex])));
     workerCityState.tramTracksByTile = bucketByGrid(workerCityState.workerCity.tram, (line) => line, 4);
     workerCityState.railwaysByTile = bucketByGrid(workerCityState.workerCity.rail, (line) => line, 4);
     workerCityState.passagesByTileWorkerCity = bucketByGrid(workerCityState.workerCity.passages, (item) => item.path, 1);
     workerCityState.isInTunnel = makeJunctionTest();
-    workerCityState.stairsByTile = bucketByGrid(buildTrafficSignals(workerCityState.workerCity).list, (item) => [item[0], item[1]], cityEnabled ? 32 : 12);
+    workerCityState.stairsByTile = bucketByGrid(buildTrafficSignals(workerCityState.workerCity).list, (item) => [item[0], item[1]], 32);
     {
       const nodes = workerCityState.workerCity.streetNodes;
       const nodeCount = nodes.length;

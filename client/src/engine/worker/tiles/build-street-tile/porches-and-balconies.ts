@@ -154,7 +154,7 @@ function placeOldHouseBalconies({ busy, buildings, buildingIndex, height, segmen
     const dirY = (outline[next + 1] - ay) / edgeLength;
     const nx = dirY;
     const ny = -dirX;
-    const owned = voLayer && voLayer.owner(buildings, buildingIndex, outline, i);
+    const owned = voLayer.owner(buildings, buildingIndex, outline, i);
     if ((owned && !owned.house.fit) || !streetFrontKind(outline, i, segments) || isEdgeBlocked(isWallBlocked, outline, i)) {
       continue;
     }

@@ -28,7 +28,6 @@ interface Arena {
   scooters: (Point & { yaw: number })[];
 }
 
-globalThis.__SPB_CITY__ = true;
 const { decodeCity } = await import('../src/engine/shared/city/decode.ts');
 const { projectLonLat, tileIndexAt } = await import('../src/engine/shared/city/grid.ts');
 const { createBuildingHitTest } = await import('../src/engine/page/city/queries.ts');

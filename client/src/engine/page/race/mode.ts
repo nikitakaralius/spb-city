@@ -1,4 +1,3 @@
-import { cityEnabled } from '../../shared/driving/enabled.ts';
 
 export interface GridSlot { x: number; y: number; yaw: number; height: number }
 export interface RaceTraffic {
@@ -17,7 +16,7 @@ export function roomCode(search = '') {
 
 type Painter = (context: CanvasRenderingContext2D, a:number, b:number, c:number, d:number) => void;
 
-export const room = cityEnabled ? roomCode(globalThis.location?.search) : null;
+export const room = roomCode(globalThis.location?.search);
 export const race: {
   enabled: boolean;
   driving: boolean;

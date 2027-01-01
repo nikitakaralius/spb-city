@@ -1,4 +1,3 @@
-import { cityEnabled } from '../engine/shared/driving/enabled.ts';
 import { room } from '../engine/page/race/mode.ts';
 import { addRaceButton } from '../race/panel.ts';
 import { addCars } from './menu/cars.ts';
@@ -13,10 +12,8 @@ const CITY_OFFER = ['Город в твоих руках', 'катер, полё
 const BATTLE_OFFER = ['Меню', ''];
 
 export const startMenu = (game: Game, { allows = () => true }: { allows?: (action: string) => boolean } = {}) => {
-  if (cityEnabled) {
-    if (!room && allows('vehicle')) addCars(game);
-    addRaceButton(room);
-  }
+  if (!room && allows('vehicle')) addCars(game);
+  addRaceButton(room);
   if (!matchMedia('(pointer:fine)').matches) return;
   const [canvas, search, hint] = [find<HTMLCanvasElement>('#c'), find<HTMLInputElement>('#q'), find('#hint')];
   const { legend, tips, more } = buildLayout(allows('events') ? CITY_OFFER : BATTLE_OFFER);

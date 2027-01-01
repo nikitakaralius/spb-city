@@ -1,9 +1,8 @@
-import { cityEnabled } from '../../../shared/driving/enabled.ts';
 import type { StandingCar, TrafficCar } from './car-record.ts';
 import type { Flag } from '../../../shared/math/scalar.ts';
 import type { StreetTram } from '../trams.ts';
 import type { PlayerCarSpot, TrafficWorld, TramList } from '../cars.ts';
-const { sin, cos, atan2, max, abs } = Math;
+const { sin, cos, atan2, max } = Math;
 
 /** чей кузов: машина потока, трамвай, стоящая машина или игрок */
 export interface BodyOwner extends Partial<Omit<TrafficCar, 'speed'>> {
@@ -106,8 +105,7 @@ export function createBodyCollector(world: TrafficWorld) {
     }
     const local = world.playerCar?.();
     for (const playerCar of world.pilots ?? (local ? [local] : [])) {
-      const owner = cityEnabled ? { speed: Math.hypot(playerCar.speed, playerCar.sideSpeed || 0), z: playerCar.g || 0, player: playerCar }
-        : { speed: abs(playerCar.speed), z: playerCar.g || 0, still: 1 };
+      const owner = { speed: Math.hypot(playerCar.speed, playerCar.sideSpeed || 0), z: playerCar.g || 0, player: playerCar };
       bodies.push(makeBody(owner, playerCar.x, playerCar.y, playerCar.a, 2.3, 0.98));
     }
     for (const tram of trams) {

@@ -1,4 +1,3 @@
-import { cityEnabled } from '../../../shared/driving/enabled.ts';
 import { laneOffset } from '../lanes.ts';
 import { routePoint } from './car-position.ts';
 import type { TrafficCar } from './car-record.ts';
@@ -31,8 +30,8 @@ const continueDetour = (car: TrafficCar) => {
   }
 };
 
-/** свободно ли место, куда машина сместится при объезде: нет ни встречных, ни попутных, ни трамвая */
-const isDetourClear = (world: TrafficWorld, car: TrafficCar, blockerBody: TrafficBody, sample: number[], ahead: number, shift: number, crossesCenter: boolean) => {
+/** свободно ли место, куда машина сместится при объезде: нет ни попутных, ни трамвая */
+const isDetourClear = (world: TrafficWorld, car: TrafficCar, blockerBody: TrafficBody, sample: number[], ahead: number, shift: number) => {
   for (const other of world.cars) {
     if (other === car || other === blockerBody.owner) {
       continue;
@@ -41,11 +40,9 @@ const isDetourClear = (world: TrafficWorld, car: TrafficCar, blockerBody: Traffi
     const dy = other.y - car.y;
     const ahead2 = dx * sample[3] + dy * sample[4];
     const side = dx * sample[4] - dy * sample[3];
-    if (sin(other.yaw) * sample[3] + cos(other.yaw) * sample[4] < -0.3) {
-      if (crossesCenter && ahead2 > -6 && ahead2 < ahead + 30 + other.speed * 7 && side > -7 && side < 2) {
-        return false;
-      }
-    } else if (
+    const isOncoming = sin(other.yaw) * sample[3] + cos(other.yaw) * sample[4] < -0.3;
+    if (
+      !isOncoming &&
       side < -0.9 &&
       side > shift - other.halfWidth - car.halfWidth - 0.3 &&
       ahead2 > -12 - max(0, other.speed - car.speed) * 3 &&
@@ -71,7 +68,7 @@ const isDetourClear = (world: TrafficWorld, car: TrafficCar, blockerBody: Traffi
   return true;
 };
 
-/** объезд стоящей впереди помехи: смещение внутри своей половины дороги либо по пустой встречной */
+/** объезд стоящей впереди помехи: смещение внутри своей полосы, без выезда на встречную */
 export const planDetour = (world: TrafficWorld, car: TrafficCar) => {
   if (car.detourObstacle) {
     continueDetour(car);
@@ -106,17 +103,13 @@ export const planDetour = (world: TrafficWorld, car: TrafficCar) => {
   const sample = routePoint(car, car.routeDistance + ahead);
   const side = (blockerBody.x - sample[0]) * sample[4] - (blockerBody.y - sample[1]) * sample[3];
   const shift = side - blockerBody.w - car.halfWidth - 0.35;
-  if (shift > -0.25 || (cityEnabled ? -shift + car.halfWidth + .15 > Math.min(2, road.w / (road.laneCount || 1) / 2) : shift < -3.4)) {
+  if (shift > -0.25 || -shift + car.halfWidth + .15 > Math.min(2, road.w / (road.laneCount || 1) / 2)) {
     return;
   }
   const laneOffset2 = -laneOffset(road, car.dir, lane.laneIndex) * car.dir;
   const leftEdge = road.isOneWay ? -road.w / 2 + 0.4 : 0;
   const crossesCenter = laneOffset2 + shift - car.halfWidth < leftEdge;
-  if (
-    !((cityEnabled || road.isOneWay) && crossesCenter) &&
-    !(crossesCenter && laneOffset2 + shift - car.halfWidth < -road.w / 2 + 1.2) &&
-    isDetourClear(world, car, blockerBody, sample, ahead, shift, crossesCenter)
-  ) {
+  if (!crossesCenter && isDetourClear(world, car, blockerBody, sample, ahead, shift)) {
     car.detourObstacle = blockerBody;
     car.detourTime = 0;
     car.targetShift = shift;

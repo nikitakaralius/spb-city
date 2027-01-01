@@ -1,5 +1,4 @@
 import { choice, publicLane } from './race-spawner.ts';
-import { cityEnabled } from '../../../shared/driving/enabled.ts';
 import { roadNet } from '../../../shared/driving/roads.ts';
 import { clamp } from '../../../shared/math/scalar.ts';
 import { createClusterCrossing, isCrowded } from './cluster-crossing.ts';
@@ -64,7 +63,7 @@ export function createRoutePlanner({ traffic, world, graph, laneOf, connectors }
 
   const chooseNextArc = (car: TrafficCar, lane: CarPath) => {
     const arc = lane.a;
-    const options = outArcs(arc.to).filter((option) => option.edge !== arc.edge && !world.isRoadShut(option.r) && (!cityEnabled || roadNet.turn(arc, option)));
+    const options = outArcs(arc.to).filter((option) => option.edge !== arc.edge && !world.isRoadShut(option.r) && roadNet.turn(arc, option));
     const endSample = samplePath(lane, lane.len);
     let totalWeight = 0;
     let fallbackTurn: NextArc | null = null;
@@ -86,12 +85,12 @@ export function createRoutePlanner({ traffic, world, graph, laneOf, connectors }
         fallbackTurn = [option, turnAngle];
         continue;
       }
-      totalWeight += turnWeight(car, lane, option, turnAngle) * (cityEnabled ? roadNet.preference(lane, turnAngle) : 1);
+      totalWeight += turnWeight(car, lane, option, turnAngle) * roadNet.preference(lane, turnAngle);
       weighted.push([totalWeight, option, turnAngle]);
     }
     if (!weighted.length) {
       if (traffic.race) return fallbackTurn;
-      return fallbackTurn || (arc.r.isOneWay || arc.len < 14 || arc.r.w < 9 || (cityEnabled && !roadNet.turn(arc, arcOf(arc.edge, -arc.direction))) ? null : [arcOf(arc.edge, -arc.direction), PI]);
+      return fallbackTurn || (arc.r.isOneWay || arc.len < 14 || arc.r.w < 9 || !roadNet.turn(arc, arcOf(arc.edge, -arc.direction)) ? null : [arcOf(arc.edge, -arc.direction), PI]);
     }
     const roll = choice(car,random) * totalWeight;
     return weighted.find((entry) => entry[0] >= roll)?.slice(1) as NextArc | undefined || [weighted[0][1], weighted[0][2]];
@@ -156,7 +155,7 @@ export function createRoutePlanner({ traffic, world, graph, laneOf, connectors }
         turnAngle = atan2(endSample[3] * hy - endSample[4] * hx, endSample[3] * hx + endSample[4] * hy);
       }
       const choiceIndex = chooseLaneIndex(lastLane, nextArc, turnAngle, car);
-      const nextLane = laneOf(nextArc, cityEnabled ? roadNet.lane(nextArc, choiceIndex, car.bus) : choiceIndex);
+      const nextLane = laneOf(nextArc, roadNet.lane(nextArc, choiceIndex, car.bus));
       const isNewConnector = !connectors.hasConnector(lastLane, nextLane);
       const connector = connectors.connectLanes(lastLane, nextLane);
       if (isNewConnector && carriedStops.length && !lastLane.stopLines.some(([stopS]) => lastLane.len - stopS < 26)) {

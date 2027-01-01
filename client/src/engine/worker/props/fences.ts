@@ -1,4 +1,3 @@
-import { cityEnabled } from '../../shared/driving/enabled.ts';
 import { roadClear } from '../tiles/street.ts';
 import { tileIndexAt } from '../../shared/city/grid.ts';
 import { workerCityState } from '../tiles/worker-city.ts';
@@ -45,7 +44,7 @@ const decodeFences = () => {
     }
     decodedFences.push(fence);
   }
-  if (cityEnabled) decodedFences = roadClear.fences(decodedFences, tileIndexAt, workerCityState.roadsByTileWorkerCity);
+  decodedFences = roadClear.fences(decodedFences, tileIndexAt, workerCityState.roadsByTileWorkerCity);
   return decodedFences;
 };
 

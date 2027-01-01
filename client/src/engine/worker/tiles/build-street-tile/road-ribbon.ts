@@ -1,17 +1,16 @@
-import { cityEnabled } from '../../../shared/driving/enabled.ts';
 import { roadCtl } from '../street.ts';
 import { workerCityState } from '../worker-city.ts';
-import { tileBridgeCeiling } from '../../geometry/roads.ts';
+import { cityBridgeCeiling } from '../../geometry/roads.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import type { Vec3 } from '../../../shared/math/vec3.ts';
 import type { StreetTileParts } from '../build-street-tile.ts';
 
 /** рисует ленту вдоль линии: рвёт её на переходах и въездах в туннель, кладёт на мост */
-export function createRoadRibbon({ tile, originX, originY, decals, roads }: Pick<StreetTileParts, 'tile' | 'originX' | 'originY' | 'decals' | 'roads'>) {
-  const crossingPoints = cityEnabled ? roadCtl.gaps(roads) : (workerCityState.pointsByTile.get(tile) || []).filter((node: number[]) => node[0] == 3).map((node) => [node[1], node[2]]);
+export function createRoadRibbon({ originX, originY, decals, roads }: Pick<StreetTileParts, 'originX' | 'originY' | 'decals' | 'roads'>) {
+  const crossingPoints = roadCtl.gaps(roads);
   const centerX = originX + 250;
   const centerY = originY + 250;
-  const bridgeCeiling = tileBridgeCeiling(tile);
+  const bridgeCeiling = cityBridgeCeiling();
   return (path: ArrayLike<number>, heights: ArrayLike<number> | null | undefined, width: number, material: number, color: number[], lift: number, junctionTrim: number, deckTop?: number) => {
     const pointCount = path.length / 2;
     const isDraped = heights && !(deckTop! > 2.7) && bridgeCeiling;

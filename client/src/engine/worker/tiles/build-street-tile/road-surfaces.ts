@@ -1,4 +1,3 @@
-import { cityEnabled } from '../../../shared/driving/enabled.ts';
 import { roadArt } from '../street.ts';
 import { SKIPPED_BRIDGES } from '../exclusions.ts';
 import { workerCityState } from '../worker-city.ts';
@@ -14,7 +13,7 @@ export function addRoadSurfaces({ roads, addRoadRibbon, tramLines, tile }: Pick<
     if ((road.roadClass > 4 && !(road.rules?.forward != null && road.laneCount > 1)) || road.w < 4.5 || SKIPPED_BRIDGES.has(workerCityState.workerCity.nameSkip[road.nameIndex])) {
       continue;
     }
-    const layout = cityEnabled && roadArt.layout(road);
+    const layout = roadArt.layout(road);
     const laneCount = (layout as LaneLayout)?.lanes ?? (road.roadClass > 3 || road.w < 6.5 ? 1 : road.laneCount || Math.max(road.isOneWay ? 1 : 2, Math.round(road.w / 3.5)));
     let leftShared = 0;
     let rightShared = 0;
@@ -63,7 +62,7 @@ export function addRoadSurfaces({ roads, addRoadRibbon, tramLines, tile }: Pick<
       road.w,
       5,
       [
-        laneCount * 10 + (cityEnabled ? roadArt.dividerMode(road) : 0),
+        laneCount * 10 + roadArt.dividerMode(road),
         ((layout as LaneLayout)?.bits || 0) + (road.isOneWay && !((layout as NonNullable<LaneLayout>)?.bits & 15) ? 128 : 0) + (leftShared > totalLength * 0.5 ? 64 : 0) + (rightShared > totalLength * 0.5 ? 32 : 0),
         Math.min(255, Math.round(road.w * 8)),
       ],

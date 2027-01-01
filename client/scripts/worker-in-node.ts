@@ -51,8 +51,8 @@ class FakeCanvas {
 }
 
 /** Настоящий воркер движка в отдельной области видимости: сообщения туда, ответы обратно. */
-export const startWorker = async (root: URL, city: boolean) => {
-  const code = (await bundleWorker(root, city)).toString('utf8');
+export const startWorker = async (root: URL) => {
+  const code = (await bundleWorker(root)).toString('utf8');
   const answers: WorkerAnswer[] = [];
   const errors: unknown[] = [];
   const scope: WorkerScope = {

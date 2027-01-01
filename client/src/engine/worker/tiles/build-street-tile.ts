@@ -1,4 +1,3 @@
-import { cityEnabled } from '../../shared/driving/enabled.ts';
 import { roadClear } from './street.ts';
 import { addMarkings } from './build-street-tile/markings.ts';
 import { voLayer } from '../facades/layer.ts';
@@ -6,7 +5,6 @@ import { outlineRoads } from './build-street-tile/road-outline.ts';
 import { cutCityBlocks, addBlockGround, addRoadwayGround } from './build-street-tile/city-blocks.ts';
 import { createRoadRibbon } from './build-street-tile/road-ribbon.ts';
 import { addRoadSurfaces } from './build-street-tile/road-surfaces.ts';
-import { addCrosswalks } from './build-street-tile/crosswalks.ts';
 import { addPassages } from './build-street-tile/passages.ts';
 import { createEntranceTest, createParkTest, createLandmarkTest } from './build-street-tile/no-parking-zones.ts';
 import { parkAlongRoads, removeCarsInsideBuildings } from './build-street-tile/roadside-parking.ts';
@@ -16,7 +14,6 @@ import { placeWindowTrim } from './build-street-tile/window-trim.ts';
 import { addIcicles } from './build-street-tile/icicles.ts';
 import { createNearestRoadFinder, createRoadwayTest } from './build-street-tile/road-probes.ts';
 import { placeMappedObjects } from './build-street-tile/mapped-objects.ts';
-import { placeTrafficSignals } from './build-street-tile/traffic-signals.ts';
 import { placeParkBenches } from './build-street-tile/park-benches.ts';
 import { addArchGates } from './build-street-tile/arch-gates.ts';
 import { addSiteFences } from './build-street-tile/site-fences.ts';
@@ -130,16 +127,15 @@ export function buildStreetTile(tile: number) {
   const { blocks, tileSquare } = cutCityBlocks({ tileUnits, roadPolygons, tile, originX, originY });
   addBlockGround({ blocks, pondPaths, tileUnits, ground });
   addRoadwayGround({ ponds, tileSquare, pondPaths, ground });
-  const addRoadRibbon = createRoadRibbon({ tile, originX, originY, decals, roads });
+  const addRoadRibbon = createRoadRibbon({ originX, originY, decals, roads });
   addRoadSurfaces({ roads, addRoadRibbon, tramLines, tile });
-  if (!cityEnabled) addCrosswalks({ tile, originX, originY, roads, decals });
   addPassages({ tile, originX, originY, ground });
   const solids = new SubTileMeshBuilder();
   const snowMesh = new TileMeshBuilder();
   const propKit = extendStreetKit(solids, addBox, snowMesh, decals, createStreetKit(solids, addBox, snowMesh)) as TilePropKit;
   const looseProps: LooseProps = [];
   Object.assign(propKit, createLooseKit(looseProps, originX, originY), createYardKit(solids, addBox, propKit));
-  const onLane = cityEnabled && roadClear.corridor(roads).overlaps;
+  const onLane = roadClear.corridor(roads).overlaps;
   if (onLane) roadClear.props(propKit, solids, collectObstacleCells as unknown as Rasterize, onLane, originX, originY);
   const isAtEntrance = createEntranceTest(originX, originY, tile);
   const isInPark = createParkTest(tile);
@@ -185,8 +181,7 @@ export function buildStreetTile(tile: number) {
   };
   placeMappedObjects({ tile, isInTile, findNearestRoad, addInstance, buildings, instances, isOnRoad, originX, originY });
   const isOnRoadway = createRoadwayTest(roads);
-  if (cityEnabled) addMarkings({tile, roads, tramLines, ground, decals, originX, originY, isInTile, addInstance, instances});
-  else placeTrafficSignals({ tile, isInTile, isOnRoadway, findNearestRoad, addInstance, instances, originX, originY });
+  addMarkings({tile, roads, tramLines, ground, decals, originX, originY, isInTile, addInstance, instances});
   const isOnLawn = (x: number, y: number) => {
     const pixel =
       (Math.min(1023, Math.max(0, Math.floor(((TILE_SIZE - (y - originY)) * 1024) / TILE_SIZE))) * 1024 +
@@ -217,7 +212,7 @@ export function buildStreetTile(tile: number) {
   const { grassBits, maskImage } = packGroundMask(groundMask);
   transfers.push(maskImage.buffer, carArray.buffer, grassBits.buffer);
   const yardData = collectYardPaths(tile, isInTile);
-  if (voLayer) voLayer.append(tile, buildings, ground, originX, originY);
+  voLayer.append(tile, buildings, ground, originX, originY);
   const solidData = solids.out(transfers);
   return [
     {

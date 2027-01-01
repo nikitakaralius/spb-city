@@ -1,4 +1,3 @@
-import { cityEnabled } from '../../shared/driving/enabled.ts';
 import { roadSurface } from '../../shared/driving/road-surface.ts';
 import { buildBridgeCeiling } from '../../shared/city/road-fixes.ts';
 import { Matrix4, Vector3 } from 'three';
@@ -185,7 +184,7 @@ export function roadDeckHeightAt(x: number, y: number, maxHeight: number) {
 let surfaceCity: City | undefined, vehicleSurface: ReturnType<typeof roadSurface>;
 export function vehicleGroundAt(x: number, y: number, maxHeight: number) {
   const city = tileStreamingState.city;
-  if (!cityEnabled || !city) return groundHeightAt(x, y, maxHeight);
+  if (!city) return groundHeightAt(x, y, maxHeight);
   if (city !== surfaceCity) {
     surfaceCity = city;
     vehicleSurface = roadSurface(city, buildBridgeCeiling(city.roads) as BridgeCeiling | undefined);

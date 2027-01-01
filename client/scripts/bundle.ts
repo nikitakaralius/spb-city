@@ -38,7 +38,7 @@ const onlyUsed: Plugin = {
   },
 };
 
-const bundle = async (root: URL, entry: string, plugins: Plugin[], city: boolean) => {
+const bundle = async (root: URL, entry: string, plugins: Plugin[]) => {
   const { outputFiles } = await build({
     absWorkingDir: fileURLToPath(root),
     entryPoints: [entry],
@@ -50,8 +50,7 @@ const bundle = async (root: URL, entry: string, plugins: Plugin[], city: boolean
     tsconfigRaw: { compilerOptions: { verbatimModuleSyntax: true } },
     write: false,
     define: {
-      'globalThis.__SPB_CITY__': String(city),
-      __SPB_MODELS__: city && entry === 'src/index.ts' ? JSON.stringify(packVehicles(root)) : '{}',
+      __SPB_MODELS__: entry === 'src/index.ts' ? JSON.stringify(packVehicles(root)) : '{}',
     },
     plugins,
   });
@@ -59,7 +58,7 @@ const bundle = async (root: URL, entry: string, plugins: Plugin[], city: boolean
 };
 
 /** Страница: движок и вся игра одним скриптом. */
-export const bundlePage = (root: URL, city = false) => bundle(root, 'src/index.ts', [glslFiles, gunModels(new URL('models/', root)), fastHypot], city);
+export const bundlePage = (root: URL) => bundle(root, 'src/index.ts', [glslFiles, gunModels(new URL('models/', root)), fastHypot]);
 
 /** Воркер: строит дома, дороги и памятники. */
-export const bundleWorker = (root: URL, city = false) => bundle(root, 'src/engine/worker/index.ts', [glslFiles, onlyUsed], city);
+export const bundleWorker = (root: URL) => bundle(root, 'src/engine/worker/index.ts', [glslFiles, onlyUsed]);

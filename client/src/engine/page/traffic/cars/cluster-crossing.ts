@@ -1,5 +1,4 @@
 import { choice, publicLane } from './race-spawner.ts';
-import { cityEnabled } from '../../../shared/driving/enabled.ts';
 import { roadNet } from '../../../shared/driving/roads.ts';
 import { samplePath } from './path-geometry.ts';
 import { headingAtEnd } from './road-graph.ts';
@@ -67,7 +66,7 @@ export function createClusterCrossing({ traffic, world, graph, laneOf }: Cluster
     for (; innerCluster(nextArc) === cluster && skippedLength < 40;) {
       const options = outArcs(nextArc.to).filter((option: RoadArc) =>
         (!traffic.race || (option.laneCount && publicLane(option.r,option.direction,roadNet.lane(option,0,false)))) &&
-        option.edge !== nextArc.edge && !world.isRoadShut(option.r) && (!cityEnabled || roadNet.turn(nextArc, option)));
+        option.edge !== nextArc.edge && !world.isRoadShut(option.r) && roadNet.turn(nextArc, option));
       if (!options.length) {
         break;
       }

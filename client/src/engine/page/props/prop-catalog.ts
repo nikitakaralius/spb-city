@@ -1,4 +1,3 @@
-import { cityEnabled } from '../../shared/driving/enabled.ts';
 import { installRoadSigns, roadArrow } from '../../shared/driving/road-render-signs.ts';
 import { TILE_SIZE } from '../../shared/city/grid.ts';
 import { buildParapetPost, buildParapetPostFar } from './parapet-posts.ts';
@@ -71,7 +70,7 @@ export function buildPropCatalog() {
   propGeometries.glazedBalcony = buildPropGeometry(drawGlazedBalcony);
   propGeometries.panelBalconyLo = buildPropGeometry(drawPanelBalconyFar);
   propGeometries.glazedBalconyLo = buildPropGeometry(drawGlazedBalconyFar);
-  if (cityEnabled) installRoadSigns(propGeometries, buildPropGeometry, roadArrow);
+  installRoadSigns(propGeometries, buildPropGeometry, roadArrow);
   propGeometries.trafficLight = buildPropGeometry(drawTrafficLight);
   propGeometries.crossingSign = buildPropGeometry(drawCrossingSign);
   propGeometries.stop = buildPropGeometry(drawBusStop);

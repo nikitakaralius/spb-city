@@ -143,7 +143,7 @@ test('Step_ParkedCarInLane_GoesAroundAndReturns', () => {
   const parkedCars: StandingCar[] = [];
   const { main, addCar, run } = createCrossroads({ parkedCars });
   const car = addCar(main, 100, 8);
-  parkedCars.push({ x: car.x + 35, y: car.y - 0.6, yaw: car.yaw, z: 0 } as StandingCar);
+  parkedCars.push({ x: car.x + 35, y: car.y - 1.7, yaw: car.yaw, z: 0 } as StandingCar);
 
   // Act
   run(2.5);
@@ -151,6 +151,22 @@ test('Step_ParkedCarInLane_GoesAroundAndReturns', () => {
   run(5);
 
   // Assert
-  assert.deepEqual(aside, [-174.638, -1.7]);
+  assert.deepEqual(aside, [-174.638, -0.6]);
   assert.deepEqual(rounded(car.x, car.sideShift), [-112.007, 0]);
+});
+
+test('Step_ParkedCarBlocksLane_WaitsBehindIt', () => {
+  // Arrange
+  const parkedCars: StandingCar[] = [];
+  const { main, addCar, run } = createCrossroads({ parkedCars });
+  const car = addCar(main, 100, 8);
+  const parked = { x: car.x + 35, y: car.y - 0.6, yaw: car.yaw, z: 0 } as StandingCar;
+  parkedCars.push(parked);
+
+  // Act
+  run(7.5);
+
+  // Assert
+  assert.ok(car.x < parked.x - 4 && car.speed < 0.5, `${car.x} ${car.speed}`);
+  assert.equal(Math.abs(car.sideShift), 0);
 });

@@ -2,7 +2,6 @@ import { crew } from '../driving/cabin.ts';
 import { race } from '../race/mode.ts';
 import * as THREE from 'three';
 import { hooks } from '../../../game.ts';
-import { cityEnabled } from '../../shared/driving/enabled.ts';
 import { tileIndexAt } from '../../shared/city/grid.ts';
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { createPlayerCar } from './car-drive.ts';
@@ -109,7 +108,10 @@ export function startPlayerCar() {
     player,
     ground: vehicleGroundAt,
     clearParked: (bodies) => hooks.crash.clearParked(bodies),
-    dress: (body) => {if(cityEnabled){ exterior(body); body.isBodyHidden=false; }},
+    dress: (body) => {
+      exterior(body);
+      body.isBodyHidden = false;
+    },
     canSit: () => !crew.riding && placementState.playerMode == 'walk',
     sit: takeSeat,
   });

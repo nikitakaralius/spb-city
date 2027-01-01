@@ -1,4 +1,3 @@
-import { cityEnabled } from '../../shared/driving/enabled.ts';
 import { roadClear } from './street.ts';
 import { voLayer } from '../facades/layer.ts';
 import { addBuildings } from './build-tile/buildings.ts';
@@ -114,7 +113,7 @@ export function buildTile(tile: number) {
   buildBridgeApproach(groundMesh, addBox, originX, originY, TILE_SIZE);
   const groundMask = paintGroundMask(tile, 256, false, originX, originY);
   const trees = plantTrees({ originX, originY, groundMask, tile, roadSegments });
-  if (cityEnabled) roadClear.trees(trees, workerCityState.roadsByTileWorkerCity.get(tile), originX, originY);
+  roadClear.trees(trees, workerCityState.roadsByTileWorkerCity.get(tile), originX, originY);
   const treeArray = new Float32Array(trees);
   const maskImage = new Uint16Array(65536);
   for (let i = 0; i < 65536; i++) {
@@ -141,7 +140,7 @@ export function buildTile(tile: number) {
     mesh.add(land);
   }
   const roofCaps = buildingsState.roofCapture ? appendRoofCaps(mesh, originX, originY) : null;
-  if (voLayer) voLayer.compact(tile, mesh);
+  voLayer.compact(tile, mesh);
   buildingsState.roofCapture = null;
   return [
     {

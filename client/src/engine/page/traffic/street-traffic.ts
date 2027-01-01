@@ -1,5 +1,4 @@
 import { race } from '../race/mode.ts';
-import { cityEnabled } from '../../shared/driving/enabled.ts';
 import { exterior } from '../driving/garage.ts';
 import { hooks } from '../../../game.ts';
 import { BufferAttribute, InstancedBufferGeometry } from 'three';
@@ -356,7 +355,7 @@ function drawVehicles(dt: number, isTrafficHidden?: Flag) {
     ownCar.isBodyHidden = placementState.playerMode == 'car' && hooks.car.inside;
     ownCar.turnSignalTimer = 9;
     ownCar.turnSignal = playerCar.turnSignal;
-    if (cityEnabled) exterior(ownCar);
+    exterior(ownCar);
     carsWithPlayer.length = 0;
     for (const car of movingCars) {
       carsWithPlayer.push(car);

@@ -11,7 +11,6 @@ const rules=(patch:Partial<RoadRules>):RoadRules=>({
 });
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-globalThis.__SPB_CITY__=true;
 const {createCarTraffic,nodeKey}=await import('../../src/engine/page/traffic/cars.ts');
 const {roadNet}=await import('../../src/engine/shared/driving/roads.ts');
 function setupTraffic(roads:Road[], field:RaceTraffic, options:Options={}) {
