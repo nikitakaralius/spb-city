@@ -3,7 +3,6 @@ in position: vec3f;
 in iA: vec4f;
 in iB: vec4f;
 in iC: vec4f;
-uniform uVP: mat4x4f;
 uniform uO: vec3f;
 uniform uFx: f32;
 out vU: vec2f;
@@ -53,7 +52,7 @@ fn main() {
     vC = vec4f(select(vec3f(3.4, 4.6, 6.6) * mix(0.7, 1.3, nt), vec3f(12.0, 6.8, 2.4), id > 0), 0.0);
     vM = 4.0;
     vP = p;
-    clipPosition = uVP * vec4f(p, 1);
+    clipPosition = project(p);
     return;
   }
   if (id == 0) {
@@ -176,5 +175,5 @@ fn main() {
     vM = 5.0;
   }
   vP = p;
-  clipPosition = uVP * vec4f(p, 1);
+  clipPosition = project(p);
 }

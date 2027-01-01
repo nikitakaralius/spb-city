@@ -66,3 +66,14 @@ test('Shaders_AnyFile_IsUsed', () => {
   // Assert
   assert.deepEqual(forgotten, []);
 });
+
+test('Shaders_AnyPlaceOnScreen_IsCountedFromCamera', () => {
+  // Arrange
+  const shaders = files.filter((file) => file.endsWith('.wgsl') && !file.endsWith('gpu/wgsl/prelude.wgsl'));
+
+  // Act
+  const aside = shaders.filter((file) => /\buVP \*/.test(read(file)));
+
+  // Assert
+  assert.deepEqual(aside, []);
+});

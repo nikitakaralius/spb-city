@@ -9,7 +9,6 @@ in iC: vec4f;
 in iD: vec4f;
 in iE: vec4f;
 uniform modelMatrix: mat4x4f;
-uniform uVP: mat4x4f;
 uniform uBn: texture_2d<f32>;
 out vP: vec3f;
 out vN: vec3f;
@@ -202,5 +201,5 @@ fn main() {
   vS = vec3f(sd, cycle(floor(iC.w * 0.5), 2.0), kd);
   vP = p + iA.xyz + modelMatrix[3].xyz;
   vN = n;
-  clipPosition = select(vec4f(2, 2, 2, 1), uVP * vec4f(vP, 1), vis);
+  clipPosition = select(vec4f(2, 2, 2, 1), project(vP), vis);
 }

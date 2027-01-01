@@ -1,6 +1,5 @@
 in aD: vec4f;
 in aI: vec2f;
-uniform uVP: mat4x4f;
 uniform uA: array<vec4f, 14>;
 uniform uB: array<vec4f, 14>;
 uniform uRes: vec2f;
@@ -63,6 +62,6 @@ fn main() {
     vC = mix(c, vec3f(1.0), exp(-e * 9.0) * 0.7) * f * l * l * 3.6 * (1.0 + uNight * 0.2 + uBig * 0.25);
     sz = 1.0 + uBig * 0.5 + exp(-e * 5.0);
   }
-  clipPosition = uVP * vec4f(p, 1);
+  clipPosition = project(p);
   pointSize = clamp(sz * uRes.y * 1.15 / clipPosition.w, 1.4 + uBig * 0.8, 7.0);
 }

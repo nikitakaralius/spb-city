@@ -1,5 +1,4 @@
 in position: vec3f;
-uniform uVP: mat4x4f;
 uniform uB: vec4f;
 uniform uC: vec4f;
 out vA: vec4f;
@@ -25,5 +24,5 @@ fn main() {
   let p = uB.xy + f * z + r * g * o;
   vW = vec3f(p.x, uC.w + y, p.y);
   vA = vec4f(u, v, uB.w + z + g * 37.0, k * t);
-  clipPosition = uVP * vec4f(vW, 1);
+  clipPosition = project(vW);
 }

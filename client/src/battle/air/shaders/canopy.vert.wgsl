@@ -6,7 +6,6 @@ in aLook: vec4f;
 in iA: vec4f;
 in iB: vec4f;
 uniform modelMatrix: mat4x4f;
-uniform uVP: mat4x4f;
 out vP: vec3f;
 out vN: vec3f;
 out vQ: vec2f;
@@ -56,5 +55,5 @@ fn main() {
   vC = COLORS[set0 + 2];
   vK = vec2f(k, aLook.y);
   vQ = vec2f(aLook.z, f32(id / COLOR_SETS % PATTERNS));
-  clipPosition = uVP * vec4f(vP - uCam, 0) + uVP * vec4f(uCam, 1);
+  clipPosition = project(vP);
 }

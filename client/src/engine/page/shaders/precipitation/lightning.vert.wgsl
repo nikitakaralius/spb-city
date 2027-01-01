@@ -1,13 +1,12 @@
 in position: vec4f;
 in aB: vec4f;
-uniform uVP: mat4x4f;
 uniform uRes: vec2f;
 uniform uBolt: vec4f;
 out vA: vec2f;
 
 fn main() {
-  var a = uVP * vec4f(position.xyz, 1);
-  let b = uVP * vec4f(aB.xyz, 1);
+  var a = project(position.xyz);
+  let b = project(aB.xyz);
   var t = (b.xy / max(b.w, 0.1) - a.xy / max(a.w, 0.1)) * uRes;
   t = normalize(vec2f(-t.y, t.x) + 1.0e-5);
   let k = aB.w;

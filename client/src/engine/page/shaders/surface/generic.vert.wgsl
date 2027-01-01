@@ -4,7 +4,6 @@ in aN: vec4f;
 in aK: vec4f;
 in aT: vec2f;
 uniform modelMatrix: mat4x4f;
-uniform uVP: mat4x4f;
 uniform uMat: mat4x4f;
 uniform uS: f32;
 uniform uRes: vec2f;
@@ -31,6 +30,8 @@ fn main() {
   vT = aT * uS;
   let m_ = i32(aP.w + 0.5);
   vM = m_ & 63;
+  // верх бордюра на сантиметр выше тротуара, но высоты плиток хранятся с шагом в пять и этот сантиметр теряют
+  if (vM == 2 && uS > 0.04 && vN.y > 0.9) { vP.y += 0.01; }
   if (vM == 25) {
     let w_ = vP - uCam;
     let ds = length(w_);
@@ -45,7 +46,7 @@ fn main() {
     || (vM == 32 && uNight < 0.5)) {
     vP = uCam;
   }
-  clipPosition = uVP * vec4f(vP, 1);
+  clipPosition = project(vP);
   // стёкла моделей не спорят со стеной издалека
   if (vM == 18) { clipPosition.z -= 1.0e-6 * clipPosition.w; }
 #ifdef DECAL
@@ -55,7 +56,7 @@ fn main() {
   // на телефоне затенение лежит в старших битах материала (lmcell.js)
   vO = 1.0 - aO.x - select(f32((m_ >> 6) & 255) / 255.0, 0.0, uMat[0][0] > 2.0);
   // от камеры, а не от нуля города: за километр от центра float терял сантиметры, и накладки спорили со стеной
-  clipPosition = uVP * vec4f(vP - uCam, 0) + uVP * vec4f(uCam, 1);
+  clipPosition = project(vP);
   if (vM == 18) { clipPosition.z -= 1.0e-6 * clipPosition.w + 1.0e-4; }
 #endif
 }

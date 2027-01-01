@@ -1,6 +1,5 @@
 in position: vec4f;
 in aV: vec4f;
-uniform uVP: mat4x4f;
 uniform uRes: vec2f;
 out vA: f32;
 out vB: f32;
@@ -25,7 +24,7 @@ fn main() {
       d.y * k * k * (0.05 + aV.w * 0.16)
     );
   }
-  clipPosition = uVP * vec4f(p.x + position.x, p.y, p.z - position.y, 1);
+  clipPosition = project(vec3f(p.x + position.x, p.y, p.z - position.y));
   pointSize = clamp(
     uRes.y * (0.026 + 0.06 * t * aV.w * aV.w + select(0.052, 0.3, abs(r - 4.0) < 0.1) * aV.z) / clipPosition.w,
     1.2 + aV.z,

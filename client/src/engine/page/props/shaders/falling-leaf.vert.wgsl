@@ -1,6 +1,5 @@
 in position: vec3f;
 in iA: vec4f;
-uniform uVP: mat4x4f;
 out vP: vec3f;
 out vU: vec2f;
 flat out vS: f32;
@@ -23,6 +22,6 @@ fn main() {
   vP = vec3f(uCam.x + q.x, 0.2 + hop, uCam.z + q.y) + p * smoothstep(13.0, 9.0, length(q));
   vU = position.xz;
   vS = s;
-  clipPosition = uVP * vec4f(vP, 1);
+  clipPosition = project(vP);
   if (uCam.y > 14.0) { clipPosition = vec4f(2, 2, 2, 1); }
 }

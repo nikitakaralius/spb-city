@@ -2,7 +2,6 @@
 in position: vec2f;
 in aP: vec2f;
 in aL: vec4f;
-uniform uVP: mat4x4f;
 out vC: vec3f;
 out vU: vec2f;
 out vP: vec3f;
@@ -36,7 +35,7 @@ fn main() {
   vC = lc(k, aL.z) * uNight * 1.7 * min(1.0, pow(220.0 / d, 0.8)) * mix(1.0, 0.07, smoothstep(12.0, 240.0, hc)) * 0.75 * (1.0
     - uWinter * 0.75);
   vU.y = (q - s) / select(f - s + 0.01, s - n + 0.01, q < s);
-  let up = uVP * vec4f(vP.x, uWl + 0.5 + min(q * 0.004, 1.0), vP.z, 1);
-  clipPosition = uVP * vec4f(vP, 1);
+  let up = project(vec3f(vP.x, uWl + 0.5 + min(q * 0.004, 1.0), vP.z));
+  clipPosition = project(vP);
   clipPosition.z = up.z / up.w * clipPosition.w;
 }

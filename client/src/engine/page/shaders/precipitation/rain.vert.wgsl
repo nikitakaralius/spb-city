@@ -1,5 +1,4 @@
 in position: vec4f;
-uniform uVP: mat4x4f;
 uniform uRes: vec2f;
 uniform uWind: vec3f;
 uniform uWsh: vec2f;
@@ -19,9 +18,9 @@ fn main() {
   let e = step(1.5, position.w);
   let sd = cycle(position.w, 2.0) * 2.0 - 1.0;
   let a = q + v * (e - 0.5) * 0.031;
-  let c = uVP * vec4f(q + uCam, 1);
-  var p = uVP * vec4f(a + uCam, 1);
-  let p2 = uVP * vec4f(a + v * 0.02 + uCam, 1);
+  let c = projectOffset(q);
+  var p = projectOffset(a);
+  let p2 = projectOffset(a + v * 0.02);
   var t = (p2.xy / p2.w - p.xy / p.w) * uRes;
   t = normalize(vec2f(-t.y, t.x) + 1.0e-5);
   let w = max(0.0034 * uRes.y / max(p.w, 0.1), 0.8);

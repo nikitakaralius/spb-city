@@ -2,7 +2,6 @@ in aP: vec4f;
 in aN: vec3f;
 in aK: vec4f;
 in aT: vec2f;
-uniform uVP: mat4x4f;
 uniform uO: vec3f;
 uniform uDoor: f32;
 uniform uEsc: f32;
@@ -44,5 +43,5 @@ fn main() {
   vN = n;
   vK = aK;
   vT = aT;
-  clipPosition = uVP * vec4f(p, 1);
+  clipPosition = project(p);
 }

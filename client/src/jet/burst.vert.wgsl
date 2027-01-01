@@ -2,7 +2,6 @@ in position: vec2f;
 in iA: vec4f;
 in iB: vec4f;
 uniform modelMatrix: mat4x4f;
-uniform uVP: mat4x4f;
 out vQ: vec2f;
 out vP: vec3f;
 flat out vAge: f32;
@@ -24,5 +23,5 @@ fn main() {
     let radius = 1.5 + 5.0 * (1.0 - exp(-vAge * 8.0));
     vP = iB.xyz + vec3f(0.0, 1.0 + vAge * 5.0, 0.0) + toward * 0.45 + radius * (right * position.x + up * position.y);
   }
-  clipPosition = uVP * vec4f(vP - uCam, 0.0) + uVP * vec4f(uCam, 1.0);
+  clipPosition = project(vP);
 }

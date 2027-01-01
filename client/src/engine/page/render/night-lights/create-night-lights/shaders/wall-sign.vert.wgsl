@@ -1,7 +1,6 @@
 in position: vec2f;
 in iA: vec4f;
 in iB: vec3f;
-uniform uVP: mat4x4f;
 out vQ: vec2f;
 out vP: vec3f;
 flat out vK: vec2f;
@@ -19,11 +18,11 @@ fn main() {
     vP = c + e * position.x * s + vec3f(0, position.y * s, 0);
     vQ = position;
     vK = vec2f(k, iB.y);
-    clipPosition = uVP * vec4f(vP, 1);
+    clipPosition = project(vP);
     return;
   }
   vP = vec3f(iA.x, iB.x, -iA.y) + n * (0.62 + position.x * s) + vec3f(0, position.y * s, 0);
   vQ = position;
   vK = vec2f(k, iB.y);
-  clipPosition = uVP * vec4f(vP, 1);
+  clipPosition = project(vP);
 }

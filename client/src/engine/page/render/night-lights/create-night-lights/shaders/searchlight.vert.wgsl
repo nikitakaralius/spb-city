@@ -1,6 +1,5 @@
 in position: vec3f;
 in iP: vec4f;
-uniform uVP: mat4x4f;
 uniform uBm: f32;
 out vQ: vec2f;
 out vC: vec3f;
@@ -33,5 +32,5 @@ fn main() {
     chosen = vec3f(0.8, 0.72, 1.0);
   }
   vC = chosen * select(uBm, 0.7, M) * uNight * smoothstep(20.0, 160.0, distance(uCam, p));
-  clipPosition = uVP * vec4f(p, 1);
+  clipPosition = project(p);
 }

@@ -7,7 +7,6 @@ in iA: vec4f;
 in iP: vec4f;
 in iQ: vec4f;
 uniform uHd: vec3f;
-uniform uVP: mat4x4f;
 uniform modelMatrix: mat4x4f;
 out vP: vec3f;
 out vN: vec3f;
@@ -69,5 +68,5 @@ fn main() {
   let r = p + iA.xyz + (modelMatrix[3].xyz - uCam);
   vP = r + uCam;
   vN = n;
-  clipPosition = uVP * vec4f(r, 0) + uVP * vec4f(uCam, 1);
+  clipPosition = projectOffset(r);
 }

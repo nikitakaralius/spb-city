@@ -4,7 +4,6 @@ in color: vec4f;
 in iA: vec4f;
 in iB: vec4f;
 uniform modelMatrix: mat4x4f;
-uniform uVP: mat4x4f;
 uniform uR: f32;
 out vP: vec3f;
 out vN: vec3f;
@@ -55,5 +54,5 @@ fn main() {
   vN = n;
   vK = vec4f(color.rgb, select(y, 2.0, color.w > 0.5));
   vS = r;
-  clipPosition = uVP * vec4f(vP, 1);
+  clipPosition = project(vP);
 }

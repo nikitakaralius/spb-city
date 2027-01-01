@@ -2,7 +2,6 @@ in position: vec3f;
 in iA: vec4f;
 in iB: vec4f;
 uniform modelMatrix: mat4x4f;
-uniform uVP: mat4x4f;
 uniform uLr: vec3f;
 uniform uAn: vec4f;
 uniform uAp: vec3f;
@@ -92,6 +91,6 @@ fn main() {
   vZ = F;
   vS = vec4f(iB.z, s, m, k);
   vR = vec2f(q.y * ls, ls);
-  clipPosition = uVP * vec4f(vP, 1);
+  clipPosition = project(vP);
   if (k >= 1.0 || d > uLr.z) { clipPosition = vec4f(2, 2, 2, 1); }
 }

@@ -1,5 +1,4 @@
 in position: vec3f;
-uniform uVP: mat4x4f;
 uniform uRes: vec2f;
 uniform uWind: vec3f;
 uniform uWsh: vec2f;
@@ -30,7 +29,7 @@ fn main() {
     q.y = uGy - uCam.y + 0.04 + pow(position.y, 3.0) * (0.35 + 1.1 * g);
     r = mix(r, 0.0, step(g, 0.42));
   }
-  var p = uVP * vec4f(q + uCam, 1);
+  var p = projectOffset(q);
   if (dot(q, q) < uNr * 1.8) { p = vec4f(2, 2, 2, 1); }
   clipPosition = p;
   let s = (0.012 + 0.018 * fract(r * 7.3)) * mix(1.0, 1.65, uSnow) * mix(1.15, 0.62, lo) * uRes.y / max(p.w, 0.05);

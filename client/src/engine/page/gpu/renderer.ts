@@ -2,6 +2,7 @@ import { AdditiveBlending, Color, CustomBlending, Matrix4, SRGBColorSpace, Vecto
 import { createBuffers } from './buffers.ts';
 import { readGpuName } from './gpu-name.ts';
 import { createDraws } from './draws.ts';
+import { eyeClipOf } from './eye-clip.ts';
 import { createImages } from './images.ts';
 import { createOverlay } from './overlay.ts';
 import { createPipelineBuilder } from './pipeline-builder.ts';
@@ -266,14 +267,19 @@ export const createRenderer = (engine: Engine, canvas: HTMLCanvasElement, shared
 
   const gameFields = sharedFields.filter(({ name }) => name in sharedUniforms);
   const passField = (name: string) => sharedFields.find((field) => field.name === name)!;
-  const [projection, view, eye, viewport] = ['projectionMatrix', 'viewMatrix', 'cameraPosition', 'viewportSize'].map(passField);
+  const [projection, view, eye, viewport, eyeClip] = ['projectionMatrix', 'viewMatrix', 'cameraPosition', 'viewportSize', 'eyeClip'].map(passField);
   const eyePlace = new Vector3();
   let sharedAt = -1;
   let camera: Camera;
 
+  const writeEyeClip = (start: number, { uVP, uCam }: Uniforms) => {
+    if (uVP && uCam) writeValue(list.numbers, start, eyeClip, eyeClipOf(uVP.value as Matrix4, uCam.value as Vector3));
+  };
+
   const writeShared = () => {
     const start = list.take(sharedSize);
     for (const field of gameFields) writeValue(list.numbers, start, field, sharedUniforms[field.name].value);
+    writeEyeClip(start, sharedUniforms);
     writeValue(list.numbers, start, projection, camera.projectionMatrix);
     writeValue(list.numbers, start, view, camera.matrixWorldInverse);
     writeValue(list.numbers, start, eye, eyePlace.setFromMatrixPosition(camera.matrixWorld));
@@ -290,6 +296,7 @@ export const createRenderer = (engine: Engine, canvas: HTMLCanvasElement, shared
     const start = list.take(sharedSize);
     list.numbers.floats.copyWithin(start, from, from + sharedSize);
     for (const field of overrides) writeValue(list.numbers, start, field, uniforms[field.name].value);
+    if (overrides.some(({ name }) => name === 'uVP' || name === 'uCam')) writeEyeClip(start, { ...sharedUniforms, ...uniforms });
     return start;
   };
 

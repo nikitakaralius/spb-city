@@ -1,7 +1,6 @@
 in position: vec3f;
 out vP: vec3f;
 out vW: vec4f;
-uniform uVP: mat4x4f;
 uniform uWk: texture_2d<f32>;
 uniform uWkO: vec4f;
 #include <waves>
@@ -24,5 +23,5 @@ fn main() {
       }
     }
   }
-  clipPosition = uVP * vec4f(vP, 1);
+  clipPosition = project(vP);
 }

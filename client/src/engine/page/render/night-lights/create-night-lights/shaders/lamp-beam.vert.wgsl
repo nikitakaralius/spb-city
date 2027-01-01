@@ -1,7 +1,6 @@
 #include "./lamp-color.wgsl"
 in position: vec2f;
 in aL4: vec4f;
-uniform uVP: mat4x4f;
 out vC: vec3f;
 out vU: vec2f;
 
@@ -23,5 +22,5 @@ fn main() {
     9.0,
     d
   ) * (1.0 - up);
-  clipPosition = uVP * vec4f(p, 1);
+  clipPosition = project(p);
 }

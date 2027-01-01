@@ -10,6 +10,7 @@ const PASS = [
   { name: 'viewMatrix', kind: 'mat4', count: 0 },
   { name: 'cameraPosition', kind: 'vec3', count: 0 },
   { name: 'viewportSize', kind: 'vec2', count: 0 },
+  { name: 'eyeClip', kind: 'vec4', count: 0 },
 ];
 
 /** Общие значения игры, затем значения прохода. Раскладка одна на все шейдеры. */

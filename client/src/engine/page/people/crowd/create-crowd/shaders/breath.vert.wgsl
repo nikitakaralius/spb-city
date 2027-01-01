@@ -3,7 +3,6 @@ in position: vec2f;
 in iA: vec4f;
 in iB: vec4f;
 uniform modelMatrix: mat4x4f;
-uniform uVP: mat4x4f;
 out vP: vec3f;
 out vQ: vec3f;
 
@@ -19,5 +18,5 @@ fn main() {
   vQ = vec3f(position, 0.0);
   vQ.z = (1.0 - k) * min(1.0, t * 7.0);
   vP = P + (R * position.x + U * position.y) * s;
-  clipPosition = uVP * vec4f(vP - uCam, 0) + uVP * vec4f(uCam, 1);
+  clipPosition = project(vP);
 }

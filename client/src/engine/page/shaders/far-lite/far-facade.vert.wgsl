@@ -8,7 +8,6 @@ in aY: vec4f;
 in aC: vec4f;
 in aF: vec4f;
 uniform modelMatrix: mat4x4f;
-uniform uVP: mat4x4f;
 out vA: vec4f;
 out vG: vec4f;
 out vS_: vec3f;
@@ -38,7 +37,7 @@ fn main() {
   let z_ = fract(aY.w * 0.618) * 0.05;
   q2 += N.xz * z_ + d * (s * 2.0 - 1.0) * z_;
   let P = vec3f(q2.x, y, q2.y) + modelMatrix[3].xyz;
-  clipPosition = uVP * vec4f(P, 1);
+  clipPosition = project(P);
   vD = vec4f(L, y0, y1, aY.w);
   vF = vec4f(aF.x, aF.y / 255.0, aF.z, aF.w);
   H = y1 - y0;

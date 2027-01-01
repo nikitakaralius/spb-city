@@ -5,7 +5,6 @@ in aB: vec3f;
 in aT: vec2f;
 uniform uBn: texture_2d<f32>;
 uniform uW: mat4x4f;
-uniform uVP: mat4x4f;
 out vP: vec3f;
 out vN: vec3f;
 out vK: vec4f;
@@ -39,5 +38,5 @@ fn main() {
   let r = mat3x3f(uW[0].xyz, uW[1].xyz, uW[2].xyz) * (m * vec4f(position, 1)).xyz + (uW[3].xyz - uCam);
   vP = r + uCam;
   vN = mat3x3f(uW[0].xyz, uW[1].xyz, uW[2].xyz) * mat3x3f(m[0].xyz, m[1].xyz, m[2].xyz) * normal;
-  clipPosition = uVP * vec4f(r, 0) + uVP * vec4f(uCam, 1);
+  clipPosition = projectOffset(r);
 }

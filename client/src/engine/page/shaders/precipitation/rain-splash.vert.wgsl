@@ -1,5 +1,4 @@
 in position: vec4f;
-uniform uVP: mat4x4f;
 uniform uGy: f32;
 out vU: vec3f;
 
@@ -22,6 +21,6 @@ fn main() {
   let R = normalize(vec3f(-q.z, 0.0, q.x));
   q += R * c.x * s;
   q.y = uGy - uCam.y + 0.012 + (c.y * 0.5 + 0.5) * s * 1.5;
-  clipPosition = uVP * vec4f(q + uCam, 1);
+  clipPosition = projectOffset(q);
   if (d < 0.7 || d > 13.0 || cab(q.xz + uCam.xz) < 0.5) { clipPosition = vec4f(2, 2, 2, 1); }
 }

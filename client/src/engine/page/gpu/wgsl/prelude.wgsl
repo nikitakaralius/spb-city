@@ -1,3 +1,17 @@
+uniform uVP: mat4x4f;
+uniform uCam: vec3f;
+uniform eyeClip: vec4f;
+
+// Место на экране по сдвигу от камеры. До центра города километры, и если умножать сами координаты,
+// ошибка каждый кадр своя: лежащие вплотную поверхности мигают.
+fn projectOffset(offset: vec3f) -> vec4f {
+  return uVP * vec4f(offset, 0.0) + eyeClip;
+}
+
+fn project(place: vec3f) -> vec4f {
+  return projectOffset(place - uCam);
+}
+
 // остаток с округлением вниз: у отрицательных он тоже положительный
 fn cycle(x: f32, period: f32) -> f32 {
   return x - period * floor(x / period);

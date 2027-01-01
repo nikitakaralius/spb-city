@@ -3,7 +3,6 @@ in aY: vec4f;
 in aC: vec4f;
 in aF: vec4f;
 uniform modelMatrix: mat4x4f;
-uniform uVP: mat4x4f;
 out vP: vec3f;
 out vU: vec2f;
 flat out vD: vec4f;
@@ -80,5 +79,5 @@ fn main() {
   vC = vec4f(aC.rgb / 255.0, aC.w);
   vF = vec4f(aF.x, aF.y / 255.0, aF.z, aF.w);
   vA = aY.z;
-  clipPosition = uVP * vec4f(vP, 1);
+  clipPosition = project(vP);
 }

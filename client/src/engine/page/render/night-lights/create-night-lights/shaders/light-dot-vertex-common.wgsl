@@ -1,9 +1,8 @@
-uniform uVP: mat4x4f;
 uniform uRes: vec2f;
 out vC: vec3f;
 
 fn dot_(p: vec3f, c: vec3f, R: f32, far: f32) {
-  let q = uVP * vec4f(p, 1);
+  let q = project(p);
   let d = max(length(p - uCam), 1.0);
   let m = max(uRes.y / 900.0, 0.8) * 2.3;
   let s = uRes.y * R / d;

@@ -1,7 +1,6 @@
 // лампочка гирлянды: цвет и мигание по её номеру, с TR качается вместе с деревом
 in aP: vec3f;
 in aL: vec4f;
-uniform uVP: mat4x4f;
 uniform uRes: vec2f;
 uniform uOn: f32;
 out vC: vec3f;
@@ -90,7 +89,7 @@ fn main() {
   let R = 0.05 + 0.11 * aL.w;
   let px = uRes.y * R / d * 1.7;
   let mn = max(uRes.y / 900.0, 0.8) * 1.7;
-  let q = uVP * vec4f(p, 1);
+  let q = project(p);
   clipPosition = q;
   clipPosition.z -= 0.0003 * min(1.0, 30.0 / d);
   pointSize = clamp(px, mn, 26.0);

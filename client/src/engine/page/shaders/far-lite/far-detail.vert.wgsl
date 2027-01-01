@@ -5,7 +5,6 @@ in aN: vec4f;
 in aK: vec4f;
 in aT: vec2f;
 uniform modelMatrix: mat4x4f;
-uniform uVP: mat4x4f;
 uniform uMat: mat4x4f;
 uniform uS: f32;
 out vA: vec4f;
@@ -32,7 +31,7 @@ fn main() {
     || m == 25) {
     P = uCam;
   }
-  clipPosition = uVP * vec4f(P, 1);
+  clipPosition = project(P);
   amb_(P, N);
   var A = ambL(N) + lamps0(P, N);
   var E = vec3f(0);

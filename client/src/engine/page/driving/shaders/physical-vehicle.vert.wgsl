@@ -2,7 +2,6 @@ in position: vec3f;
 in normal: vec3f;
 in aHub: vec3f;
 in color: vec4f;
-uniform uVP: mat4x4f;
 uniform uVehicle: vec4f;
 uniform uChassis: vec4f;
 uniform uWheels: vec4f;
@@ -81,5 +80,5 @@ fn main() {
   if (kind == 4) { vLight = vec3f(1.0, 0.015, 0.009) * (0.14 * uLights.x + uLights.y); }
   if (kind == 5 && sign(position.x) == uLights.z) { vLight = vec3f(1.9, 0.45, 0.012); }
   if (kind == 6) { vLight = vec3f(0.85, 0.91, 1.0) * uLights.w; }
-  clipPosition = uVP * vec4f(uVehicle.xyz - uCam + p, 0.0) + uVP * vec4f(uCam, 1.0);
+  clipPosition = projectOffset(uVehicle.xyz - uCam + p);
 }
