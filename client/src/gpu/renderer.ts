@@ -82,7 +82,7 @@ export const createGpuRenderer = (engine: Engine, canvas: HTMLCanvasElement, sha
   const builder = createPipelineBuilder(GPUDevice.prototype);
   const questions = createQuestions(engine, () => turn);
   const probe = (isBegun: boolean) => commands.push(isBegun ? PROBE_BEGIN : PROBE_END);
-  const standIn: StandIn = { questions, hasTimer: features.includes('timestamp-query'), probe, uploading: null, isBusy: () => builder.pending > 0, forgetColor: () => void (at.isForgotten = true) };
+  const standIn: StandIn = { questions, hasTimer: features.includes('TIMESTAMP_QUERY'), probe, uploading: null, isBusy: () => builder.pending > 0, forgetColor: () => void (at.isForgotten = true) };
   const context = createContext(readGpuName(), standIn);
   const info = { render: { calls: 0, triangles: 0, points: 0, frame: 0 }, memory: { geometries: 0, textures: 0 }, programs: [], autoReset: true, reset: () => {} };
   const properties = new WeakMap<object, object>();

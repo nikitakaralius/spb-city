@@ -76,8 +76,8 @@ const readPixels = (texture: Texture): Pixels | null => {
 
 /** Картинки игры: загружает, обновляет и знает, какую подставить вместо пустой. */
 export const createImages = ({ engine, features, flush, turn, discard, shrink }: Parts) => {
-  const hasSmallFloats = features.includes('rg11b10ufloat-renderable');
-  const isFloatSmooth = features.includes('float32-filterable');
+  const hasSmallFloats = features.includes('RG11B10UFLOAT_RENDERABLE');
+  const isFloatSmooth = features.includes('FLOAT32_FILTERABLE');
   const images = new WeakMap<Texture, StoredImage>();
   const targets = new WeakMap<WebGLRenderTarget, StoredTarget>();
   const samplers = new Map<string, number>();
