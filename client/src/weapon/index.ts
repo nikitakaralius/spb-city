@@ -14,6 +14,7 @@ import { WEAPONS } from './catalog.ts';
 import { FOUND, MEDKIT, MODULE } from './crates/grid.ts';
 import { createKits } from './crates/kits.ts';
 import { createCrates } from './crates.ts';
+import { createHeft } from './heft.ts';
 import { createHipfire, scatter } from './hipfire.ts';
 import { createHud } from './hud.ts';
 import { ICONS } from './icons.ts';
@@ -116,6 +117,7 @@ export const startWeapon = (game: Game, { people, gunModels, witness, onShot, as
   const { ammo } = arsenal;
   const state: GunState = { ...mechanics.createTrigger(), name: arsenal.slots[0], aiming: false, tracers: [] };
   const stance = createStance();
+  const heft = createHeft();
   const kits = createKits();
   const bags = createBags();
   const lower = createFollower();
@@ -280,7 +282,8 @@ export const startWeapon = (game: Game, { people, gunModels, witness, onShot, as
     const carried = bench.place(lean(sprint.place(state.name!, weapon, phase), footwork), MOUNTS[state.name!].away);
     held = holdWeapon(stance, { view, carried, recoil, aim: aim.value, carry: sprint.carry, breadth: breadthOf({ width: innerWidth, height: innerHeight }), phase, speed, dt });
     lower.step(Number(loot.searching), dt);
-    held = lowered(held, lower.value);
+    heft.step(dt, game.mode === 'walk' ? [game.player.velocityX ?? 0, game.player.velocityY ?? 0] : null, game.player.yaw);
+    held = heft.place(lowered(held, lower.value), aim.value);
     smoke.step(dt, optics.point(held, weapon.muzzle), optics.barrel(held));
   };
 

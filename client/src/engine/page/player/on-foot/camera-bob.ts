@@ -1,11 +1,18 @@
+import { createInertia } from '../../../shared/math/inertia.ts';
 import { clamp, lerp } from '../../../shared/math/scalar.ts';
 import type { BodyState, WorldContext } from '../on-foot.ts';
 
 export type CameraBob = ReturnType<typeof createCameraBob>;
 
-/** качание камеры: пружина толчков, шаги, крен, удар при приземлении */
+/** Корпус на пружине: с места подаётся вперёд, в повороте ложится внутрь. Взгляд от этого почти не уходит, чтобы не сбивать прицел. */
+const TORSO = { frequency: 10, damping: 0.55 };
+/** Радианы и метры на каждый м/с² ускорения. */
+const LEAN = { roll: 0.0011, pitch: 0.0003, dip: 0.0011 };
+
+/** качание камеры: пружина толчков, шаги, крен, наклон от разгона, удар при приземлении */
 export function createCameraBob({ context, body, isFrozen }: { context: WorldContext; body: BodyState; isFrozen: () => boolean }) {
   const { player, citySound: sound, particles, getConditions } = context;
+  const torso = createInertia(TORSO);
   const stepBounce = (dt: number) => {
     body.bounceVelocity += (-body.bounceOffset * 190 - body.bounceVelocity * 17) * dt;
     body.bounceOffset = clamp(body.bounceOffset + body.bounceVelocity * dt, -0.42, 0.2);
@@ -36,9 +43,10 @@ export function createCameraBob({ context, body, isFrozen }: { context: WorldCon
       clamp(lateralVelocity * 0.0026, -0.02, 0.02) + bobSine * 0.0022 * body.bobAmount,
       Math.min(1, dt * 7),
     );
-    player.roll = body.cameraRoll;
-    player.pitchOffset = body.bounceOffset * 0.16;
-    return body.bounceOffset + Math.abs(bobSine) * (0.034 + 0.012 * Math.min(1, speed / 11)) * body.bobAmount;
+    torso.step(dt, [body.velocityX, body.velocityY], player.yaw);
+    player.roll = body.cameraRoll - torso.aside * LEAN.roll;
+    player.pitchOffset = body.bounceOffset * 0.16 - torso.ahead * LEAN.pitch;
+    return body.bounceOffset - Math.abs(torso.ahead) * LEAN.dip + Math.abs(bobSine) * (0.034 + 0.012 * Math.min(1, speed / 11)) * body.bobAmount;
   };
   return { stepBounce, landingImpact, stepCameraBob };
 }
