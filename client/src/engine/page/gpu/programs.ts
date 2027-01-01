@@ -1,7 +1,9 @@
 import { describeBlend, describeCull, describeDepth } from './states.ts';
 import type { Material } from 'three';
 import type { Engine, ProgramAbout } from './engine.ts';
+import { INTEGER_ATTRIBUTES } from '../render/d3d-attributes.ts';
 import type { PipelineBuilder } from './pipeline-builder.ts';
+import type { Translator } from './translator.ts';
 import type { Column, Layout } from './buffers.ts';
 import type { StoredTarget } from './images.ts';
 
@@ -40,6 +42,13 @@ export const arrangeRows = (attributes: ProgramAbout['attributes'], columns: Lay
   return { rows, names };
 };
 
+type Shaders = Material & { vertexShader: string; fragmentShader: string };
+
+const table = Object.keys(INTEGER_ATTRIBUTES);
+
+/** Один порядок имён: тогда угаданный заранее перевод подойдёт и настоящей сетке. */
+const byTable = (a: string, b: string) => table.indexOf(a) - table.indexOf(b);
+
 const ids = new Map<string, number>();
 
 /** Тексты длинные, в ключах вместо них номера. */
@@ -50,16 +59,16 @@ const idOf = (text: string) => {
 };
 
 /** Программы и конвейеры: один раз собранное больше не собирается. */
-export const createPrograms = (engine: Engine, builder: PipelineBuilder) => {
+export const createPrograms = (engine: Engine, builder: PipelineBuilder, translator: Translator) => {
   const programs = new Map<string, Program | null>();
   const pipelines = new Map<string, number>();
   const stats = { programs: 0, pipelines: 0, programMs: 0, pipelineMs: 0 };
 
-  const build = (vertex: string, fragment: string, integers: string, isSoft: boolean, { columns }: Layout): Program | null => {
+  const build = (translated: string, isSoft: boolean, { columns }: Layout): Program | null => {
     const startedAt = performance.now();
     try {
-      const id = engine.program(vertex, fragment, integers, isSoft);
-      const about = JSON.parse(engine.describe(id)) as ProgramAbout;
+      const id = engine.program(translated, isSoft);
+      const about = JSON.parse(translated) as ProgramAbout;
       const { rows, names } = arrangeRows(about.attributes, columns, about.is_points);
       stats.programs++;
       return { ...about, id, rowNames: names, rowsText: JSON.stringify(rows) };
@@ -71,19 +80,46 @@ export const createPrograms = (engine: Engine, builder: PipelineBuilder) => {
     }
   };
 
+  /** Перевод пары шейдеров: готовый из фона, а если ждать нельзя, то сразу. */
+  const translate = ({ vertexShader: vertex, fragmentShader: fragment }: Shaders, integers: string, canWait: boolean) => {
+    const key = `${idOf(vertex)}|${idOf(fragment)}|${integers}`;
+    const ready = translator.get(key);
+    if (ready !== undefined) return ready;
+    if (canWait && translator.ask(key, vertex, fragment, integers)) return undefined;
+    const startedAt = performance.now();
+    try {
+      return translator.keep(key, engine.translate(vertex, fragment, integers));
+    } catch (error) {
+      console.error(`Шейдер не перевёлся: ${error}`);
+      return translator.keep(key, null);
+    } finally {
+      stats.programMs += performance.now() - startedAt;
+    }
+  };
+
   return {
     stats,
-    programFor: (material: Material & { vertexShader: string; fragmentShader: string }, layout: Layout, isSoft: boolean) => {
+    /** Переводит заранее. Сетки ещё нет, поэтому целые столбцы угадываются по именам: у города они всегда одни. */
+    warm: (material: Shaders) => {
+      const integers: { [name: string]: string } = {};
+      for (const name in INTEGER_ATTRIBUTES) if (new RegExp(`\\b${name}\\b`).test(material.vertexShader)) integers[name] = INTEGER_ATTRIBUTES[name];
+      translate(material, JSON.stringify(integers), true);
+    },
+    /** undefined: шейдер ещё переводится, null: не перевёлся. */
+    programFor: (material: Shaders, layout: Layout, isSoft: boolean, canWait: boolean) => {
       const { vertexShader: vertex, fragmentShader: fragment } = material;
       const integers: { [name: string]: string } = {};
-      for (const name in layout.columns) {
-        if (!vertex.includes(name)) continue;
+      for (const name of Object.keys(layout.columns).sort(byTable)) {
         const { integer } = layout.columns[name];
-        if (integer) integers[name] = integer;
+        if (integer && vertex.includes(name)) integers[name] = integer;
       }
       const key = `${idOf(vertex)}|${idOf(fragment)}|${isSoft ? 1 : 0}|${layout.key}`;
       let program = programs.get(key);
-      if (program === undefined) programs.set(key, (program = build(vertex, fragment, JSON.stringify(integers), isSoft, layout)));
+      if (program === undefined) {
+        const translated = translate(material, JSON.stringify(integers), canWait);
+        if (translated === undefined) return undefined;
+        programs.set(key, (program = translated === null ? null : build(translated, isSoft, layout)));
+      }
       return program;
     },
     /** Номер конвейера. 0: ещё собирается в фоне, а ждать этот проход не велел. */

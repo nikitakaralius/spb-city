@@ -2,7 +2,7 @@ import { BufferAttribute, BufferGeometry, IntType } from 'three';
 import type { WebGLRenderer } from 'three';
 import type { UniformMap } from './three-internals.ts';
 
-const INTEGER_ATTRIBUTES: { [attributeName: string]: string } = {
+export const INTEGER_ATTRIBUTES: { [attributeName: string]: string } = {
   aP: 'i',
   aN: 'i',
   aT: 'i',

@@ -10,7 +10,7 @@ use naga::back::wgsl;
 use naga::front::glsl;
 use naga::valid::{Capabilities, ValidationFlags, Validator};
 use regex::Captures;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use text::{mentions, regex, rename, replace};
 
@@ -40,7 +40,7 @@ enum Stage {
     Fragment,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Texture {
     pub name: String,
     /// вид, как в GLSL: sampler2D, sampler2DShadow, sampler2DArray, sampler3D
@@ -49,18 +49,16 @@ pub struct Texture {
     pub binding: u32,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Attribute {
     pub name: String,
     pub kind: String,
     pub location: usize,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, Deserialize)]
 pub struct Program {
-    #[serde(skip)]
     pub vertex: String,
-    #[serde(skip)]
     pub fragment: String,
     /// свои числа материала и сетки
     pub own: Vec<Field>,

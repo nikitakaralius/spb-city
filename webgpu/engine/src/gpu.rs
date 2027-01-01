@@ -104,8 +104,11 @@ impl Gpu {
         &self.shared
     }
 
-    pub fn program(&mut self, vertex: &str, fragment: &str, integers: &Integers, is_soft: bool) -> Result<Id, String> {
-        let mut about = translate(vertex, fragment, &self.shared, integers)?;
+    pub fn translate(&self, vertex: &str, fragment: &str, integers: &Integers) -> Result<translate::Program, String> {
+        translate(vertex, fragment, &self.shared, integers)
+    }
+
+    pub fn program(&mut self, mut about: translate::Program, is_soft: bool) -> Id {
         if is_soft {
             about.soften();
         }
@@ -115,11 +118,7 @@ impl Gpu {
         let program = Program { vertex: module(&about.vertex), fragment: module(&about.fragment), seen_by: seen_by(&about), about };
         let id = self.next();
         self.programs.0.insert(id, program);
-        Ok(id)
-    }
-
-    pub fn about(&self, program: Id) -> &translate::Program {
-        &self.programs.get(program).about
+        id
     }
 
     pub fn pipeline(&mut self, state: &State) -> Id {

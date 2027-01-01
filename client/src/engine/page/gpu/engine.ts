@@ -5,8 +5,9 @@ export interface Engine {
   /** JSON: имя видеокарты, её возможности и шаг чисел в буфере */
   readonly about: string;
   share(values: string): string;
-  program(vertex: string, fragment: string, integers: string, isSoft: boolean): number;
-  describe(program: number): string;
+  /** отдаёт JSON для program() */
+  translate(vertex: string, fragment: string, integers: string): string;
+  program(translated: string, isSoft: boolean): number;
   pipeline(state: string): number;
   free_pipeline(id: number): void;
   buffer(size: number, isIndex: boolean): number;
@@ -30,8 +31,10 @@ export interface EngineAbout {
   alignment: number;
 }
 
-interface EngineModule {
+/** engine.js, который собирает wasm-bindgen. */
+export interface EngineModule {
   default(): Promise<unknown>;
+  translate_pair(values: string, vertex: string, fragment: string, integers: string): string;
   Engine: { create(canvas: HTMLCanvasElement): Promise<Engine> };
 }
 

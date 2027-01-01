@@ -9,6 +9,7 @@ import { createQuestions } from './questions.ts';
 import { createSlicing } from './slicing.ts';
 import { collectItems } from './scene.ts';
 import { stateKey } from './states.ts';
+import { createTranslator } from './translator.ts';
 import { describeValue, writeValue } from './values.ts';
 import type { BufferGeometry, Camera, ColorRepresentation, InstancedBufferGeometry, Material, Mesh, Object3D, Texture, WebGLRenderTarget, WebGLRenderer } from 'three';
 import type { Engine, EngineAbout, Field } from './engine.ts';
@@ -103,7 +104,8 @@ export const createGpuRenderer = (engine: Engine, canvas: HTMLCanvasElement, sha
   const builder = createPipelineBuilder(GPUDevice.prototype);
   const questions = createQuestions(engine, () => turn);
   const probe = (isBegun: boolean) => commands.push(isBegun ? PROBE_BEGIN : PROBE_END);
-  const standIn: StandIn = { questions, hasTimer: features.includes('TIMESTAMP_QUERY'), probe, uploading: null, isBusy: () => builder.pending > 0, forgetColor: () => void (at.isForgotten = true), forgetDepth: () => forgetDepth() };
+  const translator = createTranslator();
+  const standIn: StandIn = { questions, hasTimer: features.includes('TIMESTAMP_QUERY'), probe, uploading: null, isBusy: () => builder.pending + translator.pending > 0, forgetColor: () => void (at.isForgotten = true), forgetDepth: () => forgetDepth() };
   const context = createContext(readGpuName(), standIn);
   const info = { render: { calls: 0, triangles: 0, points: 0, frame: 0 }, memory: { geometries: 0, textures: 0 }, programs: [], autoReset: true, reset: () => {} };
   const properties = new WeakMap<object, object>();
@@ -161,7 +163,7 @@ export const createGpuRenderer = (engine: Engine, canvas: HTMLCanvasElement, sha
   };
   const buffers = createBuffers({ ...shared, standIn, discard: (id) => discardedBuffers.push(id) });
   const images = createImages({ ...shared, features, shrink, discard: (id) => discardedImages.push(id) });
-  const programs = createPrograms(engine, builder);
+  const programs = createPrograms(engine, builder, translator);
   const slicing = createSlicing();
   const toScreen = new Matrix4();
   const nothing = engine.buffer(16, false);
@@ -260,7 +262,9 @@ export const createGpuRenderer = (engine: Engine, canvas: HTMLCanvasElement, sha
   };
 
   const sharedValues = Object.entries(sharedUniforms).flatMap(([name, { value }]) => describeValue(name, value) ?? []);
-  const sharedFields = JSON.parse(engine.share(JSON.stringify(sharedValues))) as Field[];
+  const sharedText = JSON.stringify(sharedValues);
+  const sharedFields = JSON.parse(engine.share(sharedText)) as Field[];
+  translator.start(sharedText);
   const sharedSize = Math.max(...sharedFields.map(({ offset, kind, count }) => offset + (kind === 'mat4' ? 16 : 4) * (count || 1)));
   const gameFields = sharedFields.filter(({ name }) => name in sharedUniforms);
   const passField = (name: string) => sharedFields.find((field) => field.name === name)!;
@@ -334,7 +338,7 @@ export const createGpuRenderer = (engine: Engine, canvas: HTMLCanvasElement, sha
     let use: Use | undefined;
     for (const one of known) if (one.layout.id === layout.id && one.isSoft === isSoft && one.version === material.version) use = one;
     if (!use) {
-      const program = programs.programFor(material, layout, isSoft);
+      const program = programs.programFor(material, layout, isSoft, !renderer.sortObjects);
       if (!program) return null;
       known.push((use = createUse(material, program, layout, isSoft)));
     }
@@ -345,12 +349,19 @@ export const createGpuRenderer = (engine: Engine, canvas: HTMLCanvasElement, sha
   /** Всё, что может отправить накопленное раньше времени, делается до первой команды прохода. */
   const prepare = (item: Item): Ready | null => {
     const { geometry, group } = item;
-    const material = item.material as ShaderMaterial;
+    let material = item.material as ShaderMaterial;
     const isInstanced = (geometry as InstancedBufferGeometry).isInstancedBufferGeometry;
     let instances = isInstanced ? (geometry as InstancedBufferGeometry).instanceCount : 1;
     if (!(instances > 0)) return null;
-    const use = useOf(material, geometry);
-    if (!use?.pipeline) return null;
+    let use = useOf(material, geometry);
+    if (!use?.pipeline) {
+      // полный материал ещё собирается: пока показываем упрощённый
+      const { mainMaterial, liteMaterial } = item.object.userData as { mainMaterial?: Material; liteMaterial?: ShaderMaterial };
+      if (!liteMaterial || material !== mainMaterial) return null;
+      item.material = material = liteMaterial;
+      use = useOf(material, geometry);
+      if (!use?.pipeline) return null;
+    }
     const { drawRange } = geometry;
     const rows = geometry.index?.count ?? 0;
     const first = Math.max(0, drawRange.start, group?.start ?? 0);
@@ -519,7 +530,13 @@ export const createGpuRenderer = (engine: Engine, canvas: HTMLCanvasElement, sha
     resetState: () => {},
     render,
     compile: () => new Set(),
-    compileAsync: () => Promise.resolve(),
+    compileAsync: (scene: Object3D) => {
+      scene.traverse((object) => {
+        const { material } = object as Mesh;
+        if ((material as ShaderMaterial | undefined)?.vertexShader) programs.warm(material as ShaderMaterial);
+      });
+      return translator.settled();
+    },
     initTexture: (texture: Texture) => void images.store(texture, 'sampler2D'),
     initRenderTarget: (target: WebGLRenderTarget) => void images.targetOf(target),
     copyTextureToTexture: (from: Texture, to: Texture) => {

@@ -1,9 +1,9 @@
 //! Раскладка чисел в буфере по правилам std140.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 /// Число, вектор или матрица шейдера; `count` больше нуля у массива.
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Field {
     pub name: String,
     pub kind: String,

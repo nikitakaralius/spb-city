@@ -6,7 +6,7 @@ import { transform } from 'esbuild';
 
 import { bytes as raceWasm } from './race-wasm.ts';
 import { writeRaceData } from './race-data.ts';
-import { bundlePage, bundleWorker } from './bundle.ts';
+import { bundlePage, bundleTranslator, bundleWorker } from './bundle.ts';
 import type { Loader } from 'esbuild';
 
 const root = new URL('../', import.meta.url);
@@ -71,6 +71,8 @@ copyFileSync(new URL('../licenses/randomation-vehicle-physics.txt', root), new U
 for (const name of ['drift-gang', 'vehicles', 'roads'])
   copyFileSync(new URL('../licenses/' + name + '.txt', root), new URL(name + '.LICENSE.txt', dist));
 copyFileSync(new URL('data/facades/credits.json', root), new URL('facades.json', dist));
+mkdirSync(new URL('gpu/', dist));
+writeFileSync(new URL('gpu/translator.js', dist), await bundleTranslator(root));
 writeRaceData(dist);
 writeFileSync(new URL('race.wasm', dist), raceWasm);
 

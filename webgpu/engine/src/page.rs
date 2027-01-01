@@ -20,6 +20,14 @@ struct Value {
     count: usize,
 }
 
+/// Перевод без видеокарты, для фонового потока. values как у share().
+#[wasm_bindgen]
+pub fn translate_pair(values: &str, vertex: &str, fragment: &str, integers: &str) -> Result<String, JsError> {
+    let values: Vec<Value> = read(values)?;
+    let shared = Shared::new(values.iter().map(|value| (value.name.as_str(), value.kind.as_str(), value.count)));
+    Ok(serde_json::to_string(&translate::translate(vertex, fragment, &shared, &read(integers)?).map_err(failure)?)?)
+}
+
 fn failure(error: impl std::fmt::Display) -> JsError {
     JsError::new(&error.to_string())
 }
@@ -73,13 +81,14 @@ impl Engine {
         Ok(serde_json::to_string(self.gpu.shared().fields())?)
     }
 
-    /// integers: целые в памяти атрибуты, `{"aP": "i"}`; is_soft: прозрачность решает, сколько точек сглаживания закрыть.
-    pub fn program(&mut self, vertex: &str, fragment: &str, integers: &str, is_soft: bool) -> Result<u32, JsError> {
-        self.gpu.program(vertex, fragment, &read(integers)?, is_soft).map_err(failure)
+    /// Перевод для program(). integers: целые в памяти атрибуты, `{"aP": "i"}`.
+    pub fn translate(&self, vertex: &str, fragment: &str, integers: &str) -> Result<String, JsError> {
+        Ok(serde_json::to_string(&self.gpu.translate(vertex, fragment, &read(integers)?).map_err(failure)?)?)
     }
 
-    pub fn describe(&self, program: u32) -> String {
-        serde_json::to_string(self.gpu.about(program)).unwrap()
+    /// translated: готовый перевод; is_soft: прозрачность решает, сколько точек сглаживания закрыть.
+    pub fn program(&mut self, translated: &str, is_soft: bool) -> Result<u32, JsError> {
+        Ok(self.gpu.program(read(translated)?, is_soft))
     }
 
     pub fn pipeline(&mut self, state: &str) -> Result<u32, JsError> {

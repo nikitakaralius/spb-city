@@ -56,7 +56,8 @@ jobs:
         run: |
           if [ -d ../webgpu/dist ]; then
             cp -r ../webgpu/dist dist/webgpu
-            mv dist/webgpu/engine dist/gpu
+            mv dist/webgpu/engine/* dist/gpu/
+            rmdir dist/webgpu/engine
           fi
       - uses: actions/upload-pages-artifact@v3
         with:
