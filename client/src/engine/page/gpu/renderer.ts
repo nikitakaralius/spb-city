@@ -2,7 +2,8 @@ import { AdditiveBlending, Color, CustomBlending, Matrix4, SRGBColorSpace, Vecto
 import { createBuffers } from './buffers.ts';
 import { readGpuName } from './gpu-name.ts';
 import { createDraws } from './draws.ts';
-import { eyeClipOf } from './eye-clip.ts';
+import { eyeClipOf, fromFarthest } from './eye-clip.ts';
+import { NEAR_ONE } from './formats.ts';
 import { createImages } from './images.ts';
 import { createOverlay } from './overlay.ts';
 import { createPipelineBuilder } from './pipeline-builder.ts';
@@ -267,13 +268,17 @@ export const createRenderer = (engine: Engine, canvas: HTMLCanvasElement, shared
 
   const gameFields = sharedFields.filter(({ name }) => name in sharedUniforms);
   const passField = (name: string) => sharedFields.find((field) => field.name === name)!;
-  const [projection, view, eye, viewport, eyeClip] = ['projectionMatrix', 'viewMatrix', 'cameraPosition', 'viewportSize', 'eyeClip'].map(passField);
+  const [projection, view, eye, viewport, eyeClip, depthTurn, viewProjection] = ['projectionMatrix', 'viewMatrix', 'cameraPosition', 'viewportSize', 'eyeClip', 'depthTurn', 'uVP'].map(passField);
   const eyePlace = new Vector3();
   let sharedAt = -1;
   let camera: Camera;
 
+  /** Место на экране шейдеры считают от камеры, а глубину от дальней границы. */
   const writeEyeClip = (start: number, { uVP, uCam }: Uniforms) => {
-    if (uVP && uCam) writeValue(list.numbers, start, eyeClip, eyeClipOf(uVP.value as Matrix4, uCam.value as Vector3));
+    if (!uVP || !uCam) return;
+    const toClip = fromFarthest(uVP.value as Matrix4);
+    writeValue(list.numbers, start, viewProjection, toClip);
+    writeValue(list.numbers, start, eyeClip, eyeClipOf(toClip, uCam.value as Vector3));
   };
 
   const writeShared = () => {
@@ -285,6 +290,7 @@ export const createRenderer = (engine: Engine, canvas: HTMLCanvasElement, shared
     writeValue(list.numbers, start, eye, eyePlace.setFromMatrixPosition(camera.matrixWorld));
     list.numbers.floats[start + viewport.offset] = at.viewport.width;
     list.numbers.floats[start + viewport.offset + 1] = at.viewport.height;
+    list.numbers.floats.set(at.to.depthFormat === NEAR_ONE || !at.to.depthFormat ? [-0.5, 0] : [0.5, 1], start + depthTurn.offset);
     return start;
   };
 

@@ -28,5 +28,5 @@ fn main() {
   p = rotate(rotate(position - pivot, twist) + pivot + shift, turn) + offset;
   n = rotate(rotate(normal, twist), turn);
   c = color;
-  clipPosition = vec4f(p.xy * lens, -p.z * 1.002 - 0.02, -p.z);
+  clipPosition = vec4f(p.xy * lens, -p.z * 0.002 - 0.02, -p.z);
 }

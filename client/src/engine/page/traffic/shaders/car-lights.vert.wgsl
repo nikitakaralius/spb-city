@@ -1,4 +1,6 @@
 // вершинный шейдер теней и пятен света машин
+// пятна лежат прямо на кузове и асфальте
+const LIFT = 0.0000015;
 in position: vec3f;
 in iA: vec4f;
 in iB: vec4f;
@@ -26,7 +28,7 @@ fn main() {
   let f = max(i32(iC.x + 0.5) - 2, 0);
   let on = (f & 8) != 0;
   var rear = false;
-  clipPosition = vec4f(0, 0, -2, 1);
+  clipPosition = vec4f(2, 2, 2, 1);
   let d = distance(B, uCam);
   let nt = uNight;
   let hc = mix(vec3f(1.0, 0.74, 0.45), vec3f(0.8, 0.9, 1.0), step(0.45, fract(iC.z * 57.3)));
@@ -53,6 +55,7 @@ fn main() {
     vM = 4.0;
     vP = p;
     clipPosition = project(p);
+    clipPosition.z -= LIFT * clipPosition.w;
     return;
   }
   if (id == 0) {
@@ -176,4 +179,5 @@ fn main() {
   }
   vP = p;
   clipPosition = project(p);
+  clipPosition.z -= LIFT * clipPosition.w;
 }

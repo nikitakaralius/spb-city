@@ -84,8 +84,8 @@ fn main() {
   var ww = 0.0;
   var w = 0.0;
   var re = 0.0;
-  var dn = 2.0;
-  var df = 0.0;
+  var dn = -1.0;
+  var df = 2.0;
   var dc = 0.0;
   var dp = ic;
   for (var y = -1; y <= 1; y++) {
@@ -106,11 +106,11 @@ fn main() {
       mi = min(mi, v);
       ma = max(ma, v);
       let d = textureLoad(tD, q, 0).r;
-      if (d < dn) {
+      if (d > dn) {
         dn = d;
         dp = q;
       }
-      df = max(df, d);
+      df = min(df, d);
       if (x == 0 && y == 0) { dc = d; }
     }
   }
@@ -118,7 +118,7 @@ fn main() {
   m1 /= 9.0;
   m2 = sqrt(max(m2 / 9.0 - m1 * m1, vec3f(0)));
   let su = (vec2f(dp) + 0.5) * uRs.zw;
-  let nd = vec4f(su * 2.0 - 1.0, dn * 2.0 - 1.0, 1);
+  let nd = vec4f(su * 2.0 - 1.0, 1.0 - dn * 2.0, 1);
   var pv = uPM * nd;
   // едущие рядом машины: точка внутри короба машины берётся оттуда, где эта машина была кадр назад
   if (uMn > 0 && lz(dn) < 90.0) {

@@ -22,4 +22,5 @@ fn main() {
   vL = I * (q.xyz - uK[0][3].xyz);
   vS = I * uSun;
   clipPosition = uVR * q;
+  clipPosition.z -= clipPosition.w;
 }

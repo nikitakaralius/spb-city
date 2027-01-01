@@ -104,6 +104,9 @@ export function aimCamera(dt: number, cameraHeight: number) {
   camera.position.copy(cameraPosition);
   camera.rotation.set(pose.pitch, pose.yaw, pose.roll);
   hooks.player.camera(camera);
+  // игра могла отодвинуть камеру, за самолёт или при падении: шейдеры и отражение должны знать, где глаз на самом деле
+  cameraPosition.copy(camera.position);
+  ({ x: pose.pitch, y: pose.yaw, z: pose.roll } = camera.rotation);
   camera.updateMatrixWorld();
   camera.updateProjectionMatrix();
   return pose;

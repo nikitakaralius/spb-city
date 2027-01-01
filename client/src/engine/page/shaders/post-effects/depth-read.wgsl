@@ -3,7 +3,7 @@ uniform uNF: vec2f;
 uniform uPr: vec2f;
 
 fn lz(d: f32) -> f32 {
-  return uNF.x * uNF.y / (uNF.y - d * (uNF.y - uNF.x));
+  return uNF.x * uNF.y / (uNF.x + d * (uNF.y - uNF.x));
 }
 
 fn z(u: vec2f) -> f32 {

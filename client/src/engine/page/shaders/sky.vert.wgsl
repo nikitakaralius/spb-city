@@ -6,6 +6,5 @@ fn main() {
   let a = uIVP * vec4f(position.xy, 1, 1);
   let b = uIVP * vec4f(position.xy, -1, 1);
   vD = a.xyz / a.w - b.xyz / b.w;
-  clipPosition = vec4f(position.xy, 1, 1);
-  clipPosition.z = 0.9999999;
+  clipPosition = vec4f(position.xy, -0.0000001, 1);
 }

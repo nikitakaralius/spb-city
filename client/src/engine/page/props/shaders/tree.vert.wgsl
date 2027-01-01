@@ -147,6 +147,7 @@ fn main() {
   vN = n;
   vS = vec4f(sp, s, cl, 1.0);
   clipPosition = uBk * vec4f(p, 1);
+  clipPosition.z -= clipPosition.w;
 #else
   // ветер: ствол, ветка, дрожь листьев, по саду идёт волна
   {

@@ -1,5 +1,5 @@
 import { CanvasTexture, DepthTexture, UnsignedShort4444Type, UnsignedShort5551Type } from 'three';
-import { describeSampling, expandShorts, samplingKey, textureFormat } from './formats.ts';
+import { NEAR_ONE, describeSampling, expandShorts, samplingKey, textureFormat } from './formats.ts';
 import type { Engine } from './engine.ts';
 import type { Texture, WebGLRenderTarget } from 'three';
 
@@ -169,7 +169,7 @@ export const createImages = ({ engine, features, flush, turn, discard, shrink }:
     const size = { width, height, isTarget: true };
     const color = create({ ...size, layers: target.depth, view, format, mips: hasMips ? mipsFor(width, height) : 1 });
     keep(texture, { id: color, version: 0, format, usedIn: -1, hasMips });
-    const depthFormat = depthTexture ? textureFormat(depthTexture, hasSmallFloats) : target.depthBuffer ? 'depth24plus' : '';
+    const depthFormat = depthTexture ? textureFormat(depthTexture, hasSmallFloats) : target.depthBuffer ? NEAR_ONE : '';
     const plainDepth = depthFormat ? create({ ...size, format: depthFormat }) : 0;
     if (depthTexture) keep(depthTexture, { id: plainDepth, version: 0, format: depthFormat, usedIn: -1, hasMips: false });
     const draft = samples > 1 ? create({ ...size, format, samples }) : 0;
@@ -208,9 +208,9 @@ export const createImages = ({ engine, features, flush, turn, discard, shrink }:
     createScreen: (width: number, height: number): StoredTarget => {
       const size = { width, height, isTarget: true };
       return {
-        target: null, width, height, samples: 1, format: 'rgba8unorm', draft: 0, depthFormat: 'depth24plus', readDepth: 0, hasMips: false,
+        target: null, width, height, samples: 1, format: 'rgba8unorm', draft: 0, depthFormat: NEAR_ONE, readDepth: 0, hasMips: false,
         color: create({ ...size, format: 'rgba8unorm' }),
-        depth: create({ ...size, format: 'depth24plus' }),
+        depth: create({ ...size, format: NEAR_ONE }),
       };
     },
   };

@@ -15,7 +15,7 @@ fn main() {
   let r = pgn(fragCoord.xy);
   {
     let d = textureSampleLevel(tD, tDSampler, vU, 0.0).r;
-    let e = vec4f(vU * 2.0 - 1.0, d * 2.0 - 1.0, 1);
+    let e = vec4f(vU * 2.0 - 1.0, 1.0 - d * 2.0, 1);
     var p = uPM * e;
     if (uBx.w > 0.0) {
       let w = uIV * e;

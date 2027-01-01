@@ -30,6 +30,7 @@ import {
   SubtractEquation,
   ZeroFactor,
 } from 'three';
+import { NEAR_ONE } from './formats.ts';
 import type { Material } from 'three';
 
 const FACTORS: { [factor: number]: string } = {
@@ -88,14 +89,22 @@ export const describeBlend = (material: Material) => {
   };
 };
 
+/** Сравнения, когда глубина хранится наоборот. */
+const TURNED: { [compare: string]: string } = { less: 'greater', greater: 'less', 'less-equal': 'greater-equal', 'greater-equal': 'less-equal' };
+
 /** Выключенная проверка глубины в WebGL выключает и запись. */
-export const describeDepth = (material: Material, format: string) => ({
-  format,
-  write: material.depthTest && material.depthWrite,
-  compare: material.depthTest ? COMPARES[material.depthFunc] : 'always',
-  bias: material.polygonOffset ? material.polygonOffsetUnits : 0,
-  slope: material.polygonOffset ? material.polygonOffsetFactor : 0,
-});
+export const describeDepth = (material: Material, format: string) => {
+  const compare = material.depthTest ? COMPARES[material.depthFunc] : 'always';
+  const isTurned = format === NEAR_ONE;
+  const shift = (value: number) => (material.polygonOffset && value ? (isTurned ? -value : value) : 0);
+  return {
+    format,
+    write: material.depthTest && material.depthWrite,
+    compare: isTurned ? (TURNED[compare] ?? compare) : compare,
+    bias: shift(material.polygonOffsetUnits),
+    slope: shift(material.polygonOffsetFactor),
+  };
+};
 
 export const describeCull = ({ side }: Material) => (side === DoubleSide ? null : side === BackSide ? 'front' : 'back');
 

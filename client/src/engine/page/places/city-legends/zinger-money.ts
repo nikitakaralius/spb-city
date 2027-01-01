@@ -135,6 +135,7 @@ export const zingerMoneyScene: Scene = {
         {
           bone: noteBone,
           y: -0.17,
+          z: 0.004,
         },
         0.74,
         0.34,
@@ -144,6 +145,7 @@ export const zingerMoneyScene: Scene = {
         {
           bone: noteBone,
           y: -0.17,
+          z: -0.004,
           a: 180,
         },
         0.74,

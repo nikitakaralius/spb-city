@@ -7,7 +7,7 @@ uniform uPx: vec2f;
 
 fn z(u: vec2f) -> f32 {
   let d = textureSampleLevel(tD, tDSampler, u, 0.0).r;
-  return uNF.x * uNF.y / (uNF.y - d * (uNF.y - uNF.x));
+  return uNF.x * uNF.y / (uNF.x + d * (uNF.y - uNF.x));
 }
 
 fn ps(u: vec2f, d: f32) -> vec3f {

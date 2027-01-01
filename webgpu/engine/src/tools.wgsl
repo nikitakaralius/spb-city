@@ -21,9 +21,9 @@ fn shown(place: vec4f) -> vec4f {
 // сквозь прозрачное видно страницу под холстом
 @fragment fn present_clear(in: Corner) -> @location(0) vec4f { return shown(in.place); }
 
-@vertex fn far(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
+@vertex fn far(@builtin(vertex_index) i: u32, @builtin(instance_index) depth: u32) -> @builtin(position) vec4f {
   let uv = vec2f(f32((i << 1) & 2), f32(i & 2));
-  return vec4f(uv * 2. - 1., 1., 1.);
+  return vec4f(uv * 2. - 1., f32(depth), 1.);
 }
 
 @fragment fn white() -> @location(0) vec4f { return vec4f(1.); }

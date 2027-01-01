@@ -35,9 +35,15 @@ const NAMES: { [format: number]: { [type: number]: string } } = {
   [RedFormat]: { [UnsignedByteType]: 'r8unorm', [HalfFloatType]: 'r16float', [FloatType]: 'r32float' },
 };
 
+/**
+ * В этом виде глубина хранится наоборот: 1 у глаз, 0 вдали. Мелкие числа с плавающей точкой точнее,
+ * и поверхности за сотни метров друг от друга отличимы. Тени и карта высот хранят как обычно.
+ */
+export const NEAR_ONE = 'depth32float';
+
 /** Вид картинки в видеокарте. Три числа в 11 битах умеют рисовать не все, остальным даём шестнадцать. */
 export const textureFormat = ({ format, type }: Pick<Texture, 'format' | 'type'>, hasSmallFloats: boolean) => {
-  if (format === DepthFormat) return type === UnsignedShortType ? 'depth16unorm' : 'depth24plus';
+  if (format === DepthFormat) return type === UnsignedShortType ? 'depth16unorm' : type === FloatType ? NEAR_ONE : 'depth24plus';
   const name = NAMES[format]?.[type];
   if (!name) throw new Error(`Картинка вида ${format}/${type} движку незнакома`);
   return name === 'rg11b10ufloat' && !hasSmallFloats ? 'rgba16float' : name;

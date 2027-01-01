@@ -27,7 +27,7 @@ fn main() {
       let a = f32(i) * 2.4;
       let u = uSp.xy + vec2f(cos(a), sin(a)) * sqrt(f32(i) / 16.0) * 0.008;
       if (u.x > 0.0 && u.x < 1.0 && u.y > 0.0 && u.y < 1.0) {
-        vS += step(0.9999, textureSampleLevel(tD, tDSampler, u, 0.0).r) / 16.0;
+        vS += step(textureSampleLevel(tD, tDSampler, u, 0.0).r, 0.0001) / 16.0;
       }
     }
   }

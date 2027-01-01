@@ -331,7 +331,9 @@ impl Gpu {
     fn begin(&self, encoder: &mut CommandEncoder, pass: &Pass, timestamp_writes: Option<RenderPassTimestampWrites>) -> RenderPass<'static> {
         let color = (pass.color != 0).then(|| self.images.get(pass.color).target(pass.layer, 0));
         let resolve = (pass.resolve != 0).then(|| self.images.get(pass.resolve).target(0, 0));
-        let depth = (pass.depth != 0).then(|| self.images.get(pass.depth).target(0, 0));
+        let depth = (pass.depth != 0).then(|| self.images.get(pass.depth));
+        let farthest = depth.map_or(1., Image::farthest);
+        let depth = depth.map(|depth| depth.target(0, 0));
         let [r, g, b, a] = pass.background.map(f64::from);
         let depth_slice = if pass.color != 0 { self.images.get(pass.color).slice(pass.layer) } else { None };
         let color = color.as_ref().map(|view| RenderPassColorAttachment {
@@ -349,7 +351,7 @@ impl Gpu {
                 depth_stencil_attachment: depth.as_ref().map(|view| RenderPassDepthStencilAttachment {
                     view,
                     depth_ops: Some(Operations {
-                        load: if pass.clears_depth { LoadOp::Clear(1.) } else { LoadOp::Load },
+                        load: if pass.clears_depth { LoadOp::Clear(farthest) } else { LoadOp::Load },
                         store: if pass.drops_depth { StoreOp::Discard } else { StoreOp::Store },
                     }),
                     stencil_ops: None,

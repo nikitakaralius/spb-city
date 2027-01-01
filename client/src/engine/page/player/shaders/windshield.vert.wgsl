@@ -10,4 +10,5 @@ fn main() {
   vR = q.xyz;
   vG = aB;
   clipPosition = uVR * q;
+  clipPosition.z -= clipPosition.w;
 }

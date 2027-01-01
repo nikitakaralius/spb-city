@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PerspectiveCamera, Vector3, Vector4 } from 'three';
-import { eyeClipOf } from '../../../src/engine/page/gpu/eye-clip.ts';
+import { eyeClipOf, fromFarthest } from '../../../src/engine/page/gpu/eye-clip.ts';
 
 /** Складывает так же, как видеокарта: каждое число округлено до одинарной точности. */
 const onGpu = (rows: number[], offset: number[], clip: number) =>
@@ -25,4 +25,20 @@ test('EyeClipOf_CameraKilometresAway_KeepsPlaceExact', () => {
   const { elements } = viewProjection;
   const depth = onGpu([elements[2], elements[6], elements[10]], offset, clip.z);
   assert.ok(Math.abs(depth - exact.z) < 2e-6);
+});
+
+test('FromFarthest_WallsMetresApartFarAway_StayDistinctOnGpu', () => {
+  // Arrange
+  const camera = new PerspectiveCamera(60, 16 / 9, 0.12, 14000);
+  const depthAt = (distance: number) => {
+    const { elements } = toClip;
+    return Math.fround(onGpu([elements[10]], [-distance], elements[14]) / -distance);
+  };
+
+  // Act
+  const toClip = fromFarthest(camera.projectionMatrix);
+
+  // Assert
+  assert.ok(depthAt(3000) > depthAt(3000.01));
+  assert.ok(Math.abs(depthAt(14000)) < 1e-9);
 });

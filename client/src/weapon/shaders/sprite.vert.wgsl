@@ -8,5 +8,5 @@ out q: vec2f;
 fn main() {
   c = color;
   q = corner;
-  clipPosition = position;
+  clipPosition = vec4f(position.xy, position.z - position.w, position.w);
 }

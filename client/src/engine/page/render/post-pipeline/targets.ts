@@ -1,12 +1,12 @@
 import { cityGraphics } from '../../driving/graphics.ts';
 import {
   DepthTexture,
+  FloatType,
   HalfFloatType,
   LinearFilter,
   RGBFormat,
   RGFormat,
   UnsignedInt101111Type,
-  UnsignedIntType,
   WebGLRenderTarget,
 } from 'three';
 import { deviceModeFlags, gs } from '../../ui/graphics-settings.ts';
@@ -97,7 +97,7 @@ export function createTargets({ uniforms, sharedUniforms }: PostTargetsParts) {
       samples,
       ...(!frame.useTaa && (samples || gs.refl < 2) ? hdrFormat : {}),
     });
-    target.depthTexture = new DepthTexture(width, height, UnsignedIntType);
+    target.depthTexture = new DepthTexture(width, height, FloatType);
     return target;
   };
   const resize = (width: number, height: number, tier: number, low: number, upscale: number, isMinimal?: Flag) => {

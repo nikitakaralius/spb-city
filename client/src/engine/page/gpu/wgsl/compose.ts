@@ -11,6 +11,7 @@ const PASS = [
   { name: 'cameraPosition', kind: 'vec3', count: 0 },
   { name: 'viewportSize', kind: 'vec2', count: 0 },
   { name: 'eyeClip', kind: 'vec4', count: 0 },
+  { name: 'depthTurn', kind: 'vec2', count: 0 },
 ];
 
 /** Общие значения игры, затем значения прохода. Раскладка одна на все шейдеры. */
@@ -67,8 +68,8 @@ const SQUARE = `  let corner = vec2f(vec2u(given_corner & 1u, given_corner >> 1u
   clipPosition = vec4f(clipPosition.xy + corner * pointSize / game.viewportSize * clipPosition.w, clipPosition.zw);
 `;
 
-/** Строки картинки в памяти идут снизу вверх, а глубина от нуля до единицы. */
-const PLACE = 'vec4f(clipPosition.x, -clipPosition.y, (clipPosition.z + clipPosition.w) * 0.5, clipPosition.w)';
+/** Строки картинки в памяти идут снизу вверх, а z шейдеры считают от дальней границы: там он ноль, ближе меньше нуля. */
+const PLACE = 'vec4f(clipPosition.x, -clipPosition.y, dot(clipPosition.zw, game.depthTurn), clipPosition.w)';
 
 /** Собирает из пары шейдеров игры готовые модули и описывает, какие данные им нужны. */
 export const composeShaders = (
@@ -102,7 +103,7 @@ export const composeShaders = (
   ][]);
 
   const head = (parts: Declaration[], isVertex: boolean) => {
-    const needsShared = (isVertex && isPoints) || shared.some(({ name }) => has(parts, name));
+    const needsShared = isVertex || shared.some(({ name }) => has(parts, name));
     const needsOwn = own.some(({ name }) => has(parts, name));
     const seen = images.flatMap(({ name, type }, i) =>
       has(parts, name)
@@ -212,6 +213,6 @@ ${results.length ? `  return Painted(${results.map(({ value }) => value).join(',
     })),
     attributes: attributes.map(({ name, kind, location }) => ({ name, kind, location })),
     is_points: isPoints,
-    uses_shared: isPoints || shared.length > 0,
+    uses_shared: true,
   };
 };

@@ -50,6 +50,11 @@ impl Image {
         Self { texture, view }
     }
 
+    /// Дальняя граница глубины: вид кадра хранит её наоборот, единица у глаз.
+    pub fn farthest(&self) -> f32 {
+        if self.texture.format() == TextureFormat::Depth32Float { 0. } else { 1. }
+    }
+
     /// Слой объёмной картинки выбирает сам проход, у остальных он уже выбран в виде.
     pub fn slice(&self, layer: u32) -> Option<u32> {
         (self.texture.dimension() == TextureDimension::D3).then_some(layer)

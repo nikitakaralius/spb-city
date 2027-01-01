@@ -164,6 +164,7 @@ impl Tools {
                 cache: None,
             })
         });
+        let farthest = depth.map_or(1, |depth| depth.farthest() as u32);
         let (view, depth) = (color.target(layer, 0), depth.map(|depth| depth.target(0, 0)));
         let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
             color_attachments: &[Some(RenderPassColorAttachment {
@@ -183,6 +184,7 @@ impl Tools {
         pass.set_pipeline(pipeline);
         pass.set_blend_constant(Color { r, g, b, a });
         pass.set_scissor_rect(rect.x, rect.y, rect.width, rect.height);
-        pass.draw(0..3, 0..1);
+        // номер экземпляра и есть глубина заливки
+        pass.draw(0..3, farthest..farthest + 1);
     }
 }

@@ -54,7 +54,6 @@ function createCarLightsMesh() {
         blendDst: OneMinusSrcAlphaFactor,
         polygonOffset: true,
         polygonOffsetFactor: -3,
-        polygonOffsetUnits: -12,
       },
     ),
   );
