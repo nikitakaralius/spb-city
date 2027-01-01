@@ -21,7 +21,7 @@ import { shiftVolume, toggleSound } from './sound-control.ts';
 import { toggleFireworks } from '../../places/river-festival.ts';
 import type { TimeOfDay } from '../../render/time-of-day.ts';
 
-/** клавиши смены режима: машина, полёт, пешком, катер, крыши */
+/** клавиши смены режима: машина, полёт, пешком, катер */
 const pressModeHotkey = (keyCode: string) => {
   if (keyCode == 'KeyF' && isCarEnabled) {
     enterCity();
@@ -38,10 +38,6 @@ const pressModeHotkey = (keyCode: string) => {
   if (keyCode == 'KeyB') {
     enterCity();
     requestMode(placementState.playerMode == 'boat' ? 'walk' : 'boat');
-  }
-  if (keyCode == 'KeyK') {
-    enterCity();
-    requestMode(placementState.playerMode == 'roof' ? 'walk' : 'roof');
   }
 };
 

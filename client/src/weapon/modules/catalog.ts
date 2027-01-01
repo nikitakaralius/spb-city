@@ -55,7 +55,7 @@ export const RACKS: Record<WeaponName, Rack> = {
     sight: sights('pistol', { native: 'reflex', irons: { sight: [0, 0.0425, 0.05], distance: 0.19, zoom: 0.12, about: { icon: { part: 'slide', above: 0.034 } } }, others: ['reflex'], rides: 'slide' }),
     muzzle: muzzles('pistol', { standard: 'Голый ствол', tip: -0.1 }),
     grip: lasers('pistol'),
-    magazine: magazines([0, -0.088, 0.04], { standard: 15, long: 24 }),
+    magazine: magazines([0, -0.088, 0.04], { standard: 15, long: 24, pistol: true }),
   },
   shotgun: {
     sight: sights('shotgun', { native: 'reflex', irons: { sight: [0, 0.056, 0.08], distance: 0.16, zoom: 0.12, about: { icon: { part: 'frame', above: 0.0435 } } }, others: ['reflex', 'holographic'] }),
@@ -66,7 +66,7 @@ export const RACKS: Record<WeaponName, Rack> = {
     sight: sights('beretta', { native: 'reflex', irons: { sight: [0, 0.0396, 0.04], distance: 0.2, zoom: 0.14, about: { icon: { part: 'slide', above: 0.034 } } }, others: ['reflex'], rides: 'slide' }),
     muzzle: muzzles('beretta', { standard: 'Голый ствол', tip: -0.12 }),
     grip: lasers('beretta'),
-    magazine: magazines([0, -0.105, 0.04], { standard: 12, long: 18 }),
+    magazine: magazines([0, -0.105, 0.04], { standard: 12, long: 18, pistol: true }),
   },
   mp9: {
     sight: sights('mp9', { native: 'collimator', irons: { sight: [0, 0.0424, 0.075], distance: 0.12, zoom: 0.16, about: { icon: { part: 'frame', above: 0.032 } } }, others: ['collimator', 'holographic'] }),

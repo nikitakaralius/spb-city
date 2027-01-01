@@ -71,6 +71,30 @@ test('Press_Running_SlidesFasterThanRunAndEndsInCrouch', () => {
   assert.equal(player.footwork.stance, 'crouch');
 });
 
+test('Run_HeavyWeapon_TiresAsFastAsLight', () => {
+  // Arrange
+  const tireWith = (load: number) => {
+    const player = enter({ battle: true });
+    for (let i = 0; i < 300; i++) {
+      player.footwork.run(true, load);
+      player.game.player.y += 7 * load * STEP;
+      player.frames(1);
+    }
+    let seconds = 5;
+    for (; player.footwork.run(true, load) && seconds < 30; seconds += STEP) {
+      player.game.player.y += 7 * load * STEP;
+      player.frames(1);
+    }
+    return seconds;
+  };
+
+  // Act
+  const [light, heavy] = [1.04, 0.9].map(tireWith);
+
+  // Assert
+  assert.ok(light < 30 && Math.abs(light - heavy) < 0.1, `${light} и ${heavy}`);
+});
+
 test('Slide_RunStillHeld_EndsOnFeet', () => {
   // Arrange
   const player = enter({ speed: 11 });

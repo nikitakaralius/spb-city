@@ -1517,9 +1517,6 @@ body:has(#top.m) #eye {
   .fam #top:not(.m) .g .b:first-child {
     flex-wrap: nowrap;
   }
-  .fam #top:not(.m) #mm:not(:has([data-m="car"][hidden])) [data-m="roof"]:not(.on) {
-    display: none;
-  }
   .fam #top:not(.m) .g .b:first-child button {
     padding: 0 9px;
   }

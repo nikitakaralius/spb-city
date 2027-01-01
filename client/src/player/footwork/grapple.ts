@@ -44,7 +44,7 @@ export function createGrapple(game: Game, world: Pick<Ballistics, 'trace'>, enab
   const enterRoof = (x: number, y: number, roof: number) => {
     const { pitch } = p;
     const keys = { ...game.keys };
-    game.roofIn(x, y, [x, y, roof]);
+    game.roofIn([x, y, roof]);
     Object.assign(game.keys, keys);
     p.pitch = pitch;
   };

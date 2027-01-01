@@ -88,13 +88,19 @@ export const bipods = (name: WeaponName): ModuleRow => ({
 
 const roundsOf = (count: number) => `${count} ${count % 10 > 1 && count % 10 < 5 && Math.floor(count / 10) !== 1 ? 'патрона' : 'патронов'}`;
 
+/** Маленький магазин лёгкий, большой тянет оружие вниз: с ним дольше всё. С большим магазином пистолета бежать легче, чем с автоматным. */
+const LIGHT = { reload: 0.75, aimTime: 0.92, pace: 1.04 };
+const HEAVY = { reload: 1.5, aimTime: 1.3, pace: 0.9 };
+const HEAVY_PISTOL = { ...HEAVY, pace: 0.95 };
+const HEAVY_TUBE = { aimTime: 1.25, pace: 0.95 };
+
 /** Сколько патронов входит в обычный магазин, в большой и, если он есть, в маленький. Оружие находят с самым маленьким. */
-export const magazines = (at: number[], { standard, long, short }: { standard: number; long: number; short?: number }): ModuleRow => ({
+export const magazines = (at: number[], { standard, long, short, pistol }: { standard: number; long: number; short?: number; pistol?: boolean }): ModuleRow => ({
   title: 'Магазин', side: 'right', at,
   options: [
-    ...(short ? [{ name: 'short', title: roundsOf(short), replaces: 'magazine', part: 'shortMagazine', good: ['быстрая перезарядка', 'быстрее вскидывается'], bad: ['мало патронов'], weapon: { capacity: short }, factors: { reload: 0.75, aimTime: 0.92 } }] : []),
+    ...(short ? [{ name: 'short', title: roundsOf(short), replaces: 'magazine', part: 'shortMagazine', good: ['быстрее бег', 'быстрее перезарядка', 'быстрее вскидывается'], bad: ['мало патронов'], weapon: { capacity: short }, factors: LIGHT }] : []),
     { name: 'standard', title: roundsOf(standard), replaces: 'magazine', part: 'magazine', good: short ? ['больше патронов'] : ['без минусов'], bad: short ? ['дольше перезаряжать'] : [] },
-    { name: 'long', title: roundsOf(long), replaces: 'magazine', part: 'longMagazine', good: [short ? 'больше всего патронов' : 'больше патронов'], bad: ['дольше перезаряжать', 'дольше целиться'], weapon: { capacity: long }, factors: { reload: 1.25, aimTime: 1.1 } },
+    { name: 'long', title: roundsOf(long), replaces: 'magazine', part: 'longMagazine', good: [short ? 'больше всего патронов' : 'больше патронов'], bad: ['медленнее бег', 'дольше перезаряжать', 'дольше целиться'], weapon: { capacity: long }, factors: pistol ? HEAVY_PISTOL : HEAVY },
   ],
 });
 
@@ -103,7 +109,7 @@ export const shells: ModuleRow = {
   title: 'Патроны', side: 'right', at: [0, 0.01, 0.13],
   options: [
     { name: 'standard', title: '7 патронов', part: null, good: ['без минусов'], bad: [] },
-    { name: 'long', title: '10 патронов', part: 'longTube', good: ['больше патронов'], bad: ['дольше целиться'], weapon: { capacity: 10 }, factors: { aimTime: 1.12 } },
+    { name: 'long', title: '10 патронов', part: 'longTube', good: ['больше патронов'], bad: ['медленнее бег', 'дольше целиться'], weapon: { capacity: 10 }, factors: HEAVY_TUBE },
     { name: 'carrier', title: 'Патронташ', part: 'carrier', good: ['быстрая перезарядка'], bad: ['сильнее качает'], factors: { reload: 0.72, sway: 1.15 } },
   ],
 };

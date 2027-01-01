@@ -7,7 +7,7 @@ export interface MenuKey {
 
 const TIP_KEYS = 5;
 const KEY_NAMES: Record<string, string> = { Space: 'Пробел', Backspace: '⌫' };
-const MODE_KEYS = new Set(['J', 'K', 'B', 'G', 'M', 'O']);
+const MODE_KEYS = new Set(['J', 'B', 'G', 'M', 'O']);
 /** Ходьбу и мышь знает каждый, а у E своя кнопка на экране. */
 const MENU_ONLY_KEYS = new Set(['H', 'Q', 'WASD', 'мышь', 'E']);
 const ARMED_MODES = new Set(['walk', 'roof', 'top', 'boat']);

@@ -24,8 +24,8 @@ interface Assembled {
 
 export type Modules = ReturnType<typeof createModules>;
 
-/** climb: увод взгляда, kick: толчок оружия, cone: разброс в прицеле, hip: от бедра, sway: качание прицела. */
-const PLAIN = { climb: 1, kick: 1, cone: 1, hip: 1, sway: 1, flash: 1, aimTime: 1, reload: 1 };
+/** climb: увод взгляда, kick: толчок оружия, cone: разброс в прицеле, hip: от бедра, sway: качание прицела, pace: скорость бега. */
+const PLAIN = { climb: 1, kick: 1, cone: 1, hip: 1, sway: 1, flash: 1, aimTime: 1, reload: 1, pace: 1 };
 
 const optionOf = (rack: Rack, slot: string, name: string) => rack[slot].options.find((option) => option.name === name)!;
 

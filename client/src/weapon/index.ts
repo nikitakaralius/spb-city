@@ -232,6 +232,8 @@ export const startWeapon = (game: Game, { people, gunModels, witness, onShot, as
     if (name) voice.play('raise', name);
   };
 
+  const agility = () => (armed() ? modules.factors(state.name!).pace : 1);
+
   const select = (chosen: WeaponName) => {
     if (arsenal.has(chosen)) hold(state.name === chosen ? null : chosen);
   };
@@ -395,7 +397,9 @@ export const startWeapon = (game: Game, { people, gunModels, witness, onShot, as
     },
     drawMap: loot.drawMap,
     usable, select, pull, release, reload,
-    boost: sprint.boost,
+    boost: () => sprint.boost() * agility(),
+    /** Во сколько раз игрок с этим оружием бежит быстрее или медленнее обычного. */
+    agility,
     lookSpeed: () => (bench.open || loot.searching ? 0 : armed() ? 1 - viewNow().zoom * aim.value : 1),
     walkSpeed: () => (armed() ? 1 - (1 - WALK) * aim.value : 1),
     /** Целится ли игрок. */

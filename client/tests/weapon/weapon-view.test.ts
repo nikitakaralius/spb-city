@@ -456,7 +456,7 @@ test('Running_WeaponPutAwayWhileAimHeld_IsAllowed', async () => {
 
 test('Boost_ShiftPressedTwice_SpeedsUpRun', async () => {
   // Arrange
-  const rig = await armed('rifle');
+  const rig = await armed('pistol');
   rig.weapon.running(true, 1);
   const usual = rig.weapon.boost();
 
@@ -468,6 +468,20 @@ test('Boost_ShiftPressedTwice_SpeedsUpRun', async () => {
 
   // Assert
   assert.deepEqual([usual, rig.weapon.boost()], [1, 1.2]);
+});
+
+test('Boost_BigMagazine_SlowsRunOnlyInHands', async () => {
+  // Arrange
+  const rig = await armed('rifle');
+  const small = rig.weapon.boost();
+
+  // Act
+  rig.weapon.modules.fit('rifle', 'magazine', 'long');
+  const big = rig.weapon.boost();
+  rig.weapon.select('pistol');
+
+  // Assert
+  assert.deepEqual([small, big, rig.weapon.boost()], [1.04, 0.9, 1]);
 });
 
 test('View_NoWeaponInHands_LeavesCameraAlone', async () => {

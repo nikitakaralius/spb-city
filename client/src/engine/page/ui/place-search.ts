@@ -6,7 +6,7 @@ import { startMotorcade } from '../traffic/street-traffic.ts';
 import { goToNearestFind, goToPlace, player } from '../player/placement.ts';
 import { isInsideBuilding, isInsideLandmark } from '../player/collision.ts';
 import { groundHeightAt, isWaterAt, roadsNear } from '../city/ground-height.ts';
-import { climbColonnade, climbRoof } from '../player/roof-mode.ts';
+import { climbColonnade } from '../player/roof-mode.ts';
 import { hudState } from './hud.ts';
 import { rideNearestTram } from '../player/tram-mode.ts';
 import { enterMetro, metroModeState } from '../player/metro-mode.ts';
@@ -94,13 +94,6 @@ export function searchPlaces(queryText: string) {
   if (/^(корт|сирен|мигал|полиц|депут)/.test(query)) {
     results.push(motorcadeOption);
   }
-  const roofOption = {
-    title: 'Подняться на крышу',
-    run: () => climbRoof(),
-  };
-  if (/^(крыш|на крыш|подня)/.test(query)) {
-    results.push(roofOption);
-  }
   const metroOption = {
     title: 'Спуститься в метро',
     run: () =>
@@ -158,7 +151,6 @@ export function searchPlaces(queryText: string) {
       motorcadeOption,
       colonnadeOption,
       metroOption,
-      roofOption,
       ...VIEWPOINTS.map((viewpoint, unusedIndex) => ({
         title: viewpoint[0],
         viewpoint,
