@@ -17,6 +17,8 @@ export interface StoredBuffer {
   size: number;
   places: number;
   isNormalized: boolean;
+  /** удалён: пользоваться им больше нельзя */
+  isGone: boolean;
 }
 
 export interface Column {
@@ -37,6 +39,8 @@ export interface Layout {
   columns: { [attribute: string]: Column };
   /** по чему видно, что столбцы сетки заменили */
   attributes: (BufferAttribute | InterleavedBufferAttribute)[];
+  /** сетку удалили: если её нарисуют снова, всё загружается заново */
+  isGone: boolean;
 }
 
 const bytesOf = (array: TypedArray) => new Uint8Array(array.buffer, array.byteOffset, array.byteLength);
@@ -95,6 +99,7 @@ export const createBuffers = ({ engine, flush, turn, discard }: Parts) => {
     if (buffer && buffer.version === source.version) return buffer;
     const array = source.array as TypedArray;
     if (buffer && array.length && buffer.bytes !== array.byteLength) {
+      buffer.isGone = true;
       discard(buffer.id);
       buffer = undefined;
     }
@@ -105,7 +110,7 @@ export const createBuffers = ({ engine, flush, turn, discard }: Parts) => {
       const places = isSingle ? vertexFormat(array, size, isNormalized).size : size;
       const bytes = (array.byteLength / size) * places;
       const id = engine.buffer(Math.max(4, bytes), isIndex);
-      buffer = { id, version: -1, bytes: array.byteLength, usedIn: -1, rows: source.count, size, places, isNormalized };
+      buffer = { id, version: -1, bytes: array.byteLength, usedIn: -1, rows: source.count, size, places, isNormalized, isGone: false };
       stored.set(source, buffer);
     }
     upload(source, buffer);
@@ -116,6 +121,7 @@ export const createBuffers = ({ engine, flush, turn, discard }: Parts) => {
     const buffer = stored.get(source);
     if (!buffer) return;
     stored.delete(source);
+    buffer.isGone = true;
     discard(buffer.id);
   };
 
@@ -123,6 +129,8 @@ export const createBuffers = ({ engine, flush, turn, discard }: Parts) => {
     target.removeEventListener('dispose', forgetGeometry);
     if (target.index) forget(target.index);
     for (const name in target.attributes) forget(sourceOf(target.attributes[name] as BufferAttribute));
+    const layout = layouts.get(target);
+    if (layout) layout.isGone = true;
     layouts.delete(target);
   };
 
@@ -149,7 +157,7 @@ export const createBuffers = ({ engine, flush, turn, discard }: Parts) => {
     }
     let id = ids.get(key);
     if (!id) ids.set(key, (id = ids.size + 1));
-    return { id, key, columns, attributes };
+    return { id, key, columns, attributes, isGone: false };
   };
 
   const isSame = (layout: Layout, geometry: BufferGeometry) => {
@@ -160,14 +168,15 @@ export const createBuffers = ({ engine, flush, turn, discard }: Parts) => {
 
   return {
     store,
-    /** Раскладка вершин сетки. */
-    layoutOf: (geometry: BufferGeometry) => {
-      let layout = layouts.get(geometry);
-      if (layout && isSame(layout, geometry)) return layout;
-      if (!layout) geometry.addEventListener('dispose', forgetGeometry as () => void);
-      layout = readLayout(geometry);
+    /** Раскладка вершин сетки. last: какой она была в прошлый раз. */
+    layoutOf: (geometry: BufferGeometry, last?: Layout) => {
+      if (last && !last.isGone && isSame(last, geometry)) return last;
+      if (!last || last.isGone) geometry.addEventListener('dispose', forgetGeometry as () => void);
+      const layout = readLayout(geometry);
       layouts.set(geometry, layout);
       return layout;
     },
   };
 };
+
+export type Buffers = ReturnType<typeof createBuffers>;

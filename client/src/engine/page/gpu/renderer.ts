@@ -1,6 +1,7 @@
 import { AdditiveBlending, Color, CustomBlending, Matrix4, SRGBColorSpace, Vector3 } from 'three';
 import { createBuffers } from './buffers.ts';
 import { readGpuName } from './gpu-name.ts';
+import { createDraws } from './draws.ts';
 import { createImages } from './images.ts';
 import { createOverlay } from './overlay.ts';
 import { createPipelineBuilder } from './pipeline-builder.ts';
@@ -19,6 +20,7 @@ import type { Item, OpaqueSort } from './scene.ts';
 import type { Program } from './programs.ts';
 import type { Question } from './questions.ts';
 import type { Layout, StoredBuffer } from './buffers.ts';
+import type { Draw, Known, Pair } from './draws.ts';
 import type { Kind } from './slicing.ts';
 import type { StoredImage, StoredTarget } from './images.ts';
 
@@ -36,6 +38,10 @@ interface Use {
   turn: number;
   pipeline: number;
   mirrored: number;
+  /** для какой картинки собран конвейер */
+  format: string;
+  depthFormat: string;
+  samples: number;
   state: number | string;
   version: number;
   isSoft: boolean;
@@ -44,6 +50,7 @@ interface Use {
   kind: Kind | null;
   classes: string;
   images: StoredImage[];
+  samplers: number[];
   groups: Map<string, number>;
   bindings: number;
   /** числа материала в буфере, -1 пока не записаны */
@@ -63,12 +70,7 @@ interface Rect {
 interface Ready {
   use: Use;
   item: Item;
-  buffers: StoredBuffer[];
-  /** шаг строк: по нему точки сдвигаются к своему началу, а гирлянда к своему дереву */
-  strides: number[];
-  isPerInstance: boolean[];
-  index: StoredBuffer | null;
-  isWide: boolean;
+  draw: Draw;
   first: number;
   count: number;
   instances: number;
@@ -168,7 +170,8 @@ export const createRenderer = (engine: Engine, canvas: HTMLCanvasElement, shared
   const toScreen = new Matrix4();
   const nothing = engine.buffer(16, false);
   engine.write_buffer(nothing, 0, new Uint8Array(new Float32Array([0, 0, 0, 1]).buffer));
-  const zero: StoredBuffer = { id: nothing, version: 0, bytes: 16, usedIn: -1, rows: Infinity, size: 4, places: 4, isNormalized: false };
+  const zero: StoredBuffer = { id: nothing, version: 0, bytes: 16, usedIn: -1, rows: Infinity, size: 4, places: 4, isNormalized: false, isGone: false };
+  const draws = createDraws<Use>(buffers, zero);
 
   let screen = images.createScreen(canvas.width, canvas.height);
   const whole = (to: StoredTarget): Rect => ({ x: 0, y: 0, width: to.width, height: to.height });
@@ -292,53 +295,68 @@ export const createRenderer = (engine: Engine, canvas: HTMLCanvasElement, shared
 
   const createUse = (material: ShaderMaterial, program: Program, layout: Layout, isSoft: boolean): Use => ({
     layout, isSoft, version: material.version, kind: slicing.kindOf(material.vertexShader),
-    program, pass: -1, turn: -1, pipeline: 0, mirrored: 0, state: '', classes: '', images: [], groups: new Map(), bindings: 0, own: -1, shared: 0,
+    program, pass: -1, turn: -1, pipeline: 0, mirrored: 0, format: '', depthFormat: '', samples: 0, state: '', classes: '', images: [], samplers: [], groups: new Map(), bindings: 0, own: -1, shared: 0,
     matrix: program.own.find(({ name }) => name === 'modelMatrix') ?? null,
     overrides: program.uses_shared ? gameFields.filter(({ name }) => material.uniforms[name] && material.uniforms[name] !== sharedUniforms[name] && !program.own.some((field) => field.name === name)) : [],
   });
 
+  /** Подключает картинки, если хоть одна сменилась. */
+  const bind = (use: Use, { uniforms }: ShaderMaterial) => {
+    const { textures } = use.program;
+    let isSame = use.bindings > 0;
+    for (let i = 0; i < textures.length; i++) {
+      const { name, kind } = textures[i];
+      const texture = uniforms[name]?.value as Texture | null | undefined;
+      const image = images.store(texture, kind, at.to);
+      const sampler = images.sampler(texture, images.classOf(image, kind));
+      if (isSame && use.images[i] === image && use.samplers[i] === sampler) continue;
+      isSame = false;
+      use.images[i] = image;
+      use.samplers[i] = sampler;
+    }
+    if (isSame) return;
+    use.classes = use.images.map((image, i) => images.classOf(image, textures[i].kind)).join('');
+    const key = use.images.map(({ id }, i) => `${id}:${use.samplers[i]}`).join();
+    use.bindings = use.groups.get(key) ?? 0;
+    if (use.bindings) return;
+    use.bindings = engine.bindings(use.program.id, use.classes, Uint32Array.from(use.images, ({ id }) => id), Uint32Array.from(use.samplers));
+    use.groups.set(key, use.bindings);
+  };
+
   const refreshUse = (use: Use, material: ShaderMaterial) => {
     use.pass = pass;
     use.own = -1;
-    const { program } = use;
-    const bound = program.textures.map(({ name, kind }) => {
-      const texture = material.uniforms[name]?.value as Texture | null | undefined;
-      const image = images.store(texture, kind, at.to);
-      const letter = images.classOf(image, kind);
-      return { image, letter, sampler: images.sampler(texture, letter) };
-    });
-    use.images = bound.map(({ image }) => image);
-    use.classes = bound.map(({ letter }) => letter).join('');
-    const textures = bound.map(({ image, sampler }) => `${image.id}:${sampler}`).join();
-    use.bindings = use.groups.get(textures) ?? 0;
-    if (!use.bindings) {
-      use.bindings = engine.bindings(
-        program.id,
-        use.classes,
-        Uint32Array.from(bound, ({ image }) => image.id),
-        Uint32Array.from(bound, ({ sampler }) => sampler),
-      );
-      use.groups.set(textures, use.bindings);
-    }
-    use.state = stateKey(material);
-    use.pipeline = programs.pipelineFor(program, material, use.state, use.classes, at.to, false, !renderer.sortObjects);
-    use.mirrored = 0;
+    const { classes } = use;
+    bind(use, material);
+    const state = stateKey(material);
+    const { format, depthFormat, samples } = at.to;
+    if (use.pipeline && use.state === state && use.classes === classes && use.format === format && use.depthFormat === depthFormat && use.samples === samples) return;
+    Object.assign(use, { state, format, depthFormat, samples, mirrored: 0 });
+    use.pipeline = programs.pipelineFor(use.program, material, state, use.classes, at.to, false, !renderer.sortObjects);
   };
 
-  const useOf = (material: ShaderMaterial, geometry: BufferGeometry) => {
-    const layout = buffers.layoutOf(geometry);
+  const findUse = (material: ShaderMaterial, layout: Layout, isSoft: boolean) => {
     let known = uses.get(material);
     if (!known) uses.set(material, (known = []));
-    const isSoft = material.alphaToCoverage && at.to.samples > 1;
-    let use: Use | undefined;
-    for (const one of known) if (one.layout.id === layout.id && one.isSoft === isSoft && one.version === material.version) use = one;
-    if (!use) {
-      const program = programs.programFor(material, layout, isSoft);
-      if (!program) return null;
-      known.push((use = createUse(material, program, layout, isSoft)));
-    }
-    if (use.pass !== pass) refreshUse(use, material);
+    for (const use of known) if (use.layout.id === layout.id && use.isSoft === isSoft && use.version === material.version) return use;
+    const program = programs.programFor(material, layout, isSoft);
+    if (!program) return null;
+    const use = createUse(material, program, layout, isSoft);
+    known.push(use);
     return use;
+  };
+
+  const pairOf = (known: Known<Use>, material: ShaderMaterial): Pair<Use> | null => {
+    const isSoft = material.alphaToCoverage && at.to.samples > 1;
+    let pair: Pair<Use> | undefined;
+    for (const one of known.pairs) if (one.material === material && one.use.isSoft === isSoft && one.use.version === material.version) pair = one;
+    if (!pair) {
+      const use = findUse(material, known.layout, isSoft);
+      if (!use) return null;
+      pair = draws.pair(known, material, use);
+    }
+    if (pair.use.pass !== pass) refreshUse(pair.use, material);
+    return pair;
   };
 
   /** Всё, что может отправить накопленное раньше времени, делается до первой команды прохода. */
@@ -348,69 +366,95 @@ export const createRenderer = (engine: Engine, canvas: HTMLCanvasElement, shared
     const isInstanced = (geometry as InstancedBufferGeometry).isInstancedBufferGeometry;
     let instances = isInstanced ? (geometry as InstancedBufferGeometry).instanceCount : 1;
     if (!(instances > 0)) return null;
-    let use = useOf(material, geometry);
-    if (!use?.pipeline) {
+    const known = draws.knownOf(geometry);
+    let pair = pairOf(known, material);
+    if (!pair?.use.pipeline) {
       // полный материал ещё собирается: пока показываем упрощённый
       const { mainMaterial, liteMaterial } = item.object.userData as { mainMaterial?: Material; liteMaterial?: ShaderMaterial };
       if (!liteMaterial || material !== mainMaterial) return null;
       item.material = material = liteMaterial;
-      use = useOf(material, geometry);
-      if (!use?.pipeline) return null;
+      pair = pairOf(known, material);
+      if (!pair?.use.pipeline) return null;
     }
+    const { use } = pair;
     const { drawRange } = geometry;
     const rows = geometry.index?.count ?? 0;
     const first = Math.max(0, drawRange.start, group?.start ?? 0);
+    const wanted = Math.min(drawRange.start + drawRange.count, group ? group.start + group.count : Infinity);
     // нарезать надо до загрузки: после неё игра выбрасывает массивы
-    const layout = buffers.layoutOf(geometry);
-    const last = Math.min(drawRange.start + drawRange.count, rows, group ? group.start + group.count : Infinity);
-    const ranges = use.kind && slicing.seen(use.kind, item.object, geometry, layout.attributes, material.uniforms, toScreen, pass, isInstanced ? 0 : first, isInstanced ? instances : last - first);
+    const ranges = use.kind && slicing.seen(use.kind, item.object, geometry, known, material.uniforms, toScreen, pass, isInstanced ? 0 : first, isInstanced ? instances : Math.min(wanted, rows) - first);
     if (ranges?.length === 0) return null;
-    const { columns } = layout;
-    const stored: StoredBuffer[] = [];
-    const strides: number[] = [];
-    const isPerInstance: boolean[] = [];
-    let vertices = Infinity;
-    for (const name of use.program.rowNames) {
-      if (name === null) {
-        stored.push(zero);
-      } else {
-        const { source, isInstanced: isOwn, stride } = columns[name];
-        strides[stored.length] = stride;
-        isPerInstance[stored.length] = isOwn;
-        const attribute = geometry.attributes[name];
-        const buffer = buffers.store(source, false, attribute.itemSize, attribute.normalized);
-        stored.push(buffer);
-        if (isOwn) instances = Math.min(instances, buffer.rows);
-        else vertices = Math.min(vertices, buffer.rows);
-      }
-    }
-    const index = geometry.index ? buffers.store(geometry.index, true, 1, false) : null;
-    const limit = geometry.index ? geometry.index.count : Math.min(vertices, geometry.attributes.position?.count ?? Infinity);
-    const end = Math.min(drawRange.start + drawRange.count, limit, group ? group.start + group.count : Infinity);
-    const count = end - first;
+    const draw = draws.drawOf(pair, known, geometry);
+    instances = Math.min(instances, draw.instances);
+    const limit = geometry.index ? geometry.index.count : Math.min(draw.vertices, geometry.attributes.position?.count ?? Infinity);
+    const count = Math.min(wanted, limit) - first;
     if (!(count > 0) || count === Infinity || !(instances > 0)) return null;
-    return { ranges, use, item, buffers: stored, strides, isPerInstance, index, isWide: geometry.index?.array instanceof Uint32Array, first, count, instances };
+    return { ranges, use, item, draw, first, count, instances };
   };
 
   const ownFor = (use: Use, { material, object }: Item) => {
     const { program, matrix } = use;
     if (!program.own_size) return 0;
-    if (use.own < 0) {
-      use.own = list.take(program.own_size);
+    let start = use.own;
+    if (start < 0) {
+      start = use.own = list.take(program.own_size);
       const { uniforms } = material as ShaderMaterial;
-      for (const field of program.own) if (field !== matrix) writeValue(list.numbers, use.own, field, uniforms[field.name]?.value);
-      if (!matrix) return use.own;
-      list.numbers.floats.set(object.matrixWorld.elements, use.own + matrix.offset);
-      return use.own;
+      for (const field of program.own) if (field !== matrix) writeValue(list.numbers, start, field, uniforms[field.name]?.value);
+    } else if (matrix) {
+      start = list.copy(use.own, program.own_size);
     }
-    if (!matrix) return use.own;
-    const start = list.take(program.own_size);
-    list.numbers.floats.copyWithin(start, use.own, use.own + program.own_size);
-    list.numbers.floats.set(object.matrixWorld.elements, start + matrix.offset);
+    if (matrix) {
+      const { floats } = list.numbers;
+      const { elements } = object.matrixWorld;
+      for (let i = 0; i < 16; i++) floats[start + matrix.offset + i] = elements[i];
+    }
     return start;
   };
 
-  const emit = ({ use, item, buffers: stored, strides, isPerInstance, index, isWide, first, count, instances, ranges }: Ready) => {
+  /** Начало команды рисования: всё, кроме участков. */
+  const pushDraw = ({ use, draw: { buffers: stored, index, indexSource } }: Ready, pipeline: number, own: number, calls: number) => {
+    const size = stored.length;
+    const start = commands.reserve(9 + size * 2);
+    const words = commands.integers;
+    words[start] = DRAW;
+    words[start + 1] = pipeline;
+    words[start + 2] = use.bindings;
+    words[start + 3] = use.shared * 4;
+    words[start + 4] = own * 4;
+    words[start + 5] = index?.id ?? 0;
+    words[start + 6] = indexSource?.array instanceof Uint32Array ? 4 : 2;
+    words[start + 7] = size;
+    words[start + 8] = calls;
+    for (let i = 0; i < size; i++) {
+      stored[i].usedIn = turn;
+      words[start + 9 + i * 2] = stored[i].id;
+      words[start + 10 + i * 2] = 0;
+    }
+    if (index) index.usedIn = turn;
+    return start + 9;
+  };
+
+  const pushCall = (first: number, count: number, instance: number, instances: number) => {
+    const start = commands.reserve(4);
+    const words = commands.integers;
+    words[start] = first;
+    words[start + 1] = count;
+    words[start + 2] = instance;
+    words[start + 3] = instances;
+  };
+
+  /** Точки рисуются квадратами, поэтому каждому экземпляру свой вызов со сдвинутыми строками. */
+  const pushPoints = (ready: Ready, pipeline: number, own: number) => {
+    const { draw: { strides, isPerInstance }, first, count, instances } = ready;
+    for (let copy = 0; copy < instances; copy++) {
+      const rows = pushDraw(ready, pipeline, own, 1);
+      for (let i = 0; i < strides.length; i++) commands.integers[rows + i * 2 + 1] = (isPerInstance[i] ? copy : first) * strides[i];
+      pushCall(0, 4, 0, count);
+    }
+  };
+
+  const emit = (ready: Ready) => {
+    const { use, item, first, count, instances, ranges } = ready;
     const { object, material } = item;
     if (use.turn !== turn || use.own < 0) {
       use.turn = turn;
@@ -426,18 +470,14 @@ export const createRenderer = (engine: Engine, canvas: HTMLCanvasElement, shared
     visibility?.begin();
     const own = ownFor(use, item);
     const isPoints = use.program.is_points;
-    const isSliced = (item.geometry as InstancedBufferGeometry).isInstancedBufferGeometry;
-    for (const buffer of stored) buffer.usedIn = turn;
-    for (let copy = 0; copy < (isPoints ? instances : 1); copy++) {
-      commands.push(DRAW, pipeline, use.bindings, use.shared * 4, own * 4);
-      commands.push(index?.id ?? 0, isWide ? 4 : 2, stored.length, ranges ? ranges.length / 2 : 1);
-      for (let i = 0; i < stored.length; i++) commands.push(stored[i].id, isPoints ? (isPerInstance[i] ? copy : first) * (strides[i] ?? 0) : 0);
-      if (isPoints) commands.push(0, 4, 0, count);
-      else if (!ranges) commands.push(first, count, 0, instances);
-      else if (isSliced) for (let i = 0; i < ranges.length; i += 2) commands.push(first, count, ranges[i], ranges[i + 1]);
-      else for (let i = 0; i < ranges.length; i += 2) commands.push(ranges[i], ranges[i + 1], 0, instances);
+    if (isPoints) {
+      pushPoints(ready, pipeline, own);
+    } else {
+      pushDraw(ready, pipeline, own, ranges ? ranges.length / 2 : 1);
+      if (!ranges) pushCall(first, count, 0, instances);
+      else if ((item.geometry as InstancedBufferGeometry).isInstancedBufferGeometry) for (let i = 0; i < ranges.length; i += 2) pushCall(first, count, ranges[i], ranges[i + 1]);
+      else for (let i = 0; i < ranges.length; i += 2) pushCall(ranges[i], ranges[i + 1], 0, instances);
     }
-    if (index) index.usedIn = turn;
     visibility?.end();
     info.render.calls++;
     if (isPoints) info.render.points += count * instances;

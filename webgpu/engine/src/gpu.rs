@@ -6,10 +6,31 @@ use crate::questions::{Answer, Questions};
 use crate::textures::{Image, Sampling, Shape};
 use crate::tools::Tools;
 use std::collections::HashMap;
+use std::hash::{BuildHasherDefault, Hasher};
 use wgpu::*;
 
+/// Номера движок раздаёт сам и подряд, поэтому хватает одного умножения: защита от подобранных ключей тут не нужна.
+#[derive(Default)]
+struct IdHasher(u64);
+
+impl Hasher for IdHasher {
+    fn finish(&self) -> u64 {
+        self.0
+    }
+
+    fn write(&mut self, _: &[u8]) {
+        unreachable!("ключ это всегда номер")
+    }
+
+    fn write_u32(&mut self, id: u32) {
+        self.0 = u64::from(id).wrapping_mul(0x9e37_79b9_7f4a_7c15);
+    }
+}
+
+type ById<T> = HashMap<Id, T, BuildHasherDefault<IdHasher>>;
+
 /// Вещи под номерами: номер не используется второй раз.
-struct Shelf<T>(HashMap<Id, T>);
+struct Shelf<T>(ById<T>);
 
 impl<T> Shelf<T> {
     fn get(&self, id: Id) -> &T {
@@ -46,7 +67,7 @@ pub struct Gpu {
     /// числа шейдеров всех проходов одной отправки
     numbers: Buffer,
     shared_group: BindGroup,
-    own_groups: HashMap<u32, BindGroup>,
+    own_groups: ById<BindGroup>,
     questions: Questions,
 }
 
@@ -75,15 +96,15 @@ impl Gpu {
             shared: SHARED,
             layouts,
             last: 0,
-            programs: Shelf(HashMap::new()),
-            pipelines: Shelf(HashMap::new()),
-            buffers: Shelf(HashMap::new()),
-            images: Shelf(HashMap::new()),
-            samplers: Shelf(HashMap::new()),
-            bindings: Shelf(HashMap::new()),
+            programs: Shelf(ById::default()),
+            pipelines: Shelf(ById::default()),
+            buffers: Shelf(ById::default()),
+            images: Shelf(ById::default()),
+            samplers: Shelf(ById::default()),
+            bindings: Shelf(ById::default()),
             numbers,
             shared_group,
-            own_groups: HashMap::new(),
+            own_groups: ById::default(),
             questions: Questions::new(&device, &queue),
             device,
             queue,
@@ -356,9 +377,7 @@ impl Gpu {
             pass.set_bind_group(2, &self.bindings.get(draw.bindings).group, &[]);
         }
         for (slot, &[buffer, offset]) in draw.buffers.iter().enumerate() {
-            if bound.buffers.get(slot) != Some(&[buffer, offset]) {
-                bound.buffers.truncate(slot);
-                bound.buffers.push([buffer, offset]);
+            if bound.buffer(slot, [buffer, offset]) {
                 pass.set_vertex_buffer(slot as u32, self.buffers.get(buffer).slice(u64::from(offset)..));
             }
         }
@@ -388,4 +407,43 @@ struct Bound {
     bindings: Id,
     buffers: Vec<[u32; 2]>,
     index: Id,
+}
+
+impl Bound {
+    /// Надо ли подключить буфер на это место. Остальные места остаются как были.
+    fn buffer(&mut self, slot: usize, wanted: [u32; 2]) -> bool {
+        if self.buffers.len() <= slot {
+            self.buffers.resize(slot + 1, [0, 0]);
+        }
+        std::mem::replace(&mut self.buffers[slot], wanted) != wanted
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn buffer_changed_in_one_slot_keeps_the_others() {
+        let mut bound = Bound::default();
+        for slot in 0..3 {
+            bound.buffer(slot, [7 + slot as u32, 0]);
+        }
+
+        let connects = [bound.buffer(0, [20, 0]), bound.buffer(1, [8, 0]), bound.buffer(2, [9, 16])];
+
+        assert_eq!(connects, [true, false, true]);
+    }
+
+    #[test]
+    fn shelf_finds_things_by_their_ids() {
+        let mut shelf = Shelf(ById::default());
+        for id in 1..2000 {
+            shelf.0.insert(id, id * 3);
+        }
+
+        let found = [*shelf.get(1), *shelf.get(1999)];
+
+        assert_eq!(found, [3, 5997]);
+    }
 }

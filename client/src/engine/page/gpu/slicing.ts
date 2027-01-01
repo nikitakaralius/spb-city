@@ -10,13 +10,20 @@ import type { BufferAttribute, BufferGeometry, InstancedBufferGeometry, Mesh } f
 
 export type Kind = 'walls' | 'mesh' | 'things' | 'grass';
 
-interface Sliced {
+/** Сетка, нарезанная на куски. */
+export interface Sliced {
   chunks: Chunks | null;
   version: number;
   /** проход, в котором нарезали */
   madeIn: number;
   /** сколько проходов подряд данные менялись: такие сетки не режем */
   changes: number;
+}
+
+/** Где лежит нарезка сетки. */
+interface Holder {
+  layout: Layout;
+  sliced: Sliced | null;
 }
 
 interface Uniforms {
@@ -83,7 +90,6 @@ const versionOf = (geometry: BufferGeometry, attributes: Layout['attributes']) =
 /** Режет сетки города на куски и говорит, какие из них видит камера. */
 export const createSlicing = () => {
   const kinds = new Map<string, Kind | null>();
-  const known = new WeakMap<BufferGeometry, Sliced>();
   const planes = new Float32Array(24);
   const place = new Matrix4();
   const unit = new Vector3();
@@ -97,21 +103,21 @@ export const createSlicing = () => {
     return kind;
   };
 
-  const slicedOf = (kind: Kind, geometry: BufferGeometry, attributes: Layout['attributes'], pass: number) => {
-    const version = versionOf(geometry, attributes);
-    const sliced = known.get(geometry);
+  const slicedOf = (kind: Kind, geometry: BufferGeometry, holder: Holder, pass: number) => {
+    const version = versionOf(geometry, holder.layout.attributes);
+    const { sliced } = holder;
     if (sliced?.version === version) return sliced.chunks;
     const changes = sliced && pass - sliced.madeIn < RESTLESS ? sliced.changes + 1 : 0;
     const chunks = changes > RESTLESS ? null : make(kind, geometry);
-    known.set(geometry, { chunks, version, madeIn: pass, changes });
+    holder.sliced = { chunks, version, madeIn: pass, changes };
     return chunks;
   };
 
   return {
     kindOf,
     /** Участки строк сетки, которые надо рисовать; null: рисовать целиком. */
-    seen: (kind: Kind, object: Mesh, geometry: BufferGeometry, attributes: Layout['attributes'], uniforms: Uniforms, toScreen: Matrix4, pass: number, first: number, count: number) => {
-      const chunks = slicedOf(kind, geometry, attributes, pass);
+    seen: (kind: Kind, object: Mesh, geometry: BufferGeometry, holder: Holder, uniforms: Uniforms, toScreen: Matrix4, pass: number, first: number, count: number) => {
+      const chunks = slicedOf(kind, geometry, holder, pass);
       if (!chunks) return null;
       const origin = object.matrixWorld.elements;
       const matrix = kind === 'mesh' ? (uniforms.uMat.value as Matrix4) : null;
@@ -126,7 +132,13 @@ export const createSlicing = () => {
         margin = SWAY / Math.max(1e-6, size);
       }
       for (let i = 12; i < 15; i++) place.elements[i] += origin[i];
-      Object.assign(last, { pass, matrix, scale, margin, x: origin[12], y: origin[13], z: origin[14] });
+      last.pass = pass;
+      last.matrix = matrix;
+      last.scale = scale;
+      last.margin = margin;
+      last.x = origin[12];
+      last.y = origin[13];
+      last.z = origin[14];
       writeLocalPlanes(planes, toScreen.elements, place.elements);
       return findSeen(chunks, planes, margin, first, first + count);
     },

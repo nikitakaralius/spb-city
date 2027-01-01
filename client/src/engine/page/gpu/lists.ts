@@ -32,6 +32,18 @@ export class CommandList {
     for (const value of values) this.#numbers.floats[this.length++] = value;
   }
 
+  /** Место под столько чисел: пишет их тот, кто просил, сразу в integers. */
+  reserve(count: number) {
+    this.#grow(count);
+    const start = this.length;
+    this.length += count;
+    return start;
+  }
+
+  get integers() {
+    return this.#numbers.integers;
+  }
+
   /** Дописывает признаки в уже готовую команду. */
   mark(at: number, flags: number) {
     this.#numbers.integers[at] |= flags;
@@ -53,17 +65,29 @@ export class NumberList {
     this.#step = Math.max(4, alignment / 4);
   }
 
+  #grow() {
+    if (this.length <= this.numbers.floats.length) return;
+    const larger = new Numbers(this.length * 2);
+    larger.floats.set(this.numbers.floats);
+    this.numbers = larger;
+  }
+
   /** Место под кусок такой длины, заполненное нулями. */
   take(size: number) {
     const start = this.length;
     this.length = Math.ceil((start + Math.max(4, size)) / this.#step) * this.#step;
-    if (this.length > this.numbers.floats.length) {
-      const larger = new Numbers(this.length * 2);
-      larger.floats.set(this.numbers.floats);
-      this.numbers = larger;
-    }
+    this.#grow();
     // WebGL читает незаданное значение нулём; мусор в числе повторов цикла вешает видеокарту
     this.numbers.floats.fill(0, start, this.length);
+    return start;
+  }
+
+  /** Место под такой же кусок, как уже лежащий с этого места, вместе с его числами. */
+  copy(from: number, size: number) {
+    const start = this.length;
+    this.length = Math.ceil((start + Math.max(4, size)) / this.#step) * this.#step;
+    this.#grow();
+    this.numbers.floats.copyWithin(start, from, from + this.length - start);
     return start;
   }
 

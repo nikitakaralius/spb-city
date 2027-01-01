@@ -92,9 +92,11 @@ export const sliceWalls = (ends: Numbers, heights: Numbers, rows: number, size: 
     box.add(ends[at + 2] * WALL_UNIT, high, ends[at + 3] * WALL_UNIT, WALL_REACH);
   });
 
+const product = new Float64Array(16);
+
 /** Плоскости обзора в мерках сетки: по четыре числа, внутри значение не меньше нуля. toScreen и place по столбцам. */
 export const writeLocalPlanes = (to: Float32Array, toScreen: Numbers, place: Numbers) => {
-  const m = new Float64Array(16);
+  const m = product;
   for (let column = 0; column < 4; column++)
     for (let row = 0; row < 4; row++) {
       let sum = 0;
@@ -108,23 +110,45 @@ export const writeLocalPlanes = (to: Float32Array, toScreen: Numbers, place: Num
   }
 };
 
-const OUTSIDE = 0;
-const CROSSING = 1;
-const INSIDE = 2;
+/** Плоскости текущей сетки, по восемь чисел: сама плоскость, её наклоны без знака и запас. */
+const sides = new Float64Array(48);
 
-/** Где коробка: снаружи обзора, на краю или целиком внутри. */
-const placeOf = (boxes: Float32Array, at: number, planes: Float32Array, margin: number) => {
-  let place = INSIDE;
-  for (let p = 0; p < 24; p += 4) {
-    const a = planes[p];
-    const b = planes[p + 1];
-    const c = planes[p + 2];
-    const middle = a * boxes[at] + b * boxes[at + 1] + c * boxes[at + 2] + planes[p + 3];
-    const reach = Math.abs(a) * (boxes[at + 3] + margin) + Math.abs(b) * (boxes[at + 4] + margin) + Math.abs(c) * (boxes[at + 5] + margin);
-    if (middle + reach < 0) return OUTSIDE;
-    if (middle - reach < 0) place = CROSSING;
+const prepareSides = (planes: Float32Array, margin: number) => {
+  for (let plane = 0; plane < 6; plane++) {
+    const from = plane * 4;
+    const to = plane * 8;
+    const a = (sides[to] = planes[from]);
+    const b = (sides[to + 1] = planes[from + 1]);
+    const c = (sides[to + 2] = planes[from + 2]);
+    sides[to + 3] = planes[from + 3];
+    sides[to + 4] = Math.abs(a);
+    sides[to + 5] = Math.abs(b);
+    sides[to + 6] = Math.abs(c);
+    sides[to + 7] = (sides[to + 4] + sides[to + 5] + sides[to + 6]) * margin;
   }
-  return place;
+};
+
+const isOutside = (boxes: Float32Array, at: number) => {
+  const x = boxes[at];
+  const y = boxes[at + 1];
+  const z = boxes[at + 2];
+  const width = boxes[at + 3];
+  const height = boxes[at + 4];
+  const depth = boxes[at + 5];
+  for (let p = 0; p < 48; p += 8) {
+    const middle = sides[p] * x + sides[p + 1] * y + sides[p + 2] * z + sides[p + 3];
+    if (middle + sides[p + 4] * width + sides[p + 5] * height + sides[p + 6] * depth + sides[p + 7] < 0) return true;
+  }
+  return false;
+};
+
+/** Коробка целиком внутри обзора. */
+const isInside = (boxes: Float32Array, at: number) => {
+  for (let p = 0; p < 48; p += 8) {
+    const middle = sides[p] * boxes[at] + sides[p + 1] * boxes[at + 1] + sides[p + 2] * boxes[at + 2] + sides[p + 3];
+    if (middle - sides[p + 4] * boxes[at + 3] - sides[p + 5] * boxes[at + 4] - sides[p + 6] * boxes[at + 5] - sides[p + 7] < 0) return false;
+  }
+  return true;
 };
 
 /** Лишний вызов дороже одного невидимого куска, поэтому через такой промежуток куски тоже склеиваются. */
@@ -134,13 +158,17 @@ const BRIDGE = 1;
 export const findSeen = ({ size, rows, boxes }: Chunks, planes: Float32Array, margin: number, first: number, end: number) => {
   const ranges: number[] = [];
   const last = Math.min(end, rows);
-  const whole = placeOf(boxes, boxes.length - 6, planes, margin);
-  if (whole === OUTSIDE || last <= first) return ranges;
-  if (whole === INSIDE) return [first, last - first];
+  const whole = boxes.length - 6;
+  prepareSides(planes, margin);
+  if (last <= first || isOutside(boxes, whole)) return ranges;
+  if (isInside(boxes, whole)) {
+    ranges.push(first, last - first);
+    return ranges;
+  }
   let from = -1;
   let to = -1;
   for (let chunk = Math.floor(first / size); chunk * size < last; chunk++) {
-    if (placeOf(boxes, chunk * 6, planes, margin) === OUTSIDE) continue;
+    if (isOutside(boxes, chunk * 6)) continue;
     const start = Math.max(first, chunk * size);
     if (from >= 0 && start - to > BRIDGE * size) {
       ranges.push(from, to - from);
