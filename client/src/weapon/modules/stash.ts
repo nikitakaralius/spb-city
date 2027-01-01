@@ -58,11 +58,10 @@ export const createStash = ({ all = false } = {}) => {
     look(name: WeaponName) {
       for (const find of fresh) if (suits(name, find)) fresh.delete(find);
     },
-    /** Чем занять пустые места оружия: место и модуль. Большой магазин встаёт и вместо среднего. */
+    /** Чем занять пустые места оружия: место и модуль. Большой магазин сам не встаёт: за него платят скоростью, а снять его с телефона нечем. */
     spare: (name: WeaponName, fitted: Record<string, string>) =>
       Object.entries(RACKS[name]).flatMap(([slot, { options: [standard, ...others] }]) => {
-        const owned = others.filter((other) => has(name, slot, other.name));
-        const option = owned.find((other) => other.name === 'long') ?? (fitted[slot] === standard.name ? owned[0] : null);
+        const option = fitted[slot] === standard.name && others.find((other) => other.name !== 'long' && has(name, slot, other.name));
         return option ? [[slot, option.name]] : [];
       }),
     reset() {

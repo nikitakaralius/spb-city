@@ -168,7 +168,7 @@ test('Reset_NewRound_LosesModules', async () => {
   assert.equal(rig.weapon.stash.has('rifle', 'muzzle', 'suppressor'), false);
 });
 
-test('Find_OnPhone_StandsOnWeaponByItself', async () => {
+test('Find_OnPhone_StandsOnWeaponByItselfButBigMagazine', async () => {
   // Arrange
   const rig = await start();
   const { matchMedia } = globalThis;
@@ -181,5 +181,5 @@ test('Find_OnPhone_StandsOnWeaponByItself', async () => {
 
   // Assert
   const { sight, muzzle, grip, magazine } = rig.weapon.modules.fitted('rifle');
-  assert.deepEqual([sight, muzzle, grip, magazine], ['holographic', 'suppressor', 'vertical', 'long']);
+  assert.deepEqual([sight, muzzle, grip, magazine], ['holographic', 'suppressor', 'vertical', 'standard']);
 });
