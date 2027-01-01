@@ -9,7 +9,6 @@ import { landmarkEntries, setLandmarkLevel } from '../landmarks/landmark-lod.ts'
 import { readFrustumPlanes } from './draw-pass/view-frustum.ts';
 import { addDepthPrepass } from './draw-pass/depth-prepass.ts';
 import { selection, selectMeshes, sortKeys, drawnMeshes } from './draw-pass/mesh-selection.ts';
-import { addUploadBatch, savedDrawRanges } from './draw-pass/upload-batch.ts';
 import type { OrthographicCamera, PerspectiveCamera } from 'three';
 import type { EngineMesh } from './draw-batching.ts';
 import type { EngineMaterial } from './materials.ts';
@@ -43,10 +42,6 @@ export function drawPass(pass: string, passCamera: PassCamera, cascadeIndex = 0)
   }
   readFrustumPlanes();
   selectMeshes(pass, passCamera, cascadeIndex, shadowCasterFilter);
-  savedDrawRanges.length = 0;
-  if (pass == 'm') {
-    addUploadBatch();
-  }
   const drawnCount = selection.drawnCount;
   const orderedKeys = sortKeys.subarray(0, drawnCount).sort();
   const orderedMeshes = drawList;
@@ -81,9 +76,6 @@ export function drawPass(pass: string, passCamera: PassCamera, cascadeIndex = 0)
   renderer.render(scene, passCamera);
   renderer.sortObjects = true;
   scene.children = sceneChildren;
-  for (const [drawRange, savedCount] of savedDrawRanges) {
-    drawRange.count = savedCount;
-  }
 }
 
 /** отражение для лёгкого качества: памятники в нём грубее */

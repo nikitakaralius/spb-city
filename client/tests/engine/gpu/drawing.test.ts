@@ -54,7 +54,7 @@ const readDraws = (words: Uint32Array, floats: Float32Array) => {
 };
 
 const createFakeEngine = () => {
-  const state = { draws: [] as Drawn[], writes: [] as number[], freed: [] as number[], orders: 0 };
+  const state = { draws: [] as Drawn[], writes: [] as number[], freed: [] as number[], orders: 0, pictures: 0 };
   let last = 0;
   const next = () => ++last;
   const engine: Engine = {
@@ -70,7 +70,7 @@ const createFakeEngine = () => {
     write_buffer: (id) => void state.writes.push(id),
     free_buffer: (id) => void state.freed.push(id),
     image: next,
-    write_image: () => {},
+    write_image: () => void state.pictures++,
     free_image: () => {},
     sampler: next,
     bindings: next,
@@ -321,4 +321,21 @@ test('Render_UniformChanged_SendsNewNumber', async () => {
 
   // Assert
   assert.ok([41, 42, 43].every((number) => again.numbers.includes(number)));
+});
+
+test('InitMesh_BeforeFirstDraw_LeavesNothingToUpload', async () => {
+  // Arrange
+  const { draw, renderer, state, geometry, material } = createStage();
+  renderer.initMesh(geometry, material);
+  const early = [...state.writes];
+  const pictures = state.pictures;
+
+  // Act
+  const [drawn] = await draw();
+
+  // Assert
+  assert.ok([...drawn.buffers, drawn.index].every((id) => early.includes(id)));
+  assert.equal(pictures, 1);
+  assert.equal(state.pictures, 1);
+  assert.deepEqual(state.writes, []);
 });

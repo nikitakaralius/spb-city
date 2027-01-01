@@ -61,6 +61,8 @@ pub struct Gpu {
     programs: Shelf<Program>,
     pipelines: Shelf<(RenderPipeline, u32)>,
     buffers: Shelf<Buffer>,
+    /// удалённые буферы: память уже отдана, осталось выбросить сами объекты
+    spent: Vec<Buffer>,
     images: Shelf<Image>,
     samplers: Shelf<Sampler>,
     bindings: Shelf<Bindings>,
@@ -71,6 +73,8 @@ pub struct Gpu {
     questions: Questions,
 }
 
+/// wgpu на каждый выброшенный буфер перебирает все живые, поэтому за отправку выбрасываем немного
+const DROPS: usize = 6;
 const NUMBERS: u64 = 1 << 20;
 /// пока игра не назвала размер общих значений
 const SHARED: u64 = 16;
@@ -99,6 +103,7 @@ impl Gpu {
             programs: Shelf(ById::default()),
             pipelines: Shelf(ById::default()),
             buffers: Shelf(ById::default()),
+            spent: Vec::new(),
             images: Shelf(ById::default()),
             samplers: Shelf(ById::default()),
             bindings: Shelf(ById::default()),
@@ -159,6 +164,7 @@ impl Gpu {
     pub fn free_buffer(&mut self, id: Id) {
         if let Some(buffer) = self.buffers.0.remove(&id) {
             buffer.destroy();
+            self.spent.push(buffer);
         }
     }
 
@@ -245,6 +251,7 @@ impl Gpu {
     /// Выполняет команды; числа шейдеров лежат одним куском, команды знают места в нём.
     /// turn: номер отправки, под ним придут ответы о её времени и видимости.
     pub fn run(&mut self, commands: &[u32], numbers: &[u8], turn: u32, is_timed: bool) {
+        self.spent.truncate(self.spent.len().saturating_sub(DROPS));
         self.upload_numbers(numbers);
         let (mut passes, mut is_probed) = (0, false);
         for command in Commands(commands) {

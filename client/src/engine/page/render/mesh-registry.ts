@@ -11,6 +11,7 @@ import { carFragment } from '../traffic/car-rendering.ts';
 import carVertex from '../traffic/shaders/car.vert.wgsl';
 import { BatchState } from './draw-batching.ts';
 import { acquireMaterial, activeMaterialOf, keepLiteDefine, liteFragmentFor, releaseMaterial, shaderIdOf } from './materials.ts';
+import { preloadLater } from './mesh-preload.ts';
 import { compileScheduler } from './shader-queue.ts';
 import { isVeilUp } from '../boot/enter-city.ts';
 import { visibilityStateVisibility } from '../tiles/visibility.ts';
@@ -120,8 +121,6 @@ export const tilesAwaitingUpload: BaseTile[] = [];
 
 let uploadBudget = 0;
 
-export const uploadBatch: EngineMesh[] = [];
-
 const geometryByteSize = (geometry: EngineGeometry) => {
   let byteSize = geometry.index ? geometry.index.array.byteLength : 0;
   for (const attributeName in geometry.attributes) {
@@ -133,7 +132,6 @@ const geometryByteSize = (geometry: EngineGeometry) => {
 /** порциями разрешает загрузку мешей и отмечает готовые плитки */
 export const scheduleUploads = () => {
   uploadBudget = placementState.pendingJump || isVeilUp ? 1000000000 : UPLOAD_BYTES_PER_FRAME;
-  uploadBatch.length = 0;
   for (let i = uploadQueue.length; i-- && uploadBudget > 0;) {
     const mesh = uploadQueue.shift()!;
     const drawState = mesh.userData;
@@ -159,9 +157,7 @@ export const scheduleUploads = () => {
       }
       drawState.up = 1;
       uploadBudget -= geometryByteSize(mesh.geometry);
-      if (uploadBudget < 100000000 && (drawState.z || 0) < 400) {
-        uploadBatch.push(mesh);
-      }
+      preloadLater(mesh);
     }
   }
   for (let tileIndex = tilesAwaitingUpload.length; tileIndex--;) {

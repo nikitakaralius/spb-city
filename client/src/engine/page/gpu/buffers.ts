@@ -168,6 +168,14 @@ export const createBuffers = ({ engine, flush, turn, discard }: Parts) => {
 
   return {
     store,
+    /** Загрузить сетку целиком. */
+    storeAll: ({ attributes, index }: BufferGeometry) => {
+      for (const name in attributes) {
+        const attribute = attributes[name];
+        store(sourceOf(attribute as BufferAttribute), false, attribute.itemSize, attribute.normalized);
+      }
+      if (index) store(index, true, 1, false);
+    },
     /** Раскладка вершин сетки. last: какой она была в прошлый раз. */
     layoutOf: (geometry: BufferGeometry, last?: Layout) => {
       if (last && !last.isGone && isSame(last, geometry)) return last;

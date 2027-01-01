@@ -6,6 +6,7 @@ import { createFinish } from './finish.ts';
 import { listenKeys } from './keys.ts';
 import { describe } from './model.ts';
 import { crossOver, enterAtOnce, inviteLink } from './passage.ts';
+import { placesAhead } from './places.ts';
 import { planeAt } from '../round.ts';
 import { campPlace, chooseScreen, FALL, isCard, lookAt, wayBack } from './rules.ts';
 import { createScreen } from './screen.ts';
@@ -127,6 +128,7 @@ export const startStory = (game: Game, { round, net, now, weapon, health }: Stor
       watch.forget();
     } else if (message.type === 'round' && message.phase !== state.phase) {
       state.phase = message.phase;
+      game.keepPlaces(placesAhead(message));
       begin[message.phase]();
     } else if (message.type === 'snapshot') for (const { id, health: left } of message.neighbors) lives.set(id, left);
     else if (message.type === 'died') {

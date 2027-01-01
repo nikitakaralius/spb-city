@@ -31,11 +31,20 @@ export interface QueuedPayloadCount {
 
 export type TreeField = ReturnType<typeof createGreenery>;
 
+export interface KeptPlace {
+  x: number;
+  y: number;
+  /** высота, с которой на место будут смотреть */
+  height: number;
+}
+
 interface TileStreamingState {
   city: City;
   treeField: TreeField;
   /** x, y, дальность обычных и подробных плиток, прибавка к очереди */
   extraStreamCenters: number[][];
+  /** места, которые скоро понадобятся: их плитки готовятся заранее и не выбрасываются */
+  keptPlaces: KeptPlace[];
   queuedPayloadCount: QueuedPayloadCount;
 }
 
@@ -43,6 +52,7 @@ export const tileStreamingState: TileStreamingState = {
   city: undefined!,
   treeField: undefined!,
   extraStreamCenters: [],
+  keptPlaces: [],
   queuedPayloadCount: undefined!,
 };
 
@@ -58,20 +68,23 @@ const tileCenterY = (tileIndex: number) => CITY_MIN_Y + (((tileIndex / TILE_COLU
 
 const isFastFlight = () => isMobile && isAirborne(placementState.playerMode) && !!motionTracker && motionTracker.fast;
 
-const detailRadius = () =>
-  player.eyeHeight > 350 || isFastFlight()
+const detailRadius = (height = player.eyeHeight) =>
+  height > 350 || isFastFlight()
     ? 0
     : isWeakAndLow()
-      ? player.eyeHeight > 45
+      ? height > 45
         ? 0
         : 250
-      : player.eyeHeight > 120 || qualityLevel < 1
+      : height > 120 || qualityLevel < 1
         ? 500
         : 720;
 
 export const isWeakAndLow = () => quality.weak && !qualityLevel;
 
 let motionTracker: ReturnType<typeof createMotionTracker>;
+
+/** сначала то, что вокруг игрока */
+const KEPT_PENALTY = 1;
 
 let jobsBusySince = 0;
 
@@ -93,6 +106,7 @@ export function streamTiles() {
   const centers = [
     [player.x, player.y, viewDistance(), detailRadius(), placementState.pendingJump && !isVeilUp ? 4000 : 0],
     ...tileStreamingState.extraStreamCenters,
+    ...(isMobile || isWeakAndLow() ? [] : tileStreamingState.keptPlaces.map(({ x, y, height }) => [x, y, viewDistance(height), detailRadius(height), KEPT_PENALTY])),
   ];
   const deadline = performance.now() + (placementState.pendingJump || isVeilUp ? 1000000000 : 2);
   let ranOutOfTime = false;
@@ -249,8 +263,8 @@ export function startTileStreaming() {
   tileStreamingState.queuedPayloadCount.getCount = () => 0;
 }
 
-const viewDistance = () =>
-  (placementState.playerMode == 'intro' ? 0 : viewDistanceForAltitude(player.eyeHeight)) *
+const viewDistance = (height = player.eyeHeight) =>
+  (placementState.playerMode == 'intro' ? 0 : viewDistanceForAltitude(height)) *
   gs.dist *
   quality.r *
   (qualityLevelState.economyLevel || isLightDesktop()

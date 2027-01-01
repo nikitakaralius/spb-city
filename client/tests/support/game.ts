@@ -42,6 +42,7 @@ export const createGame = (overrides: object = {}): GameDouble => {
     freeAt: (x: number, y: number) => [x, y],
     streetAt: () => 'Невский проспект',
     placePlayer: record('tp'),
+    keepPlaces: record('keepPlaces'),
     setMode(mode: GameDouble['mode']) {
       log.push(['setMode', mode]);
       game.mode = mode;

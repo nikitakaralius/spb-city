@@ -97,6 +97,7 @@ import {
   updateScheduler,
 } from '../quality-level.ts';
 import { quality } from '../quality.ts';
+import type { KeptPlace } from '../../tiles/tile-streaming.ts';
 import type { Loading } from './loading.ts';
 
 /** рисование, шейдеры, качество */
@@ -215,6 +216,10 @@ const describeCity = (loading: Loading) => ({
   areTilesReady,
   get extraStreamCenters() {
     return tileStreamingState.extraStreamCenters;
+  },
+  /** готовить плитки этих мест заранее; пустой список отпускает прежние */
+  keepPlaces: (places: KeptPlace[]) => {
+    tileStreamingState.keptPlaces = places;
   },
   get treeField() {
     return tileStreamingState.treeField;

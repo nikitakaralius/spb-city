@@ -115,6 +115,8 @@ export const createSlicing = () => {
 
   return {
     kindOf,
+    /** Нарезать, пока сетку не видно. */
+    slice: (kind: Kind, geometry: BufferGeometry, holder: Holder, pass: number) => void slicedOf(kind, geometry, holder, pass),
     /** Участки строк сетки, которые надо рисовать; null: рисовать целиком. */
     seen: (kind: Kind, object: Mesh, geometry: BufferGeometry, holder: Holder, uniforms: Uniforms, toScreen: Matrix4, pass: number, first: number, count: number) => {
       const chunks = slicedOf(kind, geometry, holder, pass);

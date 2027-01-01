@@ -6,6 +6,7 @@ import { sharedUniforms } from './shared-uniforms.ts';
 import { isMobile, renderer } from './renderer.ts';
 import { qualityLevel } from '../boot/quality-level.ts';
 import { drawShadows } from './shadow-maps.ts';
+import { preloadMeshes } from './mesh-preload.ts';
 import { scheduleUploads } from './mesh-registry.ts';
 import { detailTiles, tiles } from '../tiles/tile-streaming.ts';
 import { placementState, player } from '../player/placement.ts';
@@ -73,6 +74,7 @@ export function renderFrame(dt: number) {
   updateVisibleWorld();
   placeBoatMesh();
   scheduleUploads();
+  preloadMeshes(renderer.initMesh);
   stepWaterEffects(dt);
   weather.car = placementState.playerMode == 'car';
   weather.step(dt, pose.position);

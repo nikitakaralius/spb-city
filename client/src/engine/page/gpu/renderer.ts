@@ -14,7 +14,7 @@ import { stateKey } from './states.ts';
 import { placeShared } from './wgsl/compose.ts';
 import { sizeOf } from './wgsl/numbers.ts';
 import { describeValue, writeValue } from './values.ts';
-import type { BufferGeometry, Camera, ColorRepresentation, InstancedBufferGeometry, Material, Mesh, Object3D, Texture, WebGLRenderTarget } from 'three';
+import type { BufferGeometry, Camera, ColorRepresentation, DataTexture, InstancedBufferGeometry, Material, Mesh, Object3D, Texture, WebGLRenderTarget } from 'three';
 import type { Engine, EngineAbout, Field } from './engine.ts';
 import type { Item, OpaqueSort } from './scene.ts';
 import type { Program } from './programs.ts';
@@ -587,6 +587,16 @@ export const createRenderer = (engine: Engine, canvas: HTMLCanvasElement, shared
         if ((material as ShaderMaterial | undefined)?.vertexShader) programs.warm(material as ShaderMaterial);
       });
       return Promise.resolve();
+    },
+    /** Нарезать и загрузить сетку с её картинками заранее, чтобы кадр, где она появится, её не ждал. */
+    initMesh: (geometry: BufferGeometry, { vertexShader, uniforms }: ShaderMaterial) => {
+      const kind = slicing.kindOf(vertexShader);
+      if (kind) slicing.slice(kind, geometry, draws.knownOf(geometry), pass);
+      buffers.storeAll(geometry);
+      for (const name in uniforms) {
+        const texture = uniforms[name].value as DataTexture | null;
+        if (texture?.isDataTexture) images.store(texture, 'sampler2D');
+      }
     },
     initTexture: (texture: Texture) => void images.store(texture, 'sampler2D'),
     initRenderTarget: (target: WebGLRenderTarget) => void images.targetOf(target),

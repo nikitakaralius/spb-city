@@ -417,3 +417,49 @@ test('Refused_ByVersion_ReloadsOnceNewBuildIsOut', async () => {
   // Assert
   assert.deepEqual([early, reloads], [0, 1]);
 });
+
+const keptIn = (log: ReturnType<typeof createStand>['game']['log']) => log.filter(([name]) => name === 'keepPlaces').at(-1)![1];
+
+const AHEAD = {
+  flight: { x: -600, y: 10, height: 320, vx: 50, vy: 0, since: 1000, until: 25000 },
+  zone: { stage: 0, from: { x: 5, y: 6, radius: 600 }, to: { x: 5, y: 6, radius: 600 }, since: 25000, until: 25000, harm: 0 },
+};
+
+test('Gathering_RouteIsKnown_PreparesFieldAndBothEndsOfFlight', () => {
+  // Arrange
+  const { enter, game } = createStand();
+
+  // Act
+  enter('gathering', AHEAD);
+
+  // Assert
+  assert.deepEqual(keptIn(game.log), [
+    { x: 5, y: 6, height: 0 },
+    { x: -600, y: 10, height: 320 },
+    { x: 600, y: 10, height: 320 },
+  ]);
+});
+
+test('Fight_Begins_KeepsOnlyField', () => {
+  // Arrange
+  const { enter, game } = createStand();
+  enter('flight', AHEAD);
+
+  // Act
+  enter('fight', AHEAD);
+
+  // Assert
+  assert.deepEqual(keptIn(game.log), [{ x: 5, y: 6, height: 0 }]);
+});
+
+test('Over_RoundEnds_ReleasesPlaces', () => {
+  // Arrange
+  const { enter, game } = createStand();
+  enter('fight', AHEAD);
+
+  // Act
+  enter('over', AHEAD);
+
+  // Assert
+  assert.deepEqual(keptIn(game.log), []);
+});
