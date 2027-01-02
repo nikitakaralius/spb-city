@@ -245,7 +245,7 @@ impl Gpu {
                 Command::Copy { from, to } => {
                     encoder.copy_texture_to_texture(from.raw.as_image_copy(), to.raw.as_image_copy(), to.raw.size());
                 }
-                Command::Mipmaps(image) => self.tools.shrink(&self.device, &mut encoder, image),
+                Command::Mipmaps { image, layer } => self.tools.shrink(&self.device, &mut encoder, image, *layer),
                 Command::ResolveDepth { from, to } => self.tools.resolve_depth(&self.device, &mut encoder, from, to),
                 Command::Fill { color, layer, depth, background, rect } => {
                     self.tools.fill(&self.device, &mut encoder, color, *layer, depth.as_deref(), *background, *rect);

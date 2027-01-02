@@ -56,7 +56,11 @@ pub enum Command {
         from: Rc<Image>,
         to: Rc<Image>,
     },
-    Mipmaps(Rc<Image>),
+    /// Уменьшенные копии одного слоя или всех. Слоёв много, а проходов в одной отправке Metal даёт не больше 4096.
+    Mipmaps {
+        image: Rc<Image>,
+        layer: Option<u32>,
+    },
     ResolveDepth {
         from: Rc<Image>,
         to: Rc<Image>,

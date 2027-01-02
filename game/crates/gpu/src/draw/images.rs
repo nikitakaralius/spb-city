@@ -102,7 +102,7 @@ impl Recorder {
         }
         if has_mips {
             self.leave(false);
-            self.commands.push(Command::Mipmaps(Rc::clone(&image)));
+            self.commands.push(Command::Mipmaps { image: Rc::clone(&image), layer: None });
         }
         texture.stored = Some(Rc::clone(&image));
         texture.finish_upload();

@@ -148,7 +148,7 @@ impl Recorder {
                 self.commands.push(Command::ResolveDepth { from: Rc::clone(from), to: Rc::clone(read) });
             }
             if to.color.has_mips {
-                self.commands.push(Command::Mipmaps(Rc::clone(&to.color)));
+                self.commands.push(Command::Mipmaps { image: Rc::clone(&to.color), layer: Some(self.at.layer) });
             }
         }
         (self.at.is_open, self.at.is_dirty, self.at.is_forgotten) = (false, false, false);

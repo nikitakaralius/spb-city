@@ -95,7 +95,6 @@ pub struct Frame {
     pub fov: FovGlide,
     pub shadows: Shadows,
     pub mirror: MirrorMemory,
-    pub film: FilmLook,
     /// кадры с перемещения или смены качества
     pub count: u32,
     ambient: AmbientMap,
@@ -138,7 +137,6 @@ impl Frame {
             fov: FovGlide::default(),
             shadows,
             mirror: MirrorMemory::default(),
-            film: FilmLook::default(),
             count: 0,
             ambient: AmbientMap::new(store, shared.all(), is_mobile),
             exposure: Exposure::new(store),
@@ -388,7 +386,8 @@ impl Frame {
 
         let Scene { store, shared, graphics, .. } = &mut stage.scene;
         let adapted = self.exposure.texture(store);
-        let grade = Grade::of_sky(&view.sky, shared.sun.vec3().y, self.film, adapted, graphics.economy > 1);
+        let film = FilmLook::of(graphics.settings[Setting::Film] as usize);
+        let grade = Grade::of_sky(&view.sky, shared.sun.vec3().y, film, adapted, graphics.economy > 1);
         let lens = Lens { fov: self.camera.fov(), aspect: self.camera.aspect(), near: self.camera.near, far: self.camera.far };
         let settings = graphics.post_settings();
         post.run(&mut stage.renderer, store, &self.screen, &look, &lens, &settings, &grade);

@@ -39,7 +39,7 @@ shared_uniforms! {
     /// угол карты, её сторона и можно ли смешивать с прошлой
     ambient_map_place "uCtO" = Vec4::new(0., 0., 1., 0.);
     indirect_light "uGi" = 1.;
-    shimmer "uShm" = 1.;
+    shadow_quality "uShm" = 1.;
     /// глаз прохода
     eye "uCam" = Vec3::ZERO;
     night "uNight" = 0.;

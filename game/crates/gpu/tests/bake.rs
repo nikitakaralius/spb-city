@@ -6,7 +6,7 @@ use gpu::draw::{BakeShaders, MaterialBaker, Recipe, Renderer};
 use gpu::scene::{Store, Uniforms};
 use gpu::shaders::engine::page::render::shaders as texts;
 
-const PIXELS: u32 = 64;
+const PIXELS: u32 = 512;
 
 #[test]
 fn step_until_empty_bakes_every_layer() {

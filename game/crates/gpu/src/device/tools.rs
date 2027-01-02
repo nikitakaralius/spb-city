@@ -105,9 +105,9 @@ impl Tools {
         pass.draw(0..3, 0..1);
     }
 
-    pub fn shrink(&mut self, device: &Device, encoder: &mut CommandEncoder, image: &Image) {
+    pub fn shrink(&mut self, device: &Device, encoder: &mut CommandEncoder, image: &Image, layer: Option<u32>) {
         let pipeline = self.pipeline(device, "shrink", image.format);
-        for layer in 0..image.raw.depth_or_array_layers() {
+        for layer in layer.map_or(0..image.raw.depth_or_array_layers(), |layer| layer..layer + 1) {
             for mip in 1..image.raw.mip_level_count() {
                 let (from, to) = (image.target(layer, mip - 1), image.target(layer, mip));
                 let from = [BindingResource::TextureView(&from), BindingResource::Sampler(&self.smooth)];
