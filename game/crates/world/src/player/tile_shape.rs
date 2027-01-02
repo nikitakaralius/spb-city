@@ -32,7 +32,7 @@ struct Cell {
 }
 
 /// Плитка глазами игрока: парапеты, спуски к воде и крыши, по которым ходят.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct TileShape {
     origin: [f64; 2],
     pub parapets: Vec<Parapet>,

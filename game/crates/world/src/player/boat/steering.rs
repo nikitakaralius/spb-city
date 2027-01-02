@@ -32,7 +32,8 @@ pub struct Boat {
     hit_pause: f64,
     pub(super) shore: Shore,
     escape: Option<Escape>,
-    /// Откуда следим, стоит ли катер на месте.
+    /// Откуда следим, стоит ли катер на месте. Пусто, пока игрок ни разу не отпустил газ: старая игра считает,
+    /// что до этого катер не сдвинулся.
     checked: Option<[f64; 2]>,
     stuck: f64,
 }
@@ -42,11 +43,11 @@ impl Boat {
     pub(crate) fn board(&mut self) {
         self.speed = 0.0;
         self.escape = None;
-        self.checked = None;
+        self.checked = self.checked.map(|_| [f64::INFINITY; 2]);
     }
 
     fn notice_stuck(&mut self, player: &Player, moment: &Moment<'_>, heading: f64) {
-        let has_moved = self.checked.is_none_or(|[x, y]| length2(player.x - x, player.y - y) > 2.5);
+        let has_moved = self.checked.is_some_and(|[x, y]| length2(player.x - x, player.y - y) > 2.5);
         if moment.input.forward == 0.0 || has_moved {
             self.checked = Some([player.x, player.y]);
             self.stuck = 0.0;
