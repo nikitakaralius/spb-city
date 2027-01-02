@@ -75,7 +75,7 @@ fn add_texts(mesh: &mut MeshBuilder) {
 }
 
 fn add_chariots(mesh: &mut MeshBuilder) {
-    let fanned = ChariotStyle { is_fanned: true, bronze: [90.0, 120.0, 80.0] };
+    let fanned = ChariotStyle { is_fanned: true, bronze: [90.0, 120.0, 80.0], ..ChariotStyle::default() };
     add_chariot(mesh, [100.0, 50.0, 30.0], 2.0, 20.0, 6, 1.4, fanned);
     add_chariot(mesh, [140.0, 50.0, -70.0], 1.0, 3.0, 3, 0.8, ChariotStyle::default());
 }

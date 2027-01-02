@@ -70,5 +70,146 @@
       30
     ],
     "print": "1180a9876075b1d4"
-  }
+  },
+  "smolny-cathedral": {
+    "near": [
+      4408,
+      1084,
+      30
+    ],
+    "print": "1a94d1a16aee58cc"
+  },
+  "trinity-cathedral": {
+    "near": [
+      -571,
+      -2550,
+      30
+    ],
+    "print": "e2486a729748d788"
+  },
+  "naval-cathedral": {
+    "near": [
+      -854,
+      -1860,
+      30
+    ],
+    "print": "14afc32df671fe01"
+  },
+  "ships": {
+    "near": [
+      -2617,
+      -1294,
+      30
+    ],
+    "print": "8ef4df33d21aa1ba"
+  },
+  "stock-exchange": {
+    "near": [
+      -647,
+      439,
+      30
+    ],
+    "print": "a11178b21cfae5e0"
+  },
+  "alexandrinsky-theatre": {
+    "near": [
+      1124,
+      -766,
+      30
+    ],
+    "print": "52b2a36e568afb7c"
+  },
+  "eliseyev-emporium": {
+    "near": [
+      1211,
+      -543,
+      30
+    ],
+    "print": "a8ed75d3b3897628"
+  },
+  "kazan-cathedral": {
+    "near": [
+      451,
+      -537,
+      30
+    ],
+    "print": "d223e3b704a806ad"
+  },
+  "peter-and-paul-cathedral": {
+    "near": [
+      19,
+      1216,
+      30
+    ],
+    "print": "ea8fc4f567e8fe01"
+  },
+  "rostral-columns": {
+    "near": [
+      -499,
+      442,
+      30
+    ],
+    "print": "cd0bc1de122a28ce"
+  },
+  "savior-on-blood": {
+    "near": [
+      709,
+      102,
+      30
+    ],
+    "print": "98a85c9ad130b6d6"
+  },
+  "garden-fountains": {
+    "near": [
+      1030,
+      785,
+      30
+    ],
+    "print": "8992e50e17316f69"
+  },
+  "garden-sculptures": {
+    "near": [
+      1070,
+      732,
+      30
+    ],
+    "print": "259c9d3ff5483e74"
+  },
+  "bronze-horseman": {
+    "near": [
+      -103,
+      -207,
+      30
+    ],
+    "print": "bb37c4ec96cbb697"
+  },
+  "narva-gate": {
+    "near": [
+      -2346,
+      -4257,
+      30
+    ],
+    "print": "2d1aa40712517452"
+  },
+  "moscow-gate": {
+    "near": [
+      185,
+      -5308,
+      30
+    ],
+    "print": "2ed6300103447b0c"
+  },
+  "catherine-monument": {
+    "near": [
+      1176,
+      -647,
+      30
+    ],
+    "print": "3ac8c271a788d33f"
+  },
+  "garden-spots": "6256791bacd93746",
+  "garden-mask": "837fc3b807b62af4",
+  "garden-hedges": "f2307a7aa85aab90",
+  "garden-benches": "c98f3a0fb1f36b0f",
+  "statue-models": "e1fd3481eed56803"
 }

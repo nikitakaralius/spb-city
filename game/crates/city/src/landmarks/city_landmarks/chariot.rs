@@ -7,11 +7,12 @@ pub struct ChariotStyle {
     /// Крайние кони чуть отстают.
     pub is_fanned: bool,
     pub bronze: Rgb,
+    pub driver_has_wings: bool,
 }
 
 impl Default for ChariotStyle {
     fn default() -> Self {
-        Self { is_fanned: false, bronze: MONUMENT_BRONZE }
+        Self { is_fanned: false, bronze: MONUMENT_BRONZE, driver_has_wings: false }
     }
 }
 
@@ -71,6 +72,6 @@ pub fn add_chariot(
         0.0,
         23.0,
         bronze,
-        FigureOptions { right_arm: ArmPose::Up, has_robe: true, ..FigureOptions::default() },
+        FigureOptions { right_arm: ArmPose::Up, has_robe: true, has_wings: style.driver_has_wings, ..FigureOptions::default() },
     );
 }

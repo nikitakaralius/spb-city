@@ -142,9 +142,7 @@ pub fn add_senate_and_synod(mesh: &mut MeshBuilder) {
                 if is_door { 1.7 } else { 1.5 },
                 if is_door { 3.3 } else { 2.1 },
                 1.5,
-                if
-                /*bool*/
-                is_door {
+                if is_door {
                     WindowStyle { frame_color: [112.0, 78.0, 48.0], frame_width: 0.14, panes: [2.0, 4.0], ..WindowStyle::default() }
                 } else {
                     WindowStyle { frame_color: STUCCO_WHITE, panes: [2.0, 3.0], ..WindowStyle::default() }
