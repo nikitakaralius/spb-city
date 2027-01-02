@@ -74,7 +74,7 @@ impl FrameWorld for Yard {
             layer.show(&mut screen.scene, stage, [0.0; 2], EYES, |_, _| 0);
         }
         if let Some((layer, drawing)) = &mut self.crowd {
-            layer.show(&mut screen.scene, drawing, [0.0; 2]);
+            layer.show(&mut screen.scene, drawing);
         }
     }
 }
