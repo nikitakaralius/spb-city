@@ -335,11 +335,6 @@ impl Person {
     pub fn heading(&self) -> f64 {
         self.yaw.unwrap_or(0.0)
     }
-
-    /// Рост в позе относительно 1,84 м: у внешности он свой.
-    pub fn look_height(&self) -> f64 {
-        self.look.as_ref().map_or(1.0, |look| look.height_scale)
-    }
 }
 
 #[derive(Clone, Debug, Default)]

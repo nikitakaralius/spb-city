@@ -19,6 +19,8 @@ pub struct StartView {
     pub loading: Option<(f64, String)>,
     /// Сети нет: боя не будет.
     pub is_alone: bool,
+    /// Надпись кнопки, которая возвращает на место прошлой прогулки.
+    pub way_back: Option<String>,
 }
 
 /// Темнота снизу: на ней читаются слова.
@@ -83,21 +85,23 @@ impl Face for Words {
 }
 
 /// Кнопка входа со строкой помельче.
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, PartialEq)]
 struct Entry {
-    title: &'static str,
+    title: String,
     details: &'static str,
     is_main: bool,
     is_hot: bool,
 }
 
+/// Улица в надписи бывает и длиннее: хвост прячется.
+const LONGEST_ENTRY: f64 = 560.0;
 const ENTRY: Ink = Ink::new(18.0, 650, WHITE);
 const DETAILS: Ink = Ink::new(13.0, 500, "rgba(255,255,255,.85)");
 
 impl Face for Entry {
     fn size(&self, ruler: &mut Brush) -> [f64; 2] {
-        let text = ruler.width_of(self.title, &ENTRY).max(ruler.width_of(self.details, &DETAILS));
-        [text + if self.is_main { 68.0 } else { 52.0 }, 54.0]
+        let text = ruler.width_of(&self.title, &ENTRY).max(ruler.width_of(self.details, &DETAILS));
+        [(text + if self.is_main { 68.0 } else { 52.0 }).min(LONGEST_ENTRY), 54.0]
     }
 
     fn paint(&self, brush: &mut Brush) {
@@ -111,9 +115,9 @@ impl Face for Entry {
         brush.fill(Frame::new(0.0, 0.0, width, height), 14.0, ground);
         let ink = ENTRY.colored(if self.is_main { DARK } else { WHITE }).centered();
         if self.details.is_empty() {
-            brush.text(self.title, width / 2.0, height / 2.0, &ink);
+            brush.text_in(&self.title, width / 2.0, height / 2.0, width - 52.0, &ink);
         } else {
-            brush.text(self.title, width / 2.0, 18.0, &ink);
+            brush.text(&self.title, width / 2.0, 18.0, &ink);
             brush.text(self.details, width / 2.0, 38.0, &DETAILS.centered());
         }
     }
@@ -179,18 +183,38 @@ impl Face for Progress {
     }
 }
 
+const GAP: f64 = 12.0;
+
+/// Ряд кнопок с их ширинами и ширина всего ряда.
+type EntryRow = (f64, Vec<(Entry, Hit, f64)>);
+
+/// Кнопки рядами по середине: что не влезло, уходит в ряд ниже. Отвечает, где верх.
 fn put_entries(desk: &mut Desk, spots: &mut Spots<Hit>, bottom: f64, entries: Vec<(Entry, Hit)>) -> f64 {
-    let sizes: Vec<[f64; 2]> = entries.iter().map(|(entry, _)| entry.size(desk.ruler())).collect();
-    let whole = sizes.iter().map(|size| size[0]).sum::<f64>() + 12.0 * (sizes.len() as f64 - 1.0);
-    let mut x = (desk.width() - whole) / 2.0;
-    for (index, ((entry, hit), [width, height])) in entries.into_iter().zip(sizes).enumerate() {
-        let frame = Frame::new(x, bottom - height, width, height);
-        let face = Entry { is_hot: spots.is_hot(frame), ..entry };
-        desk.put_one("start-entry", index, face, Place::new(x, frame.y, [0.0, 0.0]));
-        spots.add(frame, hit);
-        x += width + 12.0;
+    let room = desk.width() - 40.0;
+    let mut rows: Vec<EntryRow> = vec![];
+    for (entry, hit) in entries {
+        let width = entry.size(desk.ruler())[0];
+        match rows.last_mut().filter(|(taken, _)| taken + GAP + width <= room) {
+            Some((taken, row)) => {
+                *taken += GAP + width;
+                row.push((entry, hit, width));
+            }
+            None => rows.push((width, vec![(entry, hit, width)])),
+        }
     }
-    bottom - 54.0
+    let (mut y, mut index) = (bottom, 0);
+    for (taken, row) in rows.into_iter().rev() {
+        y -= 54.0;
+        let mut x = (desk.width() - taken) / 2.0;
+        for (entry, hit, width) in row {
+            let frame = Frame::new(x, y, width, 54.0);
+            desk.put_one("start-entry", index, Entry { is_hot: spots.is_hot(frame), ..entry }, Place::new(x, y, [0.0, 0.0]));
+            spots.add(frame, hit);
+            (x, index) = (x + width + GAP, index + 1);
+        }
+        y -= GAP;
+    }
+    y + GAP
 }
 
 /// Раскладывает экран снизу вверх.
@@ -206,15 +230,16 @@ pub fn show(desk: &mut Desk, spots: &mut Spots<Hit>, nickname: &Typing, view: &S
         let progress = Progress { width: 320.0, part: *part, glint };
         bottom = desk.put("start-progress", progress, Place::new(middle, bottom, [0.5, 1.0])).y;
     } else {
-        let entry = |title, details, is_main| Entry { title, details, is_main, is_hot: false };
+        let entry = |title: &str, details, is_main| Entry { title: title.to_owned(), details, is_main, is_hot: false };
         let cross = Hit::Do(Command::Battle(!view.is_battle));
-        let entries = match (view.is_battle, view.is_alone) {
+        let mut entries = match (view.is_battle, view.is_alone) {
             (true, true) => vec![(entry("Гулять по городу", "", true), cross)],
             (true, false) => vec![(entry("В бой", "", true), Hit::Play), (entry("Гулять по городу", "", false), cross)],
             (false, _) => {
                 vec![(entry("Играть", "", true), Hit::Play), (entry("Батл-рояль", "самолёт, 20 бойцов, одна жизнь", false), cross)]
             }
         };
+        entries.extend(view.way_back.iter().map(|title| (entry(title, "", false), Hit::Return)));
         bottom = put_entries(desk, spots, bottom, entries) - 14.0;
         if !(view.is_battle && view.is_alone) {
             let field = Nickname {

@@ -306,12 +306,6 @@ impl PlaceSearch {
         results.truncate(9);
         results
     }
-
-    /// Ближайшая станция: туда ведёт «Спуститься в метро».
-    pub fn nearest_station(&self, [x, y]: [f64; 2]) -> Option<&Station> {
-        let distance = |station: &Station| length2(station.x - x, station.y - y);
-        self.stations.iter().min_by(|a, b| distance(a).total_cmp(&distance(b)))
-    }
 }
 
 #[cfg(test)]

@@ -236,11 +236,6 @@ impl PlayerCar {
         }
     }
 
-    /// Игрок сам повернул голову: взгляд пока не возвращать.
-    pub fn notice_look(&mut self) {
-        self.memory.since_look = 0.0;
-    }
-
     fn return_look_ahead(&mut self, look: &mut DriverLook, dt: f64, speed: f64) {
         if (look.yaw - self.memory.last_yaw).abs() > 0.00001 {
             self.memory.since_look = 0.0;

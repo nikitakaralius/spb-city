@@ -1,8 +1,7 @@
 use super::light_mesh::{add_hidden, glowing, repeated};
 use crate::scene::Scene;
-use gpu::scene::{Attribute, Node, NodeKey, Store, Uniform, Uniforms};
+use gpu::scene::{Attribute, Node, NodeKey, Store, Uniforms};
 use gpu::shaders::engine::page::render::night_lights::create_night_lights::shaders::{SEARCHLIGHT_FRAG, SEARCHLIGHT_VERT};
-use shared::js;
 use shared::math::{Vec2, length2};
 
 /// Место на карте и высота. Последний это маяк в парке 300-летия.
@@ -21,7 +20,6 @@ const SPOTS: [[f64; 3]; 8] = [
 #[derive(Debug)]
 pub(super) struct Searchlights {
     node: NodeKey,
-    strength: Uniform,
 }
 
 impl Searchlights {
@@ -31,17 +29,41 @@ impl Searchlights {
         let places: Vec<f32> = SPOTS.into_iter().enumerate().flat_map(place).collect();
         let beams = repeated(&corners, 3, vec![0, 1, 2, 0, 2, 3, 3, 2, 4, 3, 4, 5]).with("iP", Attribute::instances(places, 4));
         let beams = scene.store.add_geometry(beams);
-        let strength = Uniform::new(0);
-        let uniforms = Uniforms::new().with_shared("uBm", &strength);
+        let uniforms = Uniforms::new().with("uBm", 0.);
         let material = scene.create_material((SEARCHLIGHT_VERT, SEARCHLIGHT_FRAG), &uniforms, &glowing());
-        Self { node: add_hidden(scene, Node::mesh(beams, material), 4.), strength }
+        Self { node: add_hidden(scene, Node::mesh(beams, material), 4.) }
     }
 
-    pub fn step(&self, store: &mut Store, is_active: bool, dt: f64, eye: Vec2, night: f64) {
-        let change = if is_active { dt * 0.5 } else { -dt * 0.4 };
-        let strength = js::max(0., js::min(1., self.strength.number() + change));
-        self.strength.set(strength);
-        let sees_beacon = night > 0.3 && length2(eye.x + 6414., eye.y - 4732.) < 4500.;
-        store[self.node].is_visible = strength > 0. || sees_beacon;
+    /// Без праздника на Неве светит один маяк, и тот виден только ночью и неподалёку.
+    pub fn show(&self, store: &mut Store, eye: Vec2, night: f64) {
+        store[self.node].is_visible = night > 0.3 && length2(eye.x + 6414., eye.y - 4732.) < 4500.;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::device::Device;
+    use crate::quality::{Care, Graphics};
+    use crate::settings::{GraphicsSettings, SettingsHome};
+    use crate::shared_uniforms::SharedUniforms;
+
+    #[test]
+    fn show_beacon_is_seen_only_at_night_and_nearby() {
+        // Arrange
+        let home = SettingsHome { is_mobile: false, has_full_effects: true, pixel_ratio: 1. };
+        let graphics = Graphics::new(Device::default(), Care::new(0), GraphicsSettings::new(home, 2), 2);
+        let mut scene = Scene::new(SharedUniforms::default(), graphics, None);
+        let beams = Searchlights::new(&mut scene);
+        let (park, centre) = (Vec2::new(-6000., 4500.), Vec2::new(0., 0.));
+
+        // Act
+        let seen = [(park, 1.), (park, 0.), (centre, 1.)].map(|(eye, night)| {
+            beams.show(&mut scene.store, eye, night);
+            scene.store[beams.node].is_visible
+        });
+
+        // Assert
+        assert_eq!(seen, [true, false, false]);
     }
 }

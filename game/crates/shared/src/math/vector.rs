@@ -184,14 +184,7 @@ vector!(Vec2, 2, x 0, y 1);
 vector!(Vec3, 3, x 0, y 1, z 2);
 vector!(Vec4, 4, x 0, y 1, z 2, w 3);
 
-impl Vec2 {
-    /// Поворот вокруг точки против часовой стрелки.
-    pub fn rotated_around(self, center: Self, angle: f64) -> Self {
-        let (c, s) = (js::cos(angle), js::sin(angle));
-        let (x, y) = (self.x - center.x, self.y - center.y);
-        Self::new(x * c - y * s + center.x, x * s + y * c + center.y)
-    }
-}
+impl Vec2 {}
 
 impl Vec3 {
     pub const X: Self = Self::new(1.0, 0.0, 0.0);

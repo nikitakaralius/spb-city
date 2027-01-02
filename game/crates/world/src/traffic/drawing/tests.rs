@@ -3,7 +3,7 @@ use std::sync::LazyLock;
 use render::device::Device;
 use render::quality::{Care, Graphics};
 use render::scene::Scene;
-use render::settings::{GraphicsSettings, SettingsHome};
+use render::settings::{GraphicsSettings, Setting, SettingsHome};
 use render::shared_uniforms::SharedUniforms;
 use serde_json::Value;
 use shared::city::City;
@@ -128,6 +128,7 @@ fn bare_scene(is_mobile: bool) -> Scene {
 fn show_parked_cars_puts_their_copies_into_scene() {
     // Arrange
     let mut scene = bare_scene(false);
+    scene.graphics.settings.choose(Setting::Lights, 1., 2);
     let mut drawing = VehicleDrawing::new();
     let meshes = VehicleMeshes::new(&mut scene, &drawing);
     let cars = [10.0, -8.0, 0.0, 0.1, 14.0, -8.0, 1.0, 0.4, 180.0, -60.0, 1.0, 0.1];
@@ -158,6 +159,7 @@ fn show_parked_cars_puts_their_copies_into_scene() {
         assert_eq!(copies.numbers(&scene), pool.copies());
     }
     assert_eq!(drawing.lamps().count(), 2);
+    assert_eq!(meshes.lamp_strength.number(), 1.);
 }
 
 #[test]

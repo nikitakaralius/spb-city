@@ -1,8 +1,8 @@
 use play::battle::Order;
-use play::car::Advice;
 use play::battle::garage::{Fleet, Garage, SharedCar, advise_car};
 use play::battle::orders::Spot;
 use play::battle::round::BattleRound;
+use play::car::Advice;
 use play::net::protocol::{Cars, ClientMessage, Died, Parked, Phase, PlayerId, Round, ServerMessage, Weapon, Zone};
 use play::net::wire::Angle;
 

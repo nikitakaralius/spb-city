@@ -363,10 +363,10 @@ fn walk_through(pass: &Value, tiles: &std::collections::HashMap<usize, TileShape
         let every = step["every"].as_u64().unwrap_or(10);
         for frame in 1..=frames {
             walked.frame(step, or(&step["dt"], 1.0 / 60.0));
-            if frame % every == 0 || frame == frames {
-                if let Some(text) = check(&mut walked, frame) {
-                    return Some(text);
-                }
+            if (frame % every == 0 || frame == frames)
+                && let Some(text) = check(&mut walked, frame)
+            {
+                return Some(text);
             }
         }
     }

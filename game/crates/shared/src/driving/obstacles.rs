@@ -196,10 +196,6 @@ pub enum Furniture {
     Bench,
 }
 
-/// Мелкие предметы двора и тротуара, которые снимаются целиком, если задели полосу.
-pub const SMALL_PROPS: [&str; 13] =
-    ["bins", "chain", "bikes", "roadworks", "kiosk", "cafe", "wash", "rug", "tyres", "bed", "domino", "shells", "booth"];
-
 /// Забор: вид, высота, ломаная.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Fence {

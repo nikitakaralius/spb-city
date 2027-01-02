@@ -14,6 +14,7 @@ use render::materials::{LITE_DEFINE, MaterialOptions, ShaderText};
 use render::meshes::MeshKey;
 use render::pass::PassKind;
 use render::scene::Scene;
+use render::settings::Setting;
 use shared::geometry::PropMesh;
 use shared::math::Vec3;
 use shared::shader_text::{Define, with_defines};
@@ -128,7 +129,7 @@ pub struct VehicleMeshes {
     lamp_copies: Buffer,
     lamp_origin: Uniform,
     /// Яркость огней из настроек.
-    lamp_strength: Uniform,
+    pub(super) lamp_strength: Uniform,
     skips_far_shadows: Rc<Cell<bool>>,
 }
 
@@ -176,10 +177,6 @@ impl VehicleMeshes {
         Self { pools, lamps, lamp_geometry, lamp_copies, lamp_origin, lamp_strength, skips_far_shadows }
     }
 
-    pub fn set_lamp_strength(&self, strength: f64) {
-        self.lamp_strength.set(strength);
-    }
-
     /// Ставит самую подробную модель вместо упрощённой.
     fn show_hero(&self, scene: &mut Scene, drawing: &VehicleDrawing, kind: VehicleKind) {
         let slot = drawing.pools().iter().position(|pool| pool.model == PoolModel::Hero(kind));
@@ -205,6 +202,7 @@ impl VehicleMeshes {
         let lamps = drawing.lamps();
         scene.store[self.lamp_geometry].instances = Some(lamps.count());
         scene.store[self.lamps].is_visible = lamps.count() > 0;
+        self.lamp_strength.set(scene.graphics.settings[Setting::Lights]);
         self.lamp_origin.set(Vec3::new(origin[0], 0.0, -origin[1]));
         if lamps.count() > 0 {
             self.lamp_copies.write(0, lamps.copies());

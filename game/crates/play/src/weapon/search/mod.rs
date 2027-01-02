@@ -169,16 +169,6 @@ impl Search {
         }
     }
 
-    /// Плитки коснулись пальцем, место в точках меню. Отвечает, можно ли её выбрать.
-    pub fn touch(&mut self, at: [f64; 2]) -> bool {
-        let Some(menu) = &mut self.0 else { return false };
-        let inside =
-            |cell: &&MenuCell| (0.0..=cell.size.width).contains(&(at[0] - cell.x)) && (0.0..=cell.size.height).contains(&(at[1] - cell.y));
-        let Some(&cell) = menu.layout.cells.iter().find(inside) else { return false };
-        menu.pointer = [cell.x + cell.size.width / 2.0, cell.y + cell.size.height / 2.0];
-        menu.is_offered(&cell)
-    }
-
     /// `things`: что ещё лежит, `held`: какая доля удержания клавиши прошла. Взгляд сам подходит к меню.
     pub fn step(&mut self, moment: &mut Moment, things: Vec<Thing>, dt: f64, held: f64) {
         let Some(menu) = &mut self.0 else { return };

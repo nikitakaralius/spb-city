@@ -95,9 +95,14 @@ pub fn shoot(gallery: &mut Gallery, wanted: &str) {
         let nickname = Typing { text: "Никита".into(), is_focused: true, longest: 20 };
         let loading = Some((0.4, "Строим город".to_owned()));
         for (name, view) in [
-            ("start-city", StartView { is_battle: false, loading: None, is_alone: false }),
-            ("start-battle", StartView { is_battle: true, loading: None, is_alone: false }),
-            ("start-loading", StartView { is_battle: false, loading, is_alone: false }),
+            (
+                "start-city",
+                StartView {
+                    is_battle: false, loading: None, is_alone: false, way_back: Some("Вернуться: Невский проспект".into())
+                },
+            ),
+            ("start-battle", StartView { is_battle: true, loading: None, is_alone: false, way_back: None }),
+            ("start-loading", StartView { is_battle: false, loading, is_alone: false, way_back: None }),
         ] {
             gallery.shoot(name, PAGE, 1.0, 5200.0, |desk| start::show(desk, &mut Default::default(), &nickname, &view));
         }

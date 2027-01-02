@@ -11,6 +11,7 @@ use render::time_of_day::TimeOfDay;
 use shared::motion::PlayerMode;
 
 const SIZE: (u32, u32) = (1280, 720);
+const RETURN_BUTTON: [f64; 2] = [800., 628.];
 
 fn open(args: &str) -> Game {
     let line = format!("--mute --seed 1 --time day --weather clear {args}");
@@ -150,4 +151,41 @@ fn choose_boat_and_car_in_menu_changes_ride_and_model() {
     assert_eq!(game.world.screen.page(), Page::Game);
     assert_eq!(game.world.player.mode, PlayerMode::Boat);
     assert_ne!(game.world.car.vehicle.car.garage.profile.id, before);
+}
+
+#[test]
+fn press_return_after_walk_brings_player_back_to_street_and_time() {
+    // Arrange
+    let mut game = open("--at -1502,830 --time night --screen game");
+    while game.left() > 0 {
+        draw(&mut game, 1);
+    }
+    game.lift_veil();
+    draw(&mut game, 300);
+    let from = [game.world.player.x, game.world.player.y];
+    game.world.screen.enter(false);
+    game.world.outdoors.set_time(TimeOfDay::Day);
+    (game.world.player.x, game.world.player.y) = (52., -60.);
+    draw(&mut game, 1);
+
+    // Act
+    click(&mut game, RETURN_BUTTON[0], RETURN_BUTTON[1]);
+    draw_until(&mut game, |game| game.world.player.body.jump().is_none());
+
+    // Assert
+    let player = &game.world.player;
+    assert_eq!(game.world.screen.page(), Page::Game);
+    assert_eq!(game.world.outdoors.day.time(), TimeOfDay::Night);
+    assert!((player.x - from[0]).hypot(player.y - from[1]) < 5., "ушли из {from:?}, вернулись в {:?}", [player.x, player.y]);
+}
+
+#[test]
+fn open_with_boat_flag_near_river_starts_on_water() {
+    // Arrange, Act
+    let mut game = open("--at 52,-60 --boat --screen game");
+    draw(&mut game, 1);
+    draw_until(&mut game, |game| game.world.player.body.jump().is_none());
+
+    // Assert
+    assert_eq!(game.world.player.mode, PlayerMode::Boat);
 }

@@ -28,6 +28,7 @@ pub struct StageScreen {
     pub mesh: MeshKey,
     geometry: GeometryKey,
     bones: TextureKey,
+    picture: TextureKey,
     transform: Uniform,
     /// Вокруг площадки на столько метров могут стоять фигуры.
     size: f64,
@@ -58,7 +59,14 @@ impl StageScreen {
         let mesh = scene.add_mesh(geometry, (PERSON_VERT, PERSON_FRAG), &uniforms, &options);
         scene.meshes[mesh].last_shadow_cascade = Some(1);
         scene.meshes[mesh].is_on = false;
-        Self { mesh, geometry, bones, transform, size }
+        Self { mesh, geometry, bones, picture, transform, size }
+    }
+
+    /// Площадка больше не нужна: отдаёт её память видеокарты.
+    pub fn remove(self, scene: &mut Scene) {
+        scene.drop_mesh(self.mesh);
+        scene.store.remove_texture(self.bones);
+        scene.store.remove_texture(self.picture);
     }
 
     /// `smooth`: номер сдвига человека для сглаживания, его даёт `render::post::Motion::track_walker`.

@@ -10,6 +10,7 @@ pub mod draw;
 pub mod hero;
 pub mod hud;
 pub mod instruments;
+pub mod last_walk;
 pub mod layer;
 pub mod map;
 pub mod menu;

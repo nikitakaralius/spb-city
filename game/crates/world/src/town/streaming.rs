@@ -220,14 +220,6 @@ impl Streaming {
         self.missing
     }
 
-    pub fn is_pending(&self, job: TileJob) -> bool {
-        self.pending.contains(&job)
-    }
-
-    pub fn pending_count(&self) -> usize {
-        self.pending.len()
-    }
-
     /// Заказывает плитку мимо очереди.
     pub fn order(&mut self, builder: &mut dyn TileBuilder, job: TileJob) {
         self.pending.insert(job);

@@ -104,7 +104,13 @@ fn battle_against_bots_goes_from_plane_to_end() {
         }
         if seconds % 100 == 0 {
             let fight = game.world.battle.fight.as_ref().unwrap();
-            println!("{} {:?} осталось {:?} здоровье {}", seconds / 20, screen(game), fight.round.data().map(|data| data.left), game.world.player.health.life.value);
+            println!(
+                "{} {:?} осталось {:?} здоровье {}",
+                seconds / 20,
+                screen(game),
+                fight.round.data().map(|data| data.left),
+                game.world.player.health.life.value
+            );
         }
         if !has_zone_picture && game.world.battle.view.is_cold {
             has_zone_picture = true;
@@ -202,7 +208,11 @@ fn hide(game: &mut Game) {
     let Some(circle) = game.world.battle.fight.as_ref().and_then(|fight| fight.round.circle(now)) else { return };
     let peers = game.world.net.session.as_ref().map_or_else(Vec::new, |session| session.around().to_vec());
     let room = |[x, y]: [f64; 2]| {
-        peers.iter().filter(|peer| peer.walking.health > 0).map(|peer| (peer.place.x - x).hypot(peer.place.y - y)).fold(f64::INFINITY, f64::min)
+        peers
+            .iter()
+            .filter(|peer| peer.walking.health > 0)
+            .map(|peer| (peer.place.x - x).hypot(peer.place.y - y))
+            .fold(f64::INFINITY, f64::min)
     };
     let here = [game.world.player.x, game.world.player.y];
     if room(here) > 50. && circle.away(here) < circle.radius * 0.8 {
@@ -226,7 +236,8 @@ fn hunt(game: &mut Game) {
     if (x - player.x).hypot(y - player.y) > 9. {
         player.body.jump_to(Arrival::Walk { at: [x + 3., y], yaw_degrees: 270. });
     }
-    (player.yaw, player.pitch) = ((x - player.x).atan2(y - player.y), (height + 1.5 - player.camera_height).atan2((x - player.x).hypot(y - player.y)));
+    (player.yaw, player.pitch) =
+        ((x - player.x).atan2(y - player.y), (height + 1.5 - player.camera_height).atan2((x - player.x).hypot(y - player.y)));
     game.handle(&InputEvent::MouseDown(MouseButton::Left));
     live(&mut [game], 0.1, |_| {});
     game.handle(&InputEvent::MouseUp(MouseButton::Left));
@@ -263,7 +274,8 @@ fn armed_player_rides_heals_fights_and_returns_to_city() {
     // Act: самокат
     let (body, fight) = (game.world.player.as_body(), game.world.battle.fight.as_ref().unwrap());
     let spots = fight.scooters.on_map(&body, 1., 400.);
-    let scooter = spots.into_iter().min_by(|one, two| (one[0] - body.x).hypot(one[1] - body.y).total_cmp(&(two[0] - body.x).hypot(two[1] - body.y)));
+    let scooter =
+        spots.into_iter().min_by(|one, two| (one[0] - body.x).hypot(one[1] - body.y).total_cmp(&(two[0] - body.x).hypot(two[1] - body.y)));
     if let Some([x, y]) = scooter {
         game.world.player.body.jump_to(Arrival::Walk { at: [x + 0.6, y], yaw_degrees: 0. });
     }
@@ -282,7 +294,11 @@ fn armed_player_rides_heals_fights_and_returns_to_city() {
     let mut least = 100.;
     let is_done = wait(&mut game, 300., |game| {
         let (left, kills) = score(game);
-        if kills >= 3 && left > 3 { hide(game) } else { hunt(game) }
+        if kills >= 3 && left > 3 {
+            hide(game)
+        } else {
+            hunt(game)
+        }
         least = f64::min(least, game.world.player.health.life.value);
         matches!(screen(game), Some(Screen::Defeat | Screen::Victory | Screen::Over))
     });

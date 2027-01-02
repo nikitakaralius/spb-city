@@ -185,7 +185,7 @@ impl Sights {
     pub fn light_towers(&mut self, scene: &mut Scene, night: &mut NightLights) {
         let Some(bridge) = &self.bridge else { return };
         if !night.has_towers() {
-            night.add_towers(scene, &bridge.tower_landmarks(self.plan.crane_tips()), &bridge.leaf_matrices());
+            night.add_towers(scene, &bridge.tower_landmarks(self.plan.red_tips()), &bridge.leaf_matrices());
         } else if self.has_bridge_moved {
             night.move_leaves(&scene.store, &bridge.leaf_matrices());
         }

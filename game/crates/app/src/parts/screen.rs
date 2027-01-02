@@ -9,6 +9,7 @@ use crate::screen::draw::{Ink, WHITE};
 use crate::screen::hero::Hero;
 use crate::screen::hud::label::Label;
 use crate::screen::instruments::{Instruments, Surroundings};
+use crate::screen::last_walk::{Diary, LastWalk};
 use crate::screen::layer::{Layer, Place};
 use crate::screen::map::big::{MapView, Sight};
 use crate::screen::menu::graphics::FrameNews;
@@ -26,7 +27,9 @@ use render::sky::WeatherKind;
 use render::stage::Stage;
 use render::time_of_day::TimeOfDay;
 use shared::js::round;
+use shared::motion::PlayerMode;
 use shared::view::CameraMatrices;
+use world::player::Arrival;
 
 const CREDIT: &str = "© участники OpenStreetMap";
 /// Кадры считают столько миллисекунд.
@@ -75,11 +78,13 @@ pub struct Screen {
     most_left: usize,
     /// Город один раз уже был готов. Дальше догружается даль, кнопку входа из-за неё не прячут.
     can_enter: bool,
+    diary: Diary,
 }
 
 impl Screen {
     pub fn new(setup: &mut Setup) -> Self {
-        let pages = Pages::new(nickname::clean(&setup.platform.storage.get(nickname::KEY).unwrap_or_default()));
+        let storage = &*setup.platform.storage;
+        let pages = Pages::new(nickname::clean(&storage.get(nickname::KEY).unwrap_or_default()), LastWalk::read(storage));
         Self {
             shown: Shown::default(),
             asked: vec![],
@@ -94,6 +99,7 @@ impl Screen {
             had_card: false,
             most_left: 0,
             can_enter: false,
+            diary: Diary::default(),
         }
     }
 
@@ -169,6 +175,11 @@ fn obey(world: &mut World, command: Command) {
             world.holds_veil = false;
             world.screen.asked.push(Command::Play(name));
         }
+        Command::Return(LastWalk { at, yaw_degrees, time, .. }) => {
+            world.outdoors.set_time(time);
+            world.outdoors.day.snap();
+            world.player.body.jump_to(Arrival::Walk { at, yaw_degrees });
+        }
         Command::Battle(is_battle) => {
             if world.launch.is_battle != is_battle {
                 world.ask(Request::CrossOver);
@@ -225,7 +236,25 @@ fn start_view(world: &World) -> StartView {
         let whole = screen.most_left.max(1);
         ((whole - left) as f64 / whole as f64, format!("Строю кварталы: осталось {left}"))
     });
-    StartView { is_battle: launch.is_battle, loading, is_alone }
+    let way_back = screen.pages.way_back().filter(|_| !launch.is_battle);
+    StartView { is_battle: launch.is_battle, loading, is_alone, way_back }
+}
+
+/// Запоминает место прогулки: в следующий раз с него можно продолжить.
+fn write_diary(world: &mut World) {
+    let World { screen, player, ground, outdoors, launch, platform, moment, is_veiled, .. } = world;
+    let is_walking = !*is_veiled && !matches!(screen.pages.page(), Page::Start | Page::Map) && player.mode != PlayerMode::Intro;
+    if is_walking && !launch.is_battle && !launch.is_bench {
+        let place = || LastWalk {
+            at: [player.x, player.y],
+            yaw_degrees: player.yaw.to_degrees(),
+            time: outdoors.day.time(),
+            street: ground.street_name(player.x, player.y, 90.).unwrap_or_default().to_owned(),
+        };
+        if screen.diary.keep(&*platform.storage, moment.now, place) {
+            screen.pages.remember(LastWalk::read(&*platform.storage));
+        }
+    }
 }
 
 /// Подпись, которую просит лицензия карты.
@@ -377,6 +406,7 @@ impl Part for Screen {
     fn step(world: &mut World, _: &mut Stage, _: f64) {
         Car::report(world);
         Player::report(world);
+        write_diary(world);
         let processor = world.pacer.cpu_time();
         world.screen.counter.count(world.moment.now, processor);
         // чего не взяла ни одна часть, то забыто

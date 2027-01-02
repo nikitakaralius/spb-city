@@ -144,13 +144,6 @@ impl Gun {
         }
     }
 
-    /// Плитки меню рюкзака коснулись пальцем, место в точках меню.
-    pub fn touch_menu(&mut self, moment: &mut Moment, at: [f64; 2]) {
-        if self.search.touch(at) {
-            self.choose(moment);
-        }
-    }
-
     /// Колесо мыши листает оружие.
     pub fn wheel(&mut self, moment: &mut Moment, delta: f64) {
         let is_idle = !moment.sight.is_pointer_locked || !moment.player.can_use_hands();

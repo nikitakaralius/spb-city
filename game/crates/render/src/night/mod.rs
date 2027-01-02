@@ -176,13 +176,9 @@ impl NightLights {
         }
     }
 
-    /// Лучи прожекторов: is_active: на Неве праздник.
-    pub fn step_beams(&mut self, store: &mut Store, is_active: bool, dt: f64, eye: Vec2, night: f64) {
-        self.beams.step(store, is_active, dt, eye, night);
-    }
-
-    /// Один кадр: что видно и карта света города. До того как огни расставлены, ничего не делает.
+    /// Один кадр: что видно и карта света города. До того как огни расставлены, виден только маяк.
     pub fn step(&mut self, renderer: &mut Renderer, store: &mut Store, view: &NightView) {
+        self.beams.show(store, view.place, view.night);
         let Some(placed) = &mut self.placed else { return };
         let is_night = view.night > 0.05;
         self.lights.show(store, is_night);

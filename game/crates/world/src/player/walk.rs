@@ -55,11 +55,6 @@ enum Moved {
 pub(super) type Boarding = (u32, [f64; 2]);
 
 impl Walking {
-    /// Поднимается ли сейчас на берег.
-    pub fn is_climbing(&self) -> bool {
-        self.climb.is_some()
-    }
-
     fn forget_motion_after_teleport(&mut self, player: &mut Player, moment: &Moment<'_>) {
         if self.last.is_some_and(|[x, y]| (player.x - x).abs() + (player.y - y).abs() <= TELEPORT) {
             return;

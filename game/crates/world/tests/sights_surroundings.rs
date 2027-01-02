@@ -65,6 +65,9 @@ fn check_plan(is_mobile: bool, expected: &Collected) {
     assert_eq!(print_towers(&plan.pylons), expected.pylons);
     assert_eq!(print_towers(&plan.cranes), expected.cranes);
     assert_eq!(print(plan.crane_tips().iter().map(|tip| &tip[..])), expected.tips);
+    let red = plan.red_tips();
+    assert_eq!(red[..7].iter().map(|tip| tip[2]).collect::<Vec<_>>(), [181., 62., 62., 62., 121., 121., 121.], "первыми горят южные мачты");
+    assert_eq!(red[21..], plan.crane_tips());
     let home = SettingsHome { is_mobile, has_full_effects: false, pixel_ratio: 1.0 };
     let care = Care { landmark_reach: 0.8, ..Care::new(0) };
     let device = Device { is_mobile, ..Device::default() };

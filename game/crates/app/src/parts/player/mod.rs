@@ -16,7 +16,7 @@ use crate::part::{Part, Setup};
 use crate::parts::car;
 use crate::parts::sights::Sights;
 use crate::screen::pages::Page;
-use crate::viewpoints::{START, VIEWPOINTS};
+use crate::viewpoints::START;
 use crate::world::{Request, World};
 use around::Destination;
 use legs::{Footing, GameLegs};
@@ -261,6 +261,9 @@ fn step_jump(world: &mut World, stage: &mut Stage, dt: f64) {
         let [far, near] = PendingJump::stream_radii(graphics.settings[Setting::Reach]);
         let centers = at.iter().map(|&[x, y]| StreamCenter { x, y, far, near, penalty: 0. });
         world.town.around.streaming.set_extra(centers.collect());
+        if at.is_none() {
+            world.sights.landmarks.forget_place();
+        }
     }
     let Some(at) = at else { return };
     let (is_mobile, is_behind_veil, now) = (world.platform.is_mobile, world.is_veiled, world.moment.now);
@@ -307,6 +310,9 @@ impl Part for Player {
         if player.mode == PlayerMode::Walk {
             act(world, 0., player::Input::default(), |body, moment| body.place(moment, [x, y], yaw.to_degrees(), None));
             world.player.pitch = pitch;
+            if world.launch.is_in_boat {
+                keys::request_mode(world, "boat", PlayerMode::Boat);
+            }
         }
     }
 
@@ -470,9 +476,4 @@ fn follow_flood(world: &mut World) {
             body.place(moment, [x, y], yaw.to_degrees(), None);
         }
     });
-}
-
-/// Наклон взгляда, с которым смотрят на эту видовую точку.
-pub fn pitch_at_viewpoint(x: f64, y: f64) -> Option<f64> {
-    VIEWPOINTS.iter().find(|point| (point.x, point.y) == (x, y))?.pitch
 }

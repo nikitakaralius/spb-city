@@ -12,6 +12,7 @@ use super::controls::{Slider, Spots, Typing};
 use super::desk::{Desk, progress};
 use super::draw::{Frame, Ink, WHITE};
 use super::hud::label::Plate;
+use super::last_walk::LastWalk;
 use super::layer::Place;
 use super::map::big::{BigMap, MapChoice, MapView, Overlays};
 use super::menu::graphics::{FrameNews, GraphicsPanel};
@@ -47,6 +48,7 @@ pub enum Hit {
     /// Просьба, после которой игра продолжается.
     Resume(Command),
     Play,
+    Return,
     Nickname,
     Menu,
     Map,
@@ -113,12 +115,14 @@ pub struct Pages {
     asked_at: f64,
     postponed: Option<(Setting, f64)>,
     toast: Option<Toast>,
+    /// Откуда можно продолжить.
+    last_walk: Option<LastWalk>,
     commands: Vec<Command>,
 }
 
 impl Pages {
     /// nickname: имя, под которым играли в прошлый раз.
-    pub fn new(nickname: String) -> Self {
+    pub fn new(nickname: String, last_walk: Option<LastWalk>) -> Self {
         Self {
             page: Page::Start,
             is_bare: false,
@@ -133,6 +137,7 @@ impl Pages {
             asked_at: f64::NEG_INFINITY,
             postponed: None,
             toast: None,
+            last_walk,
             commands: Vec::new(),
         }
     }
@@ -215,6 +220,16 @@ impl Pages {
             self.enter();
             self.commands.push(Command::Play(clean(&self.nickname.text)));
         }
+    }
+
+    /// Запомнили новое место.
+    pub fn remember(&mut self, walk: Option<LastWalk>) {
+        self.last_walk = walk;
+    }
+
+    /// Надпись кнопки возврата.
+    pub fn way_back(&self) -> Option<String> {
+        self.last_walk.as_ref().map(LastWalk::label)
     }
 
     pub fn open_menu(&mut self) {
@@ -375,6 +390,10 @@ impl Pages {
             }
             Some(Hit::Fight(action)) => self.commands.push(Command::Fight(action)),
             Some(Hit::Play) => self.play(now),
+            Some(Hit::Return) => {
+                self.play(now);
+                self.commands.extend(self.last_walk.clone().filter(|_| now.is_ready).map(Command::Return));
+            }
             Some(Hit::Nickname) => self.nickname.is_focused = true,
             Some(Hit::Menu) => self.open_menu(),
             Some(Hit::Map) if self.page == Page::Map => self.turn(Page::Game),

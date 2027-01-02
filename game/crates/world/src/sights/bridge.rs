@@ -62,10 +62,10 @@ impl Bridge {
         vec![LeafEdges { hinge: start, along: half_span, across }, LeafEdges { hinge: end, along: -half_span, across }]
     }
 
-    /// Где ночью горят огни: Лахта, краны и края крыльев.
-    pub fn tower_landmarks(&self, crane_tips: Vec<[f64; 3]>) -> TowerLandmarks {
+    /// Где ночью горят огни: Лахта, верхушки мачт и кранов, края крыльев.
+    pub fn tower_landmarks(&self, tips: Vec<[f64; 3]>) -> TowerLandmarks {
         let [x, y] = project_lon_lat(30.1781, 59.98703);
-        TowerLandmarks { lakhta: [x, y, 10.0], tips: crane_tips, leaves: self.leaf_edges() }
+        TowerLandmarks { lakhta: [x, y, 10.0], tips, leaves: self.leaf_edges() }
     }
 }
 

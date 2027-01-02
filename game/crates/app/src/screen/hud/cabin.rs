@@ -79,8 +79,6 @@ pub fn show(desk: &mut Desk, spots: &mut Spots<Hit>, panel: &SeatPanel) {
         let y = top + HEIGHT + LIST_GAP + down * (HEIGHT + GAP);
         let frame = Frame::new(left + across * (column + GAP), y, column, HEIGHT);
         let key = if seat.is_taken { None } else { hit(CabinKey::Seat(seat.seat)) };
-        put_button(desk, spots, ("cabin-seat", index), frame, key, |_| {
-            button(frame, &seat.text, seat.is_own || index == 0, seat.is_taken)
-        });
+        put_button(desk, spots, ("cabin-seat", index), frame, key, |_| button(frame, &seat.text, seat.is_own || index == 0, seat.is_taken));
     }
 }

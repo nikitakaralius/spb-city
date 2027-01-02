@@ -1,5 +1,4 @@
 use indexmap::IndexMap;
-use shared::driving::vehicles::VehicleProfile;
 use shared::js;
 
 /// Игрок без сети.
@@ -149,16 +148,6 @@ impl Crew {
             }
             self.bodies.extend(rows.into_iter().map(|row| seat_occupant(row, pose)));
         }
-    }
-
-    /// Без сети в салоне сидит только сам игрок, `car`: его машина, если он за рулём.
-    pub fn ride_alone(&mut self, profile: &VehicleProfile, car: Option<CabinPose>) {
-        if self.me != OFFLINE {
-            return;
-        }
-        let model = shared::driving::vehicles::vehicles().iter().position(|vehicle| vehicle.id == profile.id).unwrap_or(0);
-        let row = Occupant { id: OFFLINE, driver: OFFLINE, seat: 0, model };
-        self.bodies = car.map(|car| seat_occupant(row, car)).into_iter().collect();
     }
 
     pub fn touching(&self, at: [f64; 2], base: f64, height: f64, radius: f64) -> Vec<&Seated> {

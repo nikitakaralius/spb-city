@@ -19,7 +19,6 @@ serde_json.workspace = true
 wincode.workspace = true
 
 [dev-dependencies]
-canvas.workspace = true
 serde.workspace = true
 md5 = "0.8"
 

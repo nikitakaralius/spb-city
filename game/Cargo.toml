@@ -8,7 +8,6 @@ edition = "2024"
 publish = false
 
 [workspace.dependencies]
-app = { path = "crates/app" }
 canvas = { path = "crates/canvas" }
 city = { path = "crates/city" }
 gpu = { path = "crates/gpu" }
@@ -26,11 +25,6 @@ serde_json = { version = "1", features = ["float_roundtrip", "preserve_order"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
-
-# пока части не соединены, лишние зависимости это нормально
-[workspace.lints.cargo]
-unused_dependencies = "allow"
-unused_workspace_dependencies = "allow"
 
 # город собирается тысячами сеток: без оптимизации тесты и запуск ждать невозможно
 [profile.dev]

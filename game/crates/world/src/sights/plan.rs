@@ -3,6 +3,7 @@ use city::landmarks::outer_landmarks::western_diameter::DiameterSection;
 use city::tiles::open_district;
 use shared::city::{BadPack, City, Road, tile_index_at};
 use shared::js;
+use shared::landmarks::southern_details::mast_warning_lights;
 use shared::math::length2;
 
 use crate::props::TowerSpot;
@@ -58,6 +59,11 @@ impl SightsPlan {
     /// Верхушки кранов: x, y, высота. Ночью на них горят огни.
     pub fn crane_tips(&self) -> Vec<[f64; 3]> {
         self.cranes.iter().map(|crane| [crane.x, crane.y, CRANE_HEIGHT * crane.scale]).collect()
+    }
+
+    /// Все верхушки с красными огнями: сначала южные мачты, потом краны. От номера зависит, когда огонь мигает.
+    pub fn red_tips(&self) -> Vec<[f64; 3]> {
+        mast_warning_lights().chain(self.crane_tips()).collect()
     }
 }
 

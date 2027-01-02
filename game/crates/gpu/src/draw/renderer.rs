@@ -186,10 +186,6 @@ impl Renderer {
         &self.recorder.gpu.name
     }
 
-    pub fn max_anisotropy(&self) -> u16 {
-        16
-    }
-
     pub fn counters(&self) -> Counters {
         self.counters
     }

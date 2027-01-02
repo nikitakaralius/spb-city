@@ -7,6 +7,7 @@ use render::sky::WeatherKind;
 use render::time_of_day::TimeOfDay;
 use shared::motion::PlayerMode;
 
+use super::last_walk::LastWalk;
 use super::map::addresses::Stand;
 use super::map::search::CityEvent;
 
@@ -14,6 +15,8 @@ use super::map::search::CityEvent;
 pub enum Command {
     /// Войти в город или в бой под этим именем.
     Play(String),
+    /// Продолжить прошлую прогулку.
+    Return(LastWalk),
     /// Сменить город на бой или обратно.
     Battle(bool),
     Mode(PlayerMode),

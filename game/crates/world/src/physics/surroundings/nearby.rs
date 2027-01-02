@@ -47,11 +47,7 @@ pub struct Nearby {
     pub station: Option<String>,
 }
 
-impl Nearby {
-    pub fn station_label(&self) -> Option<String> {
-        self.station.as_ref().map(|station| format!("Метро «{station}»"))
-    }
-}
+impl Nearby {}
 
 /// «Садовая - 2» это второй вход в «Садовую».
 fn without_entrance_number(name: &str) -> &str {

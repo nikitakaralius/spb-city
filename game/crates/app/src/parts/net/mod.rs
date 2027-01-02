@@ -106,7 +106,7 @@ impl Net {
         let Net { messages, players, officers, .. } = &mut world.net;
         messages.clear();
         for screen in [players.take(), officers.take()].into_iter().flatten() {
-            stage.scene.meshes[screen.mesh].is_on = false;
+            screen.remove(&mut stage.scene);
         }
         world.player.body.hold = Hold::Free;
         share(world);

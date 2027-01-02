@@ -23,9 +23,6 @@ pub struct BridgeFootprint {
     pub runout: f64,
 }
 
-pub const PALACE_BRIDGE_FOOTPRINT: BridgeFootprint =
-    BridgeFootprint { start: START_BANK, end: END_BANK, half_width: ROAD_HALF_WIDTH, runout: RUNOUT };
-
 /// Дворцовый мост: неподвижные пролёты с опорами и два разводных крыла.
 pub struct PalaceBridge {
     pub fixed_span: MeshBuilder,

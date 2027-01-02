@@ -163,10 +163,6 @@ pub struct SpawnField {
 }
 
 impl SpawnField {
-    pub fn piece_count(&self) -> usize {
-        self.pieces.len()
-    }
-
     /// Дорожка двора с этим номером; пусто: это дорога города.
     pub fn yard(&self, road: usize) -> Option<&Arc<YardPath>> {
         self.yards.get(road.checked_sub(self.first_yard)?)

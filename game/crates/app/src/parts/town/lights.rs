@@ -1,7 +1,7 @@
 use crate::world::World;
 use render::frame_view::FrameView;
 use render::new_year::{DecorationsBuilder, LitTrees, NewYearLights, Surroundings};
-use render::night::{Glow, LampBridge, LampSources, NightLights, NightView, StreetLight, wet_lamps};
+use render::night::{LampBridge, LampSources, NightLights, NightView, StreetLight, wet_lamps};
 use render::scene::Scene;
 use render::settings::Setting;
 use render::stage::Stage;
@@ -20,7 +20,6 @@ const WET_STEP: u32 = 12;
 pub struct CityGlow {
     pub night: NightLights,
     pub street: StreetLight,
-    glows: Vec<Glow>,
     new_year: Option<NewYearLights>,
     decorations: DecorationsBuilder,
     /// точки, где деревья в гирляндах освещают землю
@@ -39,7 +38,6 @@ impl CityGlow {
         Self {
             night: NightLights::new(scene),
             street: StreetLight::new(&mut scene.store, &shared, is_mobile),
-            glows: vec![],
             new_year: None,
             decorations: DecorationsBuilder::default(),
             garlands: vec![],
@@ -83,7 +81,7 @@ fn light_streets(world: &mut World, stage: &mut Stage, view: &FrameView) {
         outlines: ground.landmark_walls.contours.clone(),
         bridge: bridge.map(|bridge| LampBridge { length: bridge.length, place: &place }),
         garlands: &glow.garlands,
-        glows: glow.glows.clone(),
+        glows: vec![],
         ..town.around.lamp_sources()
     };
     let store = &mut stage.scene.store;
@@ -160,13 +158,5 @@ impl CityGlow {
     /// Фонари для дымки обработки, если с прошлого раза они сменились.
     pub fn take_lamps(&mut self) -> Option<Vec<f32>> {
         std::mem::take(&mut self.has_new_lamps).then(|| self.lamps.clone())
-    }
-
-    /// Огни уличных сценок: их кладут сами сценки.
-    pub fn set_glows(&mut self, glows: Vec<Glow>) {
-        if self.glows != glows {
-            self.glows = glows;
-            self.street.mark_stale();
-        }
     }
 }
