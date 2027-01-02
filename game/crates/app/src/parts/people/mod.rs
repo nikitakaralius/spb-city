@@ -112,6 +112,11 @@ impl People {
         }
     }
 
+    /// Где на карте нарисованы идущие рядом.
+    pub fn drawn_places(&self) -> impl Iterator<Item = (PersonId, [f64; 2])> {
+        self.drawing.places()
+    }
+
     /// Убирает прохожих: игрока перенесли или улицы затопило.
     fn clear(&mut self) {
         let Crowded { folk, crowd, .. } = &mut self.around;
@@ -361,7 +366,7 @@ impl Part for People {
         } else {
             drawing.glide(moment.dt);
         }
-        screen.show(scene, drawing, origin);
+        screen.show(scene, drawing);
         if people.step_dt > 0. {
             gear.show(scene, sitters, &around.folk, origin);
         }

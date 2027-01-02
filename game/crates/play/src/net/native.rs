@@ -97,7 +97,10 @@ fn obey(stream: &mut Stream, orders: &Receiver<Order>, waiting: &AtomicUsize) ->
 
 /// Живёт, пока живо соединение. Конец потока виден снаружи как закрытие.
 fn run(address: &str, orders: &Receiver<Order>, events: &Sender<SocketEvent>, waiting: &AtomicUsize) {
-    let Ok((mut stream, _)) = tungstenite::connect(address) else { return };
+    let (mut stream, _) = match tungstenite::connect(address) {
+        Ok(opened) => opened,
+        Err(error) => return eprintln!("Сервер {address} не ответил: {error}"),
+    };
     let is_tuned = tcp_of(&stream).is_some_and(|tcp| tcp.set_nodelay(true).and_then(|()| tcp.set_read_timeout(Some(PAUSE))).is_ok());
     if !is_tuned || events.send(SocketEvent::Open).is_err() {
         return;
@@ -135,5 +138,49 @@ impl Connector for NativeConnector {
         let mut bytes = [0; 16];
         getrandom::fill(&mut bytes).expect("система умеет случайные числа");
         ticket_of(bytes)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::net::TcpListener;
+    use std::time::Instant;
+
+    #[test]
+    fn open_secure_address_starts_encrypted_handshake() {
+        // Arrange
+        let server = TcpListener::bind("127.0.0.1:0").expect("порт свободен");
+        let address = format!("wss://localhost:{}/play", server.local_addr().expect("у сервера есть адрес").port());
+
+        // Act
+        let _socket = NativeConnector.open(&address);
+        let (mut guest, _) = server.accept().expect("игра пришла");
+        let mut first = [0];
+        std::io::Read::read_exact(&mut guest, &mut first).expect("игра начала разговор");
+
+        // Assert: так начинается приветствие TLS
+        assert_eq!(first, [0x16]);
+    }
+
+    /// Настоящий сервер: зайти и сразу уйти, не представляясь. Запускать руками.
+    #[test]
+    #[ignore = "ходит в интернет"]
+    fn open_public_server_connects() {
+        // Arrange
+        let address = super::super::address::choose_server("", None).expect("общий сервер есть");
+
+        // Act
+        let mut socket = NativeConnector.open(&address);
+        let started = Instant::now();
+        let mut event = None;
+        while event.is_none() && started.elapsed() < Duration::from_secs(10) {
+            thread::sleep(PAUSE);
+            event = socket.poll();
+        }
+        socket.close(None);
+
+        // Assert
+        assert_eq!(event, Some(SocketEvent::Open));
     }
 }

@@ -96,7 +96,8 @@ fn create_breath(scene: &mut Scene) -> Layer {
 
 impl CrowdScreen {
     /// Отправляет посчитанную толпу в сцену. Зовётся и после расчёта, и после сдвига идущих.
-    pub fn show(&mut self, scene: &mut Scene, drawing: &CrowdDrawing, origin: [f64; 2]) {
+    pub fn show(&mut self, scene: &mut Scene, drawing: &CrowdDrawing) {
+        let origin = drawing.origin();
         let poses = *self.poses.get_or_insert_with(|| scene.store.add_texture(pose_texture()));
         for batch in drawing.batches() {
             let layer = self.models.entry(batch.kind).or_insert_with(|| create_model(scene, batch, poses));

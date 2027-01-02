@@ -130,6 +130,7 @@ pub struct CrowdDrawing {
     frame_counter: u32,
     is_build_deferred: bool,
     warm_step: usize,
+    origin: [f64; 2],
 }
 
 const BULKY_THINGS: u32 = Thing::DeliveryBox.bit() | Thing::Cart.bit() | Thing::Pram.bit() | Thing::Dog.bit();
@@ -165,6 +166,19 @@ impl CrowdDrawing {
 
     pub fn movers(&self) -> &[Mover] {
         &self.movers
+    }
+
+    /// Начало координат последнего расчёта: места отсчитаны от него и тогда, когда люди только скользят.
+    pub fn origin(&self) -> [f64; 2] {
+        self.origin
+    }
+
+    /// Где на карте сейчас нарисованы идущие рядом.
+    pub fn places(&self) -> impl Iterator<Item = (PersonId, [f64; 2])> {
+        self.movers.iter().map(|mover| {
+            let place = &self.batches[mover.batch].instances[mover.offset..];
+            (mover.person, [self.origin[0] + f64::from(place[0]), self.origin[1] - f64::from(place[2])])
+        })
     }
 
     pub fn triangle_count(&self) -> usize {
@@ -333,6 +347,7 @@ impl CrowdDrawing {
         let middle = if moment.is_lean { 9.0 } else { [20.0, 38.0, 60.0, 90.0][moment.quality] };
         let above = max(0.0, viewer.eye_height - 6.0);
         let ranges = Ranges { near: near * near, middle: middle * middle, height: above * above };
+        self.origin = moment.origin;
         let mut can_build = self.start_frame(moment);
         let (yaw_sin, yaw_cos) = (sin(viewer.yaw), cos(viewer.yaw));
         let mut has_umbrella = false;

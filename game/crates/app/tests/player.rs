@@ -6,6 +6,7 @@ use app::launch::Command;
 use app::native::hidden_game;
 use app::world::World;
 use shared::motion::{PlayerMode, Stance};
+use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
 const SIZE: (u32, u32) = (320, 180);
@@ -230,4 +231,39 @@ fn open_at_the_wall_steps_away_and_keeps_asked_pitch() {
     assert!(distance(place(&game.world), [1133.667, -1038.004]) < 0.01, "{:?}", place(&game.world));
     assert!((player.yaw.to_degrees() + 40.).abs() < 0.01);
     assert!((player.pitch.to_degrees() - 8.).abs() < 0.01);
+}
+
+#[test]
+fn run_past_people_on_fast_screen_keeps_them_in_place() {
+    // Arrange: на быстром экране толпу считают не каждый кадр
+    const FAST_FRAME: f64 = 1. / 120.;
+    let mut game = open("--at 300,-349 --look 104,0");
+    let step = |game: &mut Game| {
+        let now = game.world.moment.now + FAST_FRAME * 1000.;
+        game.step(now, FAST_FRAME);
+        game.stage.renderer.read_frame();
+    };
+    (0..360).for_each(|_| step(&mut game));
+    let mut last: HashMap<_, _> = game.world.people.drawn_places().collect();
+    let (mut seen, mut longest) = (0, 0_f64);
+
+    // Act
+    press(&mut game, "KeyW");
+    press(&mut game, "ShiftLeft");
+    for _ in 0..480 {
+        step(&mut game);
+        let places: HashMap<_, _> = game.world.people.drawn_places().collect();
+        for (person, place) in &places {
+            if let Some(&before) = last.get(person) {
+                seen += 1;
+                longest = longest.max(distance(before, *place));
+            }
+        }
+        last = places;
+    }
+
+    // Assert
+    println!("сдвигов {seen}, самый длинный {longest:.3} м");
+    assert!(seen > 500, "рядом почти никого: {seen}");
+    assert!(longest < 0.25, "человек прыгнул на {longest:.2} м");
 }
