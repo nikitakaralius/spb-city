@@ -331,11 +331,13 @@ fn battle_button_in_city_starts_battle_and_held_finish_button_ends_it() {
     press(&mut game, "Tab");
     live(&mut [&mut game], 1., |_| {});
     save(&mut game, "cross-4-menu.png");
-    game.world.screen.ask(Command::HoldFinish(true));
+    point(&mut game, [640., 383.]);
+    game.handle(&InputEvent::MouseDown(MouseButton::Left));
     live(&mut [&mut game], 0.5, |_| {});
     save(&mut game, "cross-5-held.png");
     let is_early = phase(&game) == Some(Phase::Over);
     let is_over = wait(&mut game, 5., |game| phase(game) == Some(Phase::Over));
+    game.handle(&InputEvent::MouseUp(MouseButton::Left));
     live(&mut [&mut game], 1., |_| {});
     save(&mut game, "cross-6-over.png");
 
