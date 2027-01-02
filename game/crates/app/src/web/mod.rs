@@ -40,7 +40,7 @@ pub async fn play(canvas: HtmlCanvasElement, luggage: Luggage) -> Result<Spy, Js
 /// Зовёт воркер, когда получил свой город.
 #[wasm_bindgen]
 pub fn serve(city: Vec<u8>, routes: Vec<u8>, is_mobile: bool) -> Result<(), JsValue> {
-    worker::serve(&city, &routes, is_mobile).map_err(|reason| JsValue::from_str(&reason))
+    worker::serve(city, routes, is_mobile).map_err(|reason| JsValue::from_str(&reason))
 }
 
 pub(crate) fn window() -> web_sys::Window {

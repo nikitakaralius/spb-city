@@ -59,7 +59,35 @@ impl City {
         let mut city = Self::decode(map, routes)?;
         patch_district_building(&mut city.buildings);
         flatten_wrong_buildings(&mut city.buildings);
+        city.tighten();
         Ok(city)
+    }
+
+    /// Отдаёт запас, с которым росли списки: это треть города, а на странице у каждого воркера он свой.
+    fn tighten(&mut self) {
+        self.buildings.tighten();
+        self.arch_index.tighten();
+        self.roads.shrink_to_fit();
+        for road in &mut self.roads {
+            road.points.shrink_to_fit();
+            road.heights.iter_mut().for_each(Vec::shrink_to_fit);
+            road.rules.iter_mut().for_each(|rules| rules.nodes.shrink_to_fit());
+            road.curbs.shrink_to_fit();
+            road.controls.crossings.shrink_to_fit();
+            road.controls.signs.shrink_to_fit();
+            road.controls.signals.shrink_to_fit();
+        }
+        for water in self.water.values_mut().flatten() {
+            water.outline.shrink_to_fit();
+            water.bank_kinds.shrink_to_fit();
+        }
+        self.greens.values_mut().flatten().for_each(|green| green.outline.shrink_to_fit());
+        self.water_lines.iter_mut().for_each(|line| line.points.shrink_to_fit());
+        self.paths.iter_mut().for_each(|path| path.points.shrink_to_fit());
+        self.tram.iter_mut().chain(&mut self.rail).for_each(Vec::shrink_to_fit);
+        self.street_nodes.shrink_to_fit();
+        self.names.shrink_to_fit();
+        self.house_numbers.shrink_to_fit();
     }
 
     /// То же без двух последних правок домов: так отвечает `decodeCity` старой игры.

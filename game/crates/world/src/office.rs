@@ -44,6 +44,11 @@ pub type Courier = Rc<dyn Fn(Errand, Answers)>;
 #[derive(Debug)]
 pub struct Abandoned;
 
+fn generator(city: City, studio: &Studio, is_mobile: bool) -> CityGenerator {
+    let plan = CityPlan::new(city, city_surroundings(is_mobile, false)).expect("данные районов лежат в самой игре");
+    CityGenerator::new(Arc::new(plan), studio.clone())
+}
+
 /// Всё, что нужно для такой работы: город и холсты. В каждом воркере своя, у потоков программы общая.
 pub struct Office {
     city: Arc<City>,
@@ -64,9 +69,12 @@ impl Office {
 
     /// Генератор плиток. Собирается не мгновенно, дальше его дешевле копировать.
     pub fn generator(&self) -> CityGenerator {
-        let surroundings = city_surroundings(self.is_mobile, false);
-        let plan = CityPlan::new((*self.city).clone(), surroundings).expect("данные районов лежат в самой игре");
-        CityGenerator::new(Arc::new(plan), self.studio.clone())
+        generator((*self.city).clone(), &self.studio, self.is_mobile)
+    }
+
+    /// То же, но контора закрывается и отдаёт свой город: второй копии он не стоит.
+    pub fn into_generator(self) -> CityGenerator {
+        generator(Arc::unwrap_or_clone(self.city), &self.studio, self.is_mobile)
     }
 
     /// Выполняет поручение до конца или пока ответы нужны.

@@ -30,9 +30,13 @@ pub enum Told {
     Free,
 }
 
-struct Desk {
-    office: Office,
-    generator: Option<CityGenerator>,
+/// За что воркер взялся: бригады дел не смешивают, а двух копий города ему не надо.
+enum Desk {
+    Office(Office),
+    /// Город уже разложен по плиткам.
+    Tiles(CityGenerator),
+    /// Сюда воркер попадает, только если сломался посреди перехода.
+    Closed,
 }
 
 fn tell(told: &Told) -> Result<(), BadParcel> {
@@ -43,17 +47,24 @@ fn tell(told: &Told) -> Result<(), BadParcel> {
 }
 
 impl Desk {
+    fn generator(&mut self) -> &mut CityGenerator {
+        if let Self::Office(_) = self
+            && let Self::Office(office) = std::mem::replace(self, Self::Closed)
+        {
+            *self = Self::Tiles(office.into_generator());
+        }
+        let Self::Tiles(generator) = self else { panic!("воркер сломался раньше") };
+        generator
+    }
+
     fn fulfil(&mut self, ask: Ask) -> Result<(), BadParcel> {
         match ask {
-            Ask::Tile(job) => {
-                let Self { generator, office } = self;
-                let generator = generator.get_or_insert_with(|| office.generator());
-                tell(&Told::Tile(BuiltTile::build(generator, job)))?;
-            }
+            Ask::Tile(job) => tell(&Told::Tile(BuiltTile::build(self.generator(), job)))?,
             Ask::Errand(errand) => {
+                let Self::Office(office) = self else { panic!("этот воркер строит плитки") };
                 let mut failure = None;
                 // если страница передумала, она закроет воркер сама
-                let _ = self.office.carry_out(errand, &mut |done| {
+                let _ = office.carry_out(errand, &mut |done| {
                     tell(&Told::Done(done)).map_err(|error| {
                         failure = Some(error);
                         Abandoned
@@ -67,10 +78,11 @@ impl Desk {
 }
 
 /// Открывает город и ждёт просьб.
-pub fn serve(city: &[u8], routes: &[u8], is_mobile: bool) -> Result<(), String> {
+pub fn serve(packed: Vec<u8>, routes: Vec<u8>, is_mobile: bool) -> Result<(), String> {
     std::panic::set_hook(Box::new(|panic| complain(&format!("Воркер: {panic}"))));
-    let city = City::open(city, routes).map_err(|error| format!("карта города не разобралась: {error:?}"))?;
-    let mut desk = Desk { office: Office::new(Arc::new(city), Studio::new(), is_mobile), generator: None };
+    let city = City::open(&packed, &routes).map_err(|error| format!("карта города не разобралась: {error:?}"));
+    drop((packed, routes));
+    let mut desk = Desk::Office(Office::new(Arc::new(city?), Studio::new(), is_mobile));
     let scope: DedicatedWorkerGlobalScope = js_sys::global().unchecked_into();
     listen(&scope, "message", move |event: MessageEvent| {
         let bytes = Uint8Array::new(&event.data()).to_vec();

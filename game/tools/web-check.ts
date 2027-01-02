@@ -3,7 +3,7 @@
  * node tools/web-check.ts [папка для кадров] [city meet battle refusal]: без имён проходит все сценарии по очереди.
  * Сервер поднимает свой, из server/, на свободном порту.
  */
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -257,8 +257,10 @@ const walkCity = async () => {
 /** Вторая игра: программа без окна, её ведут словами. */
 const startNeighbor = async (server: string, at: string) => {
   const target = process.env.CARGO_TARGET_DIR ?? 'target';
+  const cwd = fileURLToPath(new URL('..', import.meta.url));
+  execFileSync('cargo', ['build', '--quiet', '-p', 'app', '--example', 'neighbor'], { cwd, stdio: 'inherit' });
   const args = ['--server', server, '--at', at, '--screen', 'game', '--quality', '0', '--time', 'day'];
-  const program = spawn(`${target}/debug/examples/neighbor`, args, { cwd: fileURLToPath(new URL('..', import.meta.url)), stdio: ['pipe', 'pipe', 'inherit'] });
+  const program = spawn(`${target}/debug/examples/neighbor`, args, { cwd, stdio: ['pipe', 'pipe', 'inherit'] });
   let state: State | null = null;
   createInterface({ input: program.stdout }).on('line', (line) => (state = JSON.parse(line)));
   for (const until = Date.now() + 120_000; !state && Date.now() < until; ) await sleep(100);
@@ -283,7 +285,7 @@ const shootUntil = async (page: Page, target: () => Promise<Peer | null> | Peer 
   for (const until = Date.now() + longest; Date.now() < until && !(await isDone()); ) {
     const at = await target();
     if (at) {
-      await page.aim(at.x, at.y, at.height - 0.5);
+      await page.aim(at.x, at.y, at.height + 1.2);
       await page.point(640, 360);
     }
     const { gun } = await page.state();
@@ -310,7 +312,7 @@ const meet = async () => {
     check(!!seen && Math.hypot(seen.x - own.x, seen.y - own.y) < 0.5, 'на своём месте', [seen?.x, seen?.y, own.x, own.y]);
     const here = await page.state();
     check(!!back && Math.hypot(back.x - here.x, back.y - here.y) < 0.5, 'и программа видит страницу', back);
-    await page.aim(seen!.x, seen!.y, seen!.height);
+    await page.aim(seen!.x, seen!.y, seen!.height + 1.2);
     await page.shot('meet-1-neighbor');
 
     const isKilled = await shootUntil(page, other, () => neighbor.state().health <= 0, 60_000);

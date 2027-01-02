@@ -42,7 +42,10 @@ const load = async (path, open) => {
     try {
       return await open(await ask(path));
     } catch (error) {
-      if (attempt === TRIES) throw error;
+      if (attempt === TRIES) {
+        console.error(error);
+        throw Error('Город не скачался. Проверь интернет и обнови страницу');
+      }
       count(path, 0);
       await pause(attempt * 1000);
     }

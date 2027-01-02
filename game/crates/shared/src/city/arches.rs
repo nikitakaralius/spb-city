@@ -175,6 +175,10 @@ pub struct ArchIndex {
 }
 
 impl ArchIndex {
+    pub(super) fn tighten(&mut self) {
+        self.cells.values_mut().for_each(Vec::shrink_to_fit);
+    }
+
     fn cell(x: f64, y: f64) -> [i32; 2] {
         [x, y].map(|v| (v / CELL).floor() as i32)
     }

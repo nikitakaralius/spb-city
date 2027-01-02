@@ -81,6 +81,20 @@ impl Buildings {
         tile.and_then(|tile| self.tiles.get(tile)).map_or(0..0, |range| range.start as usize..range.end as usize)
     }
 
+    /// Отдаёт лишнее место в длинных колонках.
+    pub(super) fn tighten(&mut self) {
+        for column in [&mut self.point_x, &mut self.point_y] {
+            column.shrink_to_fit();
+        }
+        for column in [&mut self.first_ring, &mut self.ring] {
+            column.shrink_to_fit();
+        }
+        self.street.shrink_to_fit();
+        self.house_number.shrink_to_fit();
+        self.seed.shrink_to_fit();
+        self.arches.values_mut().for_each(Vec::shrink_to_fit);
+    }
+
     pub(super) fn read(pack: &Pack<'_>) -> Self {
         let mut buildings = Self {
             count: pack.header.buildings,

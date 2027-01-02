@@ -4,7 +4,7 @@ use super::platform::has_much_memory;
 use super::worker::{Ask, Told};
 use super::{Luggage, complain, window};
 use crate::platform::Threads;
-use js_sys::{Object, Reflect, Uint8Array};
+use js_sys::{Date, Object, Reflect, Uint8Array};
 use shared::parcel::{pack, unpack};
 use std::cell::RefCell;
 use std::collections::VecDeque;
@@ -18,6 +18,9 @@ use world::town::{BuiltTile, TileBuilder, TileJob};
 
 /// После стольких поломок новых воркеров не поднимаем: чинить нечего.
 const MOST_BREAKDOWNS: usize = 8;
+/// Мастер без дела столько миллисекунд уходит и уносит свою копию города. Понадобится: придёт новый, это полсекунды.
+const LONGEST_REST: f64 = 20_000.;
+const REST_CHECK: i32 = 5000;
 
 /// Просьба и куда нести ответ.
 enum Task {
@@ -36,6 +39,8 @@ struct Hand {
     id: u32,
     worker: Worker,
     busy: Option<Busy>,
+    /// когда закончил последнее дело
+    free_since: f64,
     _listeners: [Closure<dyn FnMut(Event)>; 2],
 }
 
@@ -135,14 +140,14 @@ impl Crew {
         });
         worker.set_onmessage(Some(hear.as_ref().unchecked_ref()));
         worker.set_onerror(Some(mourn.as_ref().unchecked_ref()));
-        self.hands.push(Hand { id, worker, busy: Some(Busy::Opening), _listeners: [hear, mourn] });
+        self.hands.push(Hand { id, worker, busy: Some(Busy::Opening), free_since: 0., _listeners: [hear, mourn] });
     }
 
     fn hear(&mut self, id: u32, bytes: &[u8]) {
         let Some(hand) = self.hands.iter_mut().find(|hand| hand.id == id) else { return };
         match (unpack(bytes), &hand.busy) {
             (Ok(Told::Free), _) => {
-                hand.busy = None;
+                (hand.busy, hand.free_since) = (None, Date::now());
                 if self.hands.len() > self.wanted {
                     self.hands.retain(|hand| hand.id != id);
                 }
@@ -161,6 +166,11 @@ impl Crew {
                 self.lose(id);
             }
         }
+    }
+
+    fn dismiss_rested(&mut self) {
+        let now = Date::now();
+        self.hands.retain(|hand| hand.busy.is_some() || now - hand.free_since < LONGEST_REST);
     }
 
     /// Воркер сломался: его дело не удалось, на его место придёт другой.
@@ -197,6 +207,9 @@ impl Crew {
     fn take_on(&mut self, task: Task) {
         self.queue.push_back(task);
         self.share_out();
+        if !self.queue.is_empty() {
+            self.set_size(self.wanted);
+        }
         if self.hands.is_empty() && self.breakdowns >= MOST_BREAKDOWNS {
             self.give_up();
         }
@@ -259,6 +272,15 @@ impl Workers {
         let count = cores.saturating_sub(2).clamp(1, 6);
         // каждый воркер держит свою копию города, телефону двух лишних много
         let masters = Crew::gather(Rc::clone(&kit), if is_mobile || count < 2 { 1 } else { 2 });
+        let crew = Rc::downgrade(&masters);
+        let check = Closure::<dyn FnMut()>::new(move || {
+            if let Some(crew) = crew.upgrade() {
+                crew.borrow_mut().dismiss_rested();
+            }
+        });
+        let timer = window().set_interval_with_callback_and_timeout_and_arguments_0(check.as_ref().unchecked_ref(), REST_CHECK);
+        timer.expect("у страницы есть часы");
+        check.forget();
         Self { kit, masters, count }
     }
 }
