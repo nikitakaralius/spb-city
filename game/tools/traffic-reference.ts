@@ -403,6 +403,41 @@ for (const [name, at, isIcy] of [['суда', [200, 0], false], ['суда во 
   console.log('провода', count);
 }
 
+// светофоры у переходов и дороги под ногами
+{
+  const between = (from: string, to: string) =>
+    stripTypeScriptTypes(streetSource.slice(streetSource.indexOf(from), streetSource.indexOf(to)).replaceAll('export ', ''));
+  const center = { x: 700, y: -400 };
+  const near = city0.roads.filter((road: any) => {
+    for (let i = 0; i < road.points.length; i += 2) {
+      if (Math.abs(road.points[i] - center.x) < 900 && Math.abs(road.points[i + 1] - center.y) < 900) return true;
+    }
+    return false;
+  });
+  const street = new Function(
+    'streetTrafficState', 'roadsNear', 'player',
+    `${between('let crossingsByCell', '/** машина игрока, как её рисуют')}
+     ${between('const isNearSegment', '/** вызывает кортеж рядом')}
+     return { signalToCross, updateRoadsNear, roadDirectionAt };`,
+  )({ trafficSignals: signals0 }, () => near, center);
+  const drivable = street.updateRoadsNear();
+  const numbers: number[] = [drivable.length];
+  let crossings = 0;
+  let directions = 0;
+  for (let i = 0; i < 20000; i++) {
+    const signal: any = signals0.list[(i * 7919) % signals0.list.length];
+    const turn = i * 0.37;
+    const crossed: any = street.signalToCross(signal[0] + ((i * 1.37) % 36) - 18, signal[1] + ((i * 2.11) % 36) - 18, Math.sin(turn), Math.cos(turn));
+    numbers.push(...(crossed ? [crossed[0], crossed[1]] : [-1]));
+    crossings += flag(crossed);
+    const direction = street.roadDirectionAt(center.x - 800 + ((i * 13.7) % 1600), center.y - 800 + ((i * 29.3) % 1600));
+    numbers.push(...(direction || [-1]));
+    directions += flag(direction);
+  }
+  prints['улица'] = createDigest().numbers(plain([numbers])).hex;
+  console.log('улица', drivable.length, crossings, directions);
+}
+
 const randomModels = Array.from({ length: 2000 }, (_, i) => randomCarModel(i / 2000));
 prints['модели'] = createDigest().numbers(randomModels).hex;
 

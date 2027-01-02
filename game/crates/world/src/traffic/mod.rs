@@ -1,8 +1,10 @@
 //! Транспорт: машины, трамваи, суда и кортеж.
 
 pub mod cars;
+pub mod close_cars;
 pub mod density;
 pub mod drawing;
+pub mod fleet;
 pub mod lanes;
 pub mod lights;
 pub mod models;

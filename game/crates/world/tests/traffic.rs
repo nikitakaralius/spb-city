@@ -21,7 +21,7 @@ use world::traffic::drawing::{
 use world::traffic::models::VehicleKind;
 use world::traffic::motorcade::MotorcadeCall;
 use world::traffic::ships::{Ship, ShipKind, ShipTraffic, Waters};
-use world::traffic::street::{is_road_shut, random_car_model};
+use world::traffic::street::{NearbyRoads, SignalCrossings, is_road_shut, random_car_model};
 use world::traffic::trams::{BellKind, StreetTrams, TramRails, TramSurroundings};
 
 const STEP: f64 = 1.0 / 30.0;
@@ -574,4 +574,32 @@ fn random_models() {
 
     // Assert
     assert_eq!(Digest::new().numbers(&models).hex(), REFERENCE["модели"].as_str().unwrap());
+}
+
+#[test]
+fn crossings_and_roads_underfoot() {
+    // Arrange
+    let signals = TrafficSignals::new(&CITY);
+    let crossings = SignalCrossings::new(&signals);
+    let [center_x, center_y] = [700.0, -400.0];
+    let is_near = |point: [f64; 2]| (point[0] - center_x).abs() < 900.0 && (point[1] - center_y).abs() < 900.0;
+    let near = CITY.roads.iter().filter(|road| (0..road.point_count()).any(|i| is_near(road.point(i)))).map(|road| road.index);
+    let mut roads = NearbyRoads::default();
+
+    // Act
+    let mut numbers = vec![roads.update(&CITY, &near.collect()).len() as f64];
+    for i in 0..20000_usize {
+        let post = &signals.posts[(i * 7919) % signals.posts.len()];
+        let n = i as f64;
+        let turn = n * 0.37;
+        let (x, y) = (post.x + (n * 1.37) % 36.0 - 18.0, post.y + (n * 2.11) % 36.0 - 18.0);
+        let crossed = crossings.find(x, y, [js::sin(turn), js::cos(turn)]);
+        numbers.extend(crossed.map_or(vec![-1.0], |post| vec![post.x, post.y]));
+        let direction = roads.direction_at(&CITY, center_x - 800.0 + (n * 13.7) % 1600.0, center_y - 800.0 + (n * 29.3) % 1600.0);
+        numbers.extend(direction.map_or(vec![-1.0], |direction| direction.to_vec()));
+    }
+
+    // Assert
+    let numbers: Vec<f64> = numbers.iter().map(|number| number + 0.0).collect();
+    assert_eq!(Digest::new().numbers(&numbers).hex(), REFERENCE["улица"].as_str().unwrap());
 }

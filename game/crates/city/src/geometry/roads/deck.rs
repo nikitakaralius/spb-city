@@ -176,3 +176,43 @@ pub fn nevsky_deck_depth(x: f64, y: f64) -> f64 {
     let from_middle = (phase * 2.0 - 1.0).abs();
     1.1 + 2.4 * from_middle * from_middle
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn nodes_of_plain_road_keep_points_and_average_normals() {
+        // Arrange
+        let road = Road { points: vec![0.0, 0.0, 3.0, 0.0, 3.0, 4.0], width: 8.0, ..Road::default() };
+
+        // Act
+        let (nodes, length) = road_nodes(&City::default(), &road);
+
+        // Assert
+        let rows: Vec<_> = nodes.iter().map(|node| [node.x, node.y, node.along, node.normal[0] + 0.0, node.normal[1]]).collect();
+        assert_eq!(length, 7.0);
+        assert_eq!(rows, [[0.0, 0.0, 0.0, 0.0, 1.0], [3.0, 0.0, 3.0, -0.8, 0.6], [3.0, 4.0, 7.0, -1.0, 0.0]]);
+    }
+
+    #[test]
+    fn nodes_of_short_bridge_over_water_split_spans_and_heights() {
+        // Arrange
+        let road = Road {
+            points: vec![0.0, 0.0, 3.0, 0.0, 3.0, 4.0],
+            heights: Some(vec![0.0, 1.0, 3.0]),
+            is_bridge: true,
+            is_over_water: true,
+            class: 3,
+            width: 8.0,
+            ..Road::default()
+        };
+
+        // Act
+        let (nodes, _) = road_nodes(&City::default(), &road);
+
+        // Assert
+        let rows: Vec<_> = nodes.iter().map(|node| [node.along, node.z]).collect();
+        assert_eq!(rows, [[0.0, 0.0], [1.5, 0.5], [3.0, 1.0], [5.0, 2.0], [7.0, 3.0]]);
+    }
+}
