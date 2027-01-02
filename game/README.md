@@ -24,6 +24,7 @@ tools/web.sh --serve                       # страница на localhost:519
 ```bash
 cargo run --release -p app -- --at 52,-60 --look 318 --time dusk --quality 2 --size 1920x1080 --shot кадр.png
 cargo run --release -p app -- --screen game --press KeyF,Tab --shot меню.png     # сначала нажать, потом снять
+cargo run --release -p app --example scenes -- 'at=52,-60&q=2' car:bmw330i snap:салон.png key:KeyL snap:снаружи.png   # шаги как у client/scripts/play
 node tools/web-shot.ts кадр.jpg '?server=&at=52,-60,318&t=day' wait:3000 Enter   # собранная страница в Chrome без окна
 ```
 

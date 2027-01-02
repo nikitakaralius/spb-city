@@ -160,6 +160,7 @@ fn show_parked_cars_puts_their_copies_into_scene() {
     }
     assert_eq!(drawing.lamps().count(), 2);
     assert_eq!(meshes.lamp_strength.number(), 1.);
+    assert!(scene.store[meshes.lamps].is_visible && !scene.store[meshes.lamps].is_culled);
 }
 
 #[test]

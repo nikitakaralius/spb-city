@@ -124,7 +124,7 @@ fn lamp_geometry(copies: &Buffer) -> Geometry {
 /// Сетки машин в сцене.
 pub struct VehicleMeshes {
     pub(super) pools: Vec<VehicleCopies>,
-    lamps: NodeKey,
+    pub(super) lamps: NodeKey,
     lamp_geometry: GeometryKey,
     lamp_copies: Buffer,
     lamp_origin: Uniform,
@@ -169,7 +169,7 @@ impl VehicleMeshes {
             },
         );
         let extras = scene.extras;
-        let node = Node::mesh(lamp_geometry, material).with(|node| {
+        let node = Node::mesh(lamp_geometry, material).fixed().with(|node| {
             node.render_order = 4.0;
             node.is_visible = false;
         });

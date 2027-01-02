@@ -31,19 +31,19 @@ impl Face for DashFace {
     const SHADOW: Option<Shadow> = Some(Shadow::TEXT);
 
     fn size(&self, _: &mut Brush) -> [f64; 2] {
-        [if self.0.is_inside { 0.0 } else { WIDTH + 16.0 } + 38.0, 50.0]
+        [if self.0.is_inside { 0.0 } else { WIDTH + 16.0 } + 34.0, 50.0]
     }
 
     fn paint(&self, brush: &mut Brush) {
         let [width, height] = self.size(brush);
         let hot = self.0.is_hot;
-        brush.text(&self.0.gear, width - 19.0, height - 18.0, &GEAR.centered().colored(if hot { "#ff6257" } else { YELLOW }));
+        brush.text(&self.0.gear, width - 17.0, height - 18.0, &GEAR.centered().colored(if hot { "#ff6257" } else { YELLOW }));
         if self.0.is_inside {
             return;
         }
         let unit = brush.width_of("км/ч", &UNIT);
         brush.text("км/ч", WIDTH - unit, height - 18.5, &UNIT);
-        brush.text(&self.0.speed.to_string(), WIDTH - unit - 6.0, height - 30.0, &SPEED.right());
+        brush.text(&self.0.speed.to_string(), WIDTH - unit - 6.0, height - 30.0, &SPEED.right().with_even_digits());
         let bar = Frame::new(0.0, height - 4.0, WIDTH, 4.0);
         brush.fill(bar, 2.0, "rgba(255,255,255,.28)");
         brush.clip(bar, 2.0);
