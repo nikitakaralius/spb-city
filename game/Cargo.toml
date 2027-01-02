@@ -48,3 +48,14 @@ lto = "thin"
 inherits = "release"
 lto = "fat"
 codegen-units = 1
+
+# web.sh --dev: после правки пересобирается только тронутый ящик и те, кто выше
+[profile.web-dev]
+inherits = "release"
+opt-level = 1
+lto = "off"
+codegen-units = 256
+incremental = true
+
+[profile.web-dev.package."*"]
+opt-level = 3

@@ -153,6 +153,12 @@ impl Game {
         steps::sleep(&mut self.world, is_asleep);
     }
 
+    /// Звать изредка, пока игру спрятали. Иначе новости сервера ждали бы её и вывалились все сразу.
+    pub fn listen(&mut self, now: f64) {
+        (self.world.moment.now, self.world.moment.seconds) = (now, now / 1000.);
+        steps::listen(&mut self.world);
+    }
+
     /// Сколько ещё догружать: плитки, памятники, узоры и шейдеры.
     pub fn left(&mut self) -> usize {
         steps::left(&self.world, &self.stage) + self.patterns.left() + usize::from(self.stage.renderer.is_busy())

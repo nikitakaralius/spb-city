@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSy
 import { join } from 'node:path';
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 
-const dist = process.argv[2];
+const [dist, profile] = process.argv.slice(2);
 const size = (path: string) => statSync(join(dist, path)).size;
 const loaded = ['spb_bg.wasm', 'data/city.bin', 'data/roads/routes.json'];
 const page = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
@@ -24,7 +24,8 @@ const brotliOf = (bytes: Buffer) =>
   brotliCompressSync(bytes, {
     params: { [constants.BROTLI_PARAM_QUALITY]: 11, [constants.BROTLI_PARAM_LGWIN]: 24, [constants.BROTLI_PARAM_SIZE_HINT]: bytes.length },
   });
-for (const path of files.filter((path) => /\.(wasm|js|html|json|bin|glb|txt)$/.test(path))) {
+const isFast = profile === 'web-dev';
+for (const path of isFast ? [] : files.filter((path) => /\.(wasm|js|html|json|bin|glb|txt)$/.test(path))) {
   const bytes = readFileSync(join(dist, path));
   const brotli = pack(bytes, '.br', brotliOf);
   if (brotli.length < bytes.length * 0.97) {

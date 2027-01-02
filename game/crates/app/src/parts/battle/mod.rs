@@ -67,6 +67,13 @@ impl Battle {
             sky: Sky::default(),
         }
     }
+
+    /// Новости сервера доходят до боя. В городе они ему не нужны.
+    pub fn listen(world: &mut World) {
+        for message in std::mem::take(&mut world.net.messages) {
+            within(world, |fight, arena, orders| fight.receive(&message, arena, orders));
+        }
+    }
 }
 
 /// Заводит бой: до первого слова сервера ящики закрыты, а игрока нельзя ранить.
@@ -129,9 +136,7 @@ fn spot_of(world: &mut World) -> Option<RideSpot> {
 }
 
 fn step_fight(world: &mut World, dt: f64) {
-    for message in std::mem::take(&mut world.net.messages) {
-        within(world, |fight, arena, orders| fight.receive(&message, arena, orders));
-    }
+    Battle::listen(world);
     if world.screen.page() == Page::Start {
         return;
     }

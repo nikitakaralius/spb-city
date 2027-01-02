@@ -11,6 +11,7 @@ pub mod part;
 pub mod parts;
 pub mod platform;
 pub mod screen;
+pub mod spy;
 pub mod steps;
 pub mod viewpoints;
 #[cfg(target_arch = "wasm32")]

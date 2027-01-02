@@ -1,6 +1,6 @@
 use super::window;
 use crate::platform::{Clock, FileAnswer, Files, Home, Speakers, Storage};
-use js_sys::{ArrayBuffer, Date, Uint8Array};
+use js_sys::{ArrayBuffer, Date, Promise, Uint8Array};
 use sound::files::{Files as Records, Library};
 use sound::graph::Context;
 use std::cell::{Cell, RefCell};
@@ -56,6 +56,27 @@ enum Loading {
 #[derive(Default)]
 pub struct SiteFiles(Rc<RefCell<HashMap<String, Loading>>>);
 
+/// Сеть моргнула: просит ещё раз, а не оставляет игрока без оружия до конца игры.
+const TRIES: u32 = 4;
+
+async fn fetch_stubbornly(path: &str) -> Result<Arc<[u8]>, JsValue> {
+    let mut attempt = 1;
+    loop {
+        match fetch(path).await {
+            Err(_) if attempt < TRIES => pause(1000 * attempt as i32).await,
+            answer => return answer,
+        }
+        attempt += 1;
+    }
+}
+
+pub async fn pause(time: i32) {
+    let _ = JsFuture::from(Promise::new(&mut |done, _| {
+        let _ = window().set_timeout_with_callback_and_timeout_and_arguments_0(&done, time);
+    }))
+    .await;
+}
+
 async fn fetch(path: &str) -> Result<Arc<[u8]>, JsValue> {
     let response: Response = JsFuture::from(window().fetch_with_str(path)).await?.dyn_into()?;
     if !response.ok() {
@@ -86,7 +107,7 @@ impl Files for SiteFiles {
         files.insert(path.to_owned(), Loading::Going);
         let (files, path) = (Rc::clone(&self.0), path.to_owned());
         spawn_local(async move {
-            let answer = match fetch(&path).await {
+            let answer = match fetch_stubbornly(&path).await {
                 Ok(bytes) => Loading::Arrived(bytes),
                 Err(error) => Loading::Failed(error.as_string().unwrap_or_else(|| format!("{error:?}"))),
             };
@@ -163,6 +184,8 @@ pub fn is_mobile() -> bool {
 #[derive(Debug, Default)]
 pub struct PageHome {
     copied: Rc<Cell<Option<bool>>>,
+    /// Игра сама уходит со страницы.
+    pub(super) is_reloading: Rc<Cell<bool>>,
 }
 
 impl Home for PageHome {
@@ -190,6 +213,7 @@ impl Home for PageHome {
     }
 
     fn reload(&self) -> bool {
+        self.is_reloading.set(true);
         window().location().reload().is_ok()
     }
 }

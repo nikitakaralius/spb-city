@@ -12,6 +12,7 @@ use wasm_bindgen::prelude::*;
 use web_sys::HtmlCanvasElement;
 
 pub use platform::{BrowserStorage, PageClock, SiteFiles};
+use page::Spy;
 
 /// Что страница уже скачала, пока показывала загрузку.
 #[wasm_bindgen]
@@ -32,7 +33,7 @@ impl Luggage {
 
 /// Запускает игру на холсте. Ответ приходит, когда нарисован первый кадр.
 #[wasm_bindgen]
-pub async fn play(canvas: HtmlCanvasElement, luggage: Luggage) -> Result<(), JsValue> {
+pub async fn play(canvas: HtmlCanvasElement, luggage: Luggage) -> Result<Spy, JsValue> {
     page::open(canvas, luggage).await.map_err(|reason| JsValue::from_str(&reason))
 }
 

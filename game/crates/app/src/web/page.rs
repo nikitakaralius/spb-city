@@ -1,7 +1,7 @@
 use super::crew::Workers;
 use super::listen::listen;
 use super::phone_keyboard::PhoneKeyboard;
-use super::platform::{BrowserStorage, PageClock, PageHome, PageSpeakers, SiteFiles, is_mobile, watch_battery};
+use super::platform::{BrowserStorage, PageClock, PageHome, PageSpeakers, SiteFiles, is_mobile, pause, watch_battery};
 use super::{Luggage, complain, window};
 use crate::bench::Bench;
 use crate::game::{Game, WindowSize};
@@ -9,16 +9,16 @@ use crate::input::{InputEvent, MouseButton};
 use crate::launch::LaunchOptions;
 use crate::platform::{FileAnswer, Files, Platform};
 use crate::screen::hero;
+use crate::screen::pages::Page;
+use crate::spy;
 use gpu::SurfaceTarget;
 use gpu::draw::Renderer;
-use js_sys::Promise;
 use render::shared_uniforms::SharedUniforms;
 use shared::city::City;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
 use wasm_bindgen::prelude::*;
-use wasm_bindgen_futures::JsFuture;
 use web_sys::{Document, Event, HtmlCanvasElement, KeyboardEvent, MouseEvent, PointerEvent, WheelEvent};
 
 #[wasm_bindgen]
@@ -175,6 +175,8 @@ struct Running {
     phone_keyboard: Option<PhoneKeyboard>,
     bench: Option<Bench>,
     is_measured: bool,
+    /// Игрок вошёл в город: случайно закрыть страницу нельзя.
+    is_playing: Rc<Cell<bool>>,
 }
 
 impl Running {
@@ -252,6 +254,7 @@ impl Running {
         self.take_mail();
         self.step(now)?;
         self.tell_left();
+        self.is_playing.set(!self.game.world.is_veiled && self.game.world.screen.page() != Page::Start);
         self.follow_capture();
         self.follow_typing();
         if self.game.take_full_screen() {
@@ -264,6 +267,23 @@ impl Running {
             Some(reason) => Err(format!("Видеокарта отключилась: {reason}")),
             None => Ok(()),
         }
+    }
+}
+
+/// Игра глазами проверок.
+#[wasm_bindgen]
+pub struct Spy(Rc<RefCell<Running>>);
+
+#[wasm_bindgen]
+impl Spy {
+    /// Строка JSON.
+    pub fn state(&self) -> String {
+        spy::describe(&self.0.borrow().game).to_string()
+    }
+
+    /// Сколько байт занял wasm страницы.
+    pub fn memory(&self) -> f64 {
+        (core::arch::wasm32::memory_size(0) * 65536) as f64
     }
 }
 
@@ -288,8 +308,35 @@ fn next_frame(draw: &FrameCall) {
     window().request_animation_frame(draw.as_ref().unchecked_ref()).expect("страница рисует кадры");
 }
 
+/// Ctrl+W посреди игры не должен её закрывать: браузер переспросит. Если игра обновляет страницу сама, вопроса нет.
+fn guard_leaving(is_playing: Rc<Cell<bool>>, is_reloading: Rc<Cell<bool>>) {
+    listen(&window(), "beforeunload", move |event: Event| {
+        if is_playing.get() && !is_reloading.get() {
+            event.prevent_default();
+        }
+    });
+}
+
+/// Как часто спрятанная вкладка слушает сервер, мс. Браузер может делать это и реже.
+const HIDDEN_PAUSE: i32 = 1000;
+
+/// Спрятанной вкладке кадров не дают, а сервер шлёт новости дальше.
+fn listen_hidden(running: Rc<RefCell<Running>>) {
+    let call = Closure::<dyn FnMut()>::new(move || {
+        if document().hidden()
+            && let Ok(mut running) = running.try_borrow_mut()
+        {
+            let now = running.game.world.platform.clock.now();
+            running.game.listen(now);
+        }
+    });
+    let timer = window().set_interval_with_callback_and_timeout_and_arguments_0(call.as_ref().unchecked_ref(), HIDDEN_PAUSE);
+    timer.expect("у страницы есть часы");
+    call.forget();
+}
+
 /// Ведёт игру кадр за кадром, пока открыта страница.
-fn run(running: Running) {
+fn run(running: Running) -> Spy {
     let running = Rc::new(RefCell::new(running));
     let drawn = Rc::clone(&running);
     let frame: Rc<RefCell<Option<FrameCall>>> = Rc::default();
@@ -309,25 +356,23 @@ fn run(running: Running) {
         running.take_mail();
         running.follow_typing();
     });
-    listen(&document(), "visibilitychange", move |_: Event| running.borrow_mut().game.sleep(document().hidden()));
+    let hidden = Rc::clone(&running);
+    listen(&document(), "visibilitychange", move |_: Event| hidden.borrow_mut().game.sleep(document().hidden()));
+    listen_hidden(Rc::clone(&running));
+    Spy(running)
 }
 
 async fn wait_for_hero(files: &dyn Files, size: &WindowSize) -> FileAnswer {
     let is_tall = hero::is_tall(size.width, size.height);
     loop {
         match hero::bytes_of(files, is_tall) {
-            FileAnswer::Waiting => {
-                let _ = JsFuture::from(Promise::new(&mut |done, _| {
-                    let _ = window().set_timeout_with_callback_and_timeout_and_arguments_0(&done, 10);
-                }))
-                .await;
-            }
+            FileAnswer::Waiting => pause(10).await,
             answer => return answer,
         }
     }
 }
 
-pub async fn open(canvas: HtmlCanvasElement, luggage: Luggage) -> Result<(), String> {
+pub async fn open(canvas: HtmlCanvasElement, luggage: Luggage) -> Result<Spy, String> {
     std::panic::set_hook(Box::new(|panic| {
         complain(&format!("Игра сломалась: {panic}"));
         show_failure(&panic.to_string());
@@ -341,6 +386,8 @@ pub async fn open(canvas: HtmlCanvasElement, luggage: Luggage) -> Result<(), Str
     let city = city.map_err(|error| format!("карта города не разобралась: {error:?}"))?;
     let options = LaunchOptions::from_query(&window().location().search().unwrap_or_default());
     let is_mobile = is_mobile();
+    let home = PageHome::default();
+    let is_reloading = Rc::clone(&home.is_reloading);
     let platform = Platform {
         clock: Rc::new(PageClock),
         files: Rc::new(SiteFiles::default()),
@@ -350,8 +397,10 @@ pub async fn open(canvas: HtmlCanvasElement, luggage: Luggage) -> Result<(), Str
         is_mobile,
         is_on_battery: watch_battery(),
         screen_rate: None,
-        home: Rc::new(PageHome::default()),
+        home: Rc::new(home),
     };
+    let is_playing = Rc::<Cell<bool>>::default();
+    guard_leaving(Rc::clone(&is_playing), is_reloading);
     // держим до первого кадра, чтобы за страницей сразу стояла та же картинка
     let _hero = wait_for_hero(&*platform.files, &size).await;
     let game = Game::new(renderer, shared, Arc::new(city), platform, options, size);
@@ -362,9 +411,9 @@ pub async fn open(canvas: HtmlCanvasElement, luggage: Luggage) -> Result<(), Str
     listen_capture(&mail, &mouse);
     let _ = canvas.focus();
     let phone_keyboard = is_mobile.then(|| PhoneKeyboard::new(&mail)).flatten();
-    let mut running = Running { canvas, game, mail, mouse, told_left: usize::MAX, phone_keyboard, bench: None, is_measured: false };
+    let mut running =
+        Running { canvas, game, mail, mouse, told_left: usize::MAX, phone_keyboard, bench: None, is_measured: false, is_playing };
     let now = running.game.world.platform.clock.now();
     running.draw(now)?;
-    run(running);
-    Ok(())
+    Ok(run(running))
 }

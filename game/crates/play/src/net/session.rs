@@ -390,10 +390,8 @@ impl<C: Connector> Net<C> {
         self.answer(orders, events);
     }
 
-    /// Один кадр: принять, рассказать о себе, расставить остальных.
-    pub fn step(&mut self, scene: &mut NetScene) -> Vec<NetEvent> {
-        let dt = min(LONGEST_STEP, max(0.0, scene.now - self.previous) / 1000.0);
-        self.previous = scene.now;
+    /// Только принять. Так спрятанная игра не копит новости: кадров у неё нет, а сервер шлёт дальше.
+    pub fn listen(&mut self, scene: &mut NetScene) -> Vec<NetEvent> {
         let mut events = Vec::new();
         for event in self.link.step(scene.now) {
             match event {
@@ -401,6 +399,14 @@ impl<C: Connector> Net<C> {
                 LinkEvent::Closed => self.drop_all(scene),
             }
         }
+        events
+    }
+
+    /// Один кадр: принять, рассказать о себе, расставить остальных.
+    pub fn step(&mut self, scene: &mut NetScene) -> Vec<NetEvent> {
+        let dt = min(LONGEST_STEP, max(0.0, scene.now - self.previous) / 1000.0);
+        self.previous = scene.now;
+        let mut events = self.listen(scene);
         if self.is_ready() {
             self.tell(scene);
         }

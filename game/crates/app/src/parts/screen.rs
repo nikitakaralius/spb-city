@@ -73,6 +73,8 @@ pub struct Screen {
     had_card: bool,
     /// Сколько оставалось догрузить в самом начале.
     most_left: usize,
+    /// Город один раз уже был готов. Дальше догружается даль, кнопку входа из-за неё не прячут.
+    can_enter: bool,
 }
 
 impl Screen {
@@ -91,6 +93,7 @@ impl Screen {
             wants_capture: None,
             had_card: false,
             most_left: 0,
+            can_enter: false,
         }
     }
 
@@ -215,7 +218,7 @@ fn tips_situation(world: &World) -> tips::Situation {
 fn start_view(world: &World) -> StartView {
     let World { left, launch, screen, .. } = world;
     let is_alone = crate::parts::net::server_of(world).is_none();
-    let loading = (world.is_veiled && *left > 0).then(|| {
+    let loading = (world.is_veiled && !screen.can_enter).then(|| {
         if *left == usize::MAX {
             return (0., "Строю город".to_owned());
         }
@@ -238,6 +241,7 @@ fn lay_out(world: &mut World, stage: &mut Stage) {
     let situation = tips_situation(world);
     if world.left < usize::MAX {
         world.screen.most_left = world.screen.most_left.max(world.left);
+        world.screen.can_enter |= world.left == 0;
     }
     let start = start_view(world);
     let World { screen, player, ground, outdoors, window, is_veiled, platform, .. } = world;
@@ -323,7 +327,7 @@ impl Part for Screen {
     }
 
     fn handle(world: &mut World, _: &mut Stage, event: &InputEvent) -> bool {
-        let World { screen, ground, player, launch, outdoors, moment, left, is_veiled, .. } = world;
+        let World { screen, ground, player, launch, outdoors, moment, is_veiled, .. } = world;
         let has_card = screen.has_card();
         let situation = Situation {
             ground,
@@ -334,7 +338,7 @@ impl Part for Screen {
             is_armed: screen.last.weapon.as_ref().is_some_and(|hud| hud.is_armed),
             time: outdoors.day.time(),
             volume: screen.last.volume.unwrap_or_default().level,
-            is_ready: !*is_veiled || *left == 0,
+            is_ready: !*is_veiled || screen.can_enter,
             has_card,
         };
         let before = screen.pages.page();

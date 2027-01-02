@@ -66,7 +66,9 @@ try {
     load('data/roads/routes.json', bytesOf),
   ]);
   await init({ module_or_path: module });
-  await play(find('city'), new Luggage(module, city, routes));
+  const spy = await play(find('city'), new Luggage(module, city, routes));
+  // на своём компьютере проверки видят, что происходит в игре: JSON.parse(spy.state())
+  if (['localhost', '127.0.0.1'].includes(location.hostname)) globalThis.spy = spy;
   document.body.className = 'open';
 } catch (error) {
   console.error(error);

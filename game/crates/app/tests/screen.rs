@@ -114,6 +114,9 @@ fn press_play_while_loading_waits_and_then_remembers_name() {
     let too_early = game.world.screen.page();
     game.world.left = 0;
     draw(&mut game, 1);
+    // поехала даль: кнопка уже никуда не девается
+    game.world.left = 2;
+    draw(&mut game, 1);
     click(&mut game, 640., 564.);
     game.handle(&InputEvent::Text("Никита".into()));
     press(&mut game, "Enter");

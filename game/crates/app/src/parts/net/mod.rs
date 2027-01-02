@@ -88,6 +88,16 @@ impl Net {
         cabin.panel(true).is_some_and(|panel| panel.seats.is_some())
     }
 
+    /// Игру спрятали: слушает сервер, но о себе молчит.
+    pub fn listen(world: &mut World) {
+        let Some(mut session) = world.net.session.take() else { return };
+        let events = scene::within(world, &mut session, |session, scene| session.listen(scene));
+        world.net.session = Some(session);
+        for event in events {
+            news::take(world, event);
+        }
+    }
+
     /// Уходит от сервера: из города в бой или обратно.
     pub fn leave(world: &mut World, stage: &mut Stage) {
         if let Some(mut session) = world.net.session.take() {

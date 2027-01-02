@@ -117,6 +117,12 @@ pub fn sleep(world: &mut World, is_asleep: bool) {
     in_order!(sleep(world, is_asleep): Net, Weapon, Car, Player, Sound, Screen);
 }
 
+/// Игру спрятали, кадров нет: новости сервера разбирают и без них.
+pub fn listen(world: &mut World) {
+    Net::listen(world);
+    Battle::listen(world);
+}
+
 /// Кадр города. Порядок самих мест задаёт `render::frame::Frame::draw`.
 impl FrameWorld for World {
     fn begin(&mut self, stage: &mut Stage, dt: f64) -> FrameView {
