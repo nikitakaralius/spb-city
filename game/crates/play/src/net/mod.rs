@@ -1,0 +1,30 @@
+//! Игра вместе с другими: связь с сервером, где остальные игроки и что они делают.
+
+pub mod address;
+pub mod body;
+pub mod clock;
+pub mod gait;
+pub mod link;
+pub mod movement;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod native;
+pub mod peers;
+pub mod pilot;
+/// Сообщения сервера и игры. Файл общий с сервером.
+#[rustfmt::skip]
+#[allow(clippy::all)]
+#[path = "../../../../../server/src/protocol.rs"]
+pub mod protocol;
+pub mod rams;
+pub mod report;
+pub mod ropes;
+pub mod roster;
+pub mod screen;
+pub mod secrecy;
+pub mod slides;
+pub mod track;
+#[cfg(target_arch = "wasm32")]
+pub mod web;
+pub mod wire;
+
+pub use movement::Movement;

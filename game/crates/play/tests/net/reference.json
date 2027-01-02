@@ -1,0 +1,24 @@
+{
+  "clocks": {
+    "clock": "90cec1dfcfda6d69"
+  },
+  "tracks": {
+    "walk": "9ba7a7cc1628a644",
+    "car": "9d62c6cf3279bc19",
+    "jet": "4e71c09b6ede1011",
+    "air": "5149e2df2f1a1b94",
+    "all": "25d98f5cd08a6dc3"
+  },
+  "walks": {
+    "calm": "610a997f62209d1b",
+    "run": "2661d9e2ef2c9853",
+    "hop": "8976948ac17bee0e",
+    "strafe": "5de78742798ab058"
+  },
+  "deaths": {
+    "death": "9281f87ae696d62e"
+  },
+  "neighbors": {
+    "peers": "d4cf17204222832c"
+  }
+}
