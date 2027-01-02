@@ -206,11 +206,11 @@ impl VehiclePools {
 
     /// Не больше одной подробной модели за раз: которую пора собрать.
     pub fn take_wanted_hero(&mut self) -> Option<VehicleKind> {
+        let kind = self.wanted_hero.take()?;
         if self.hero_cooldown > 0 {
             self.hero_cooldown -= 1;
             return None;
         }
-        let kind = self.wanted_hero.take()?;
         self.is_hero_loaded[kind.index()] = true;
         self.hero_cooldown = 12;
         Some(kind)

@@ -6,7 +6,7 @@ use app::game::Game;
 use app::input::{InputEvent, MouseButton};
 use app::screen::command::Command;
 use common::server::Server;
-use common::{join, key, live, load, release, save};
+use common::{draw, join, key, live, load, release, save};
 use play::battle::story::{Action, Screen};
 use play::net::peers::Peer;
 use play::net::protocol::{Mode, Phase};
@@ -123,9 +123,10 @@ fn battle_against_bots_goes_from_plane_to_end() {
     let result = game.world.battle.fight.as_ref().and_then(|fight| fight.round.result());
     println!("{is_done} {:?} {result:?}", screen(&game));
 
-    // Act: смотрит за другими до конца боя и идёт в следующий
+    // Act: смотрит за другими до конца боя и идёт в следующий. Если дожила до конца, смотреть уже не за кем
+    let is_last = screen(&game) != Some(Screen::Defeat);
     press(&mut game, "Space");
-    let is_watching = wait(&mut game, 5., |game| screen(game) == Some(Screen::Watch));
+    let is_watching = is_last || wait(&mut game, 5., |game| screen(game) == Some(Screen::Watch));
     live(&mut [&mut game], 2., |_| {});
     save(&mut game, "battle-9-watch.png");
     let is_over = wait(&mut game, 120., |game| phase(game) == Some(Phase::Over));
@@ -350,7 +351,7 @@ fn battle_button_in_city_starts_battle_and_held_finish_button_ends_it() {
     save(&mut game, "cross-4-menu.png");
     point(&mut game, [640., 383.]);
     game.handle(&InputEvent::MouseDown(MouseButton::Left));
-    live(&mut [&mut game], 0.5, |_| {});
+    draw(&mut game, 30);
     save(&mut game, "cross-5-held.png");
     let is_early = phase(&game) == Some(Phase::Over);
     let is_over = wait(&mut game, 5., |game| phase(game) == Some(Phase::Over));
