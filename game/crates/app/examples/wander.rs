@@ -1,5 +1,7 @@
 //! Игрок жмёт что попало и пересаживается на что попало: игра не должна падать, терять числа и копить память.
 //!
+//! Слово `wheel` после минут держит игрока за рулём.
+//!
 //! `cargo run --release -p app --example wander -- зерно минут [--battle и другие поля запуска]`. Время игры идёт так быстро, как успевает компьютер.
 
 use app::game::{Game, WindowSize};
@@ -20,6 +22,9 @@ const KEYS: &str = "KeyW KeyW KeyW KeyW KeyA KeyS KeyD ShiftLeft Space Space Key
     KeyR KeyJ KeyB KeyG KeyZ KeyX KeyI KeyL KeyM KeyT KeyN KeyY KeyU KeyV KeyH KeyO KeyP KeyK Tab Escape Backspace Slash \
     Enter Minus Equal Digit1 Digit2 Digit3 Digit4 Digit5 ArrowUp ArrowLeft Backquote KeyW KeyW KeyD";
 const WORDS: [&str; 8] = ["невский 28", "исаак", "метро", "кортеж", "трамвай", "ё", "салют", "Никита"];
+
+const WHEEL_KEYS: &str =
+    "KeyW KeyW KeyW KeyW KeyW KeyA KeyD KeyA KeyD KeyS Space KeyC KeyL Backspace KeyX KeyT KeyR ArrowUp ArrowLeft ArrowRight";
 
 struct Hands {
     keys: Vec<&'static str>,
@@ -74,6 +79,28 @@ impl Hands {
         let wants = game.world.input.wants_capture;
         if wants != game.world.input.is_captured {
             game.handle(&InputEvent::Captured(wants));
+        }
+    }
+
+    fn drive(&mut self, game: &mut Game) {
+        self.lift(game);
+        Self::follow_capture(game);
+        if self.chance(0.02) {
+            Self::board(game);
+        }
+        if self.chance(0.15) {
+            self.press(game);
+        }
+    }
+
+    /// Ведёт игрока к его машине и сажает, если он не за рулём.
+    fn board(game: &mut Game) {
+        let world = &mut game.world;
+        let parked = world.car.vehicle.own.parked.and_then(|id| world.streets.standing.get(id)).copied();
+        if let Some(car) = parked.filter(|_| world.player.mode == PlayerMode::Walk) {
+            (world.player.x, world.player.y) = (car.x, car.y);
+            game.handle(&InputEvent::KeyDown { code: "KeyF".into(), is_repeat: false });
+            game.handle(&InputEvent::KeyUp { code: "KeyF".into() });
         }
     }
 
@@ -133,27 +160,46 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let [seed, minutes] = [0, 1].map(|index| args[index].parse::<u32>().expect("сначала зерно, потом минуты"));
     let alone = ["--mute", "--quality", "0", "--screen", "game", "--server", "", "--seed", &args[0]].map(str::to_owned);
-    let command = Command::parse(alone.into_iter().chain(args[2..].iter().cloned())).expect("строка запуска верная");
+    let command =
+        Command::parse(alone.into_iter().chain(args[2..].iter().filter(|word| *word != "wheel").cloned())).expect("строка запуска верная");
+    let is_driver = args.get(2).is_some_and(|word| word == "wheel");
     let mut game = hidden_game(&command, SIZE, false).expect("видеокарта и карта города на месте");
     while game.left() > 0 {
         game.step(game.world.moment.now + 16., 0.016);
         std::thread::sleep(Duration::from_millis(2));
     }
     game.lift_veil();
-    let mut hands = Hands { keys: KEYS.split(' ').collect(), random: SeededRandom::new(seed), held: vec![], pulled: None };
+    let mut hands = Hands {
+        keys: if is_driver { WHEEL_KEYS } else { KEYS }.split(' ').collect(),
+        random: SeededRandom::new(seed),
+        held: vec![],
+        pulled: None,
+    };
     let (mut passed, mut next_report, started) = (0., REPORT, Instant::now());
     let mut modes: BTreeMap<String, u32> = BTreeMap::new();
+    let (mut driven, mut hits) = (0f64, 0);
     println!("зерно {seed}: в начале {:.0} МБ", memory());
     while passed < f64::from(minutes) * 60. {
-        hands.fidget(&mut game);
+        if is_driver {
+            hands.drive(&mut game);
+        } else {
+            hands.fidget(&mut game);
+        }
         game.step(game.world.moment.now + FRAME * 1000., FRAME);
         check_numbers(&game);
         *modes.entry(format!("{:?}", game.world.player.mode)).or_default() += 1;
         passed += FRAME;
+        driven = driven.max(game.world.car.vehicle.distance);
+        hits = hits.max(game.world.car.vehicle.hits);
         if passed >= next_report {
             next_report += REPORT;
             let errors = game.stage.renderer.take_errors();
-            println!("зерно {seed}: {:.0} мин, {:.0} МБ, {:.0} с, {modes:?}", passed / 60., memory(), started.elapsed().as_secs_f64());
+            println!(
+                "зерно {seed}: {:.0} мин, {:.0} МБ, {:.0} с, {modes:?}, проехал {driven:.0} м, ударов {hits}",
+                passed / 60.,
+                memory(),
+                started.elapsed().as_secs_f64()
+            );
             assert!(errors.is_empty(), "видеокарта ругается: {errors:?}");
         }
     }

@@ -4,35 +4,41 @@ mod common;
 
 use app::game::Game;
 use app::input::InputEvent;
+use app::input::MouseButton;
 use app::launch::Command;
-use app::native::hidden_game;
+use app::native::hidden_game_with;
 use app::parts::player::{act, roof_at};
 use app::parts::weapon::with_gun;
+use app::platform::{ShortMemory, Storage};
 use app::screen::command::Command as Wish;
-use app::screen::map::search::CityEvent;
 use app::screen::last_walk::LastWalk;
-use common::{board, draw, key, listen, load, release, save};
+use app::screen::map::search::CityEvent;
+use app::screen::pages::Page;
+use app::world::Request;
+use common::{board, build, draw, key, listen, load, release, save};
 use play::weapon::bags::LyingBag;
 use play::weapon::names::WeaponName;
 use play::weapon::pack::Pack;
+use render::settings::Setting;
 use render::time_of_day::TimeOfDay;
 use shared::math::Vec3;
 use shared::motion::{PlayerMode, Stance};
+use std::rc::Rc;
 use world::physics::loose::{PropKind, SpotKind};
 use world::player::Arrival;
 
 const SQUARE: &str = "--at 52,-60 --look 318,0";
 const STREET: &str = "--at 201.375,-311.5 --look 258,0";
 
-fn open_at(line: &str) -> Game {
-    let line = format!("--mute --seed 1 --quality 2 --time day --weather clear {line}");
-    let alone = ["--server".to_owned(), String::new()];
-    let command = Command::parse(line.split_whitespace().map(str::to_owned).chain(alone)).expect("строка запуска верная");
-    hidden_game(&command, (640, 360), false).expect("видеокарта и карта города на месте")
+fn open_with(line: &str, storage: Rc<dyn Storage>) -> Game {
+    let alone = ["--mute", "--seed", "1", "--server", ""];
+    let command = Command::parse(alone.into_iter().chain(line.split_whitespace()).map(str::to_owned)).expect("строка запуска верная");
+    hidden_game_with(&command, (640, 360), false, storage).expect("видеокарта и карта города на месте")
 }
 
 fn open(place: &str) -> Game {
-    let mut game = open_at(&format!("--screen game {place}"));
+    let line = format!("--quality 2 --time day --weather clear --screen game {place}");
+    let mut game = open_with(&line, Rc::<ShortMemory>::default());
     load(&mut game);
     game.handle(&InputEvent::Captured(true));
     draw(&mut game, 60);
@@ -231,23 +237,49 @@ fn arrive_at_far_place_new_picture_shows_through_old_one() {
 }
 
 #[test]
-fn return_to_last_walk_brings_back_place_and_time() {
+fn press_return_button_on_start_page_brings_to_last_walk() {
     // Arrange
     let mut game = open("--at 1500,-625 --look 100,0 --time night");
     draw(&mut game, 300);
-    let walk = LastWalk::read(&*game.world.platform.storage).expect("место записано");
-    game.world.screen.ask(Wish::Time(TimeOfDay::Day));
-    (game.world.player.x, game.world.player.y) = (52., -60.);
+    let storage = game.world.platform.storage.clone();
+    let walk = LastWalk::read(&*storage).expect("место записано");
+    drop(game);
+    let mut game = open_with("--screen start --quality 0", storage);
+    build(&mut game);
+    game.world.left = game.left();
     draw(&mut game, 2);
+    save(&mut game, "walkthrough-start.png");
 
     // Act
-    game.world.screen.ask(Wish::Return(walk.clone()));
-    let is_there = draw_until(&mut game, 2000, |game| distance([game.world.player.x, game.world.player.y], walk.at) < 40.);
+    game.handle(&InputEvent::Point { x: 320., y: 300. });
+    game.handle(&InputEvent::MouseDown(MouseButton::Left));
+    game.handle(&InputEvent::MouseUp(MouseButton::Left));
+    draw(&mut game, 2);
+    let page = game.world.screen.page();
+    let is_there = draw_until(&mut game, 4000, |game| distance(place(game), walk.at) < 40.);
 
     // Assert
     assert!(distance(walk.at, [1500., -625.]) < 40., "записано {walk:?}");
+    assert_eq!(page, Page::Game);
     assert!(is_there, "игрок в {:?}", place(&game));
     assert_eq!(game.world.outdoors.day.time(), TimeOfDay::Night);
+}
+
+#[test]
+fn choose_settings_next_start_remembers_them() {
+    // Arrange
+    let mut game = open(SQUARE);
+    let storage = game.world.platform.storage.clone();
+
+    // Act
+    game.world.ask(Request::Setting(Setting::FieldOfView, 1.2));
+    draw(&mut game, 3);
+    drop(game);
+    let mut game = open_with("--screen game", storage);
+    draw(&mut game, 3);
+
+    // Assert
+    assert_eq!(game.stage.scene.graphics.settings.chosen().collect::<Vec<_>>(), [("fov", 1.2)]);
 }
 
 #[test]
@@ -346,9 +378,9 @@ fn fire_every_gun_spends_rounds_and_reloads() {
         let full = loaded(&game);
 
         // Act
-        game.handle(&InputEvent::MouseDown(app::input::MouseButton::Left));
+        game.handle(&InputEvent::MouseDown(MouseButton::Left));
         draw(&mut game, 30);
-        game.handle(&InputEvent::MouseUp(app::input::MouseButton::Left));
+        game.handle(&InputEvent::MouseUp(MouseButton::Left));
         draw(&mut game, 60);
         let spent = full - loaded(&game);
         tap(&mut game, "KeyR");

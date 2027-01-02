@@ -63,6 +63,12 @@ pub fn draw(game: &mut Game, frames: u32) {
 }
 
 pub fn load(game: &mut Game) {
+    build(game);
+    game.lift_veil();
+}
+
+/// Ждёт город, но картинку входа не убирает.
+pub fn build(game: &mut Game) {
     let (started, mut quiet) = (Instant::now(), 0);
     while quiet < 12 {
         draw(game, 1);
@@ -70,7 +76,6 @@ pub fn load(game: &mut Game) {
         assert!(started.elapsed() < LONGEST_LOAD, "окружение не догрузилось, осталось {}", game.left());
         std::thread::sleep(Duration::from_millis(1));
     }
-    game.lift_veil();
 }
 
 pub fn key(code: &str) -> InputEvent {

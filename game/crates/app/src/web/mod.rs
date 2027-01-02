@@ -11,8 +11,8 @@ use js_sys::{Uint8Array, WebAssembly};
 use wasm_bindgen::prelude::*;
 use web_sys::HtmlCanvasElement;
 
-pub use platform::{BrowserStorage, PageClock, SiteFiles};
 use page::Spy;
+pub use platform::{BrowserStorage, PageClock, SiteFiles};
 
 /// Что страница уже скачала, пока показывала загрузку.
 #[wasm_bindgen]

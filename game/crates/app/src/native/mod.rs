@@ -8,7 +8,7 @@ mod window;
 
 use crate::game::{Game, WindowSize, open_city};
 use crate::launch::{Command, FirstPage, HELP};
-use crate::platform::{Platform, ShortMemory};
+use crate::platform::{Platform, ShortMemory, Storage};
 use gpu::draw::Renderer;
 use render::shared_uniforms::SharedUniforms;
 use std::process::ExitCode;
@@ -35,7 +35,12 @@ fn platform_of(command: &Command, is_lasting: bool) -> Result<Platform, String> 
 
 /// Игра без окна. has_governor: подбирать уровень по скорости, если его не назвали.
 pub fn hidden_game(command: &Command, size: (u32, u32), has_governor: bool) -> Result<Game, String> {
-    let platform = platform_of(command, false)?;
+    hidden_game_with(command, size, has_governor, Rc::new(ShortMemory::default()))
+}
+
+/// То же с данной памятью: так проверяют, что игра помнит между запусками.
+pub fn hidden_game_with(command: &Command, size: (u32, u32), has_governor: bool, storage: Rc<dyn Storage>) -> Result<Game, String> {
+    let platform = Platform { storage, ..platform_of(command, false)? };
     let shared = SharedUniforms::default();
     let renderer = pollster::block_on(Renderer::headless(size.0, size.1, shared.all())).map_err(|error| error.to_string())?;
     let city = open_city(&*platform.files)?.ok_or("карта города не прочиталась")?;
