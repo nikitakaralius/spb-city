@@ -3,18 +3,25 @@
 use super::Sound;
 use super::place::listener;
 use crate::parts::player::News;
+use crate::parts::weapon::Noise;
 use crate::world::World;
 use play::car::DriveEvent;
 use play::health::HealthEvent;
 use play::health::feet::FeetEvent;
+use play::shots::Thud;
+use play::weapon::city::Heard;
+use play::weapon::names::{self, WeaponName};
 use shared::js;
 use shared::motion::PlayerMode;
 use sound::city::{Hit, Surface};
+use sound::gun::{GunPlay, GunStep};
 use world::physics::loose::StreetEvent;
 use world::player::PlayerEvent;
 
 /// Сигналит водитель машины, в которую врезались.
 const HORN: f64 = 0.8;
+/// Под руками.
+const CLOSE: GunPlay = GunPlay { loudness: 1., pan: 0., tone: 0., delay: 0. };
 /// Сбитый прохожий.
 const KNOCK: f64 = 0.8;
 /// Пушка крепости при наводнении.
@@ -30,7 +37,7 @@ fn hear_player(sound: &mut Sound, news: &News) {
         News::Moved(PlayerEvent::MetroTrain) => sound.city.pass_metro(),
         News::Feet(FeetEvent::SlideStarted) => sound.start_slide(),
         News::Feet(FeetEvent::SlideEnded) => sound.end_slide(),
-        News::Health(HealthEvent::Thud { loudness }) => sound.city.bump(*loudness),
+        News::Health(HealthEvent::Thud { loudness }) => sound.city.hit(Hit::Box, *loudness, 0.),
         News::Moved(_) | News::Feet(_) | News::Health(_) => {}
     }
 }
@@ -73,6 +80,55 @@ fn hear_streets(world: &mut World) {
     }
 }
 
+fn hear_guns(world: &mut World) {
+    let World { sound, weapon, people, police, .. } = world;
+    for noise in weapon.noises.drain(..) {
+        match noise {
+            Noise::Gun(Heard { step, weapon, loudness, pan, tone, delay }) => {
+                sound.play_gun(recorded(step), weapon.map(WeaponName::key), GunPlay { loudness, pan, tone: tone.unwrap_or(0.), delay });
+            }
+            Noise::Whizz { closeness, pan } => sound.city.whizz(closeness, pan),
+            Noise::Thud { thud, loudness } => sound.city.hit(hit_of(thud), loudness, 0.),
+        }
+    }
+    if std::mem::take(&mut weapon.is_kill_new) {
+        sound.play_gun(GunStep::Kill, None, CLOSE);
+    }
+    for voice in people.cries.drain(..) {
+        sound.city.ouch(voice);
+    }
+    if let Some(siren) = police.siren {
+        sound.city.siren(siren.distance, siren.side);
+    }
+    sound.mood.is_wanted = police.level() > 0;
+}
+
+/// У записей те же имена, что у движений рук.
+const fn recorded(step: names::GunStep) -> GunStep {
+    match step {
+        names::GunStep::Shot => GunStep::Shot,
+        names::GunStep::Quiet => GunStep::Quiet,
+        names::GunStep::MagazineOut => GunStep::MagazineOut,
+        names::GunStep::MagazineIn => GunStep::MagazineIn,
+        names::GunStep::Bolt => GunStep::Bolt,
+        names::GunStep::Pump => GunStep::Pump,
+        names::GunStep::Shell => GunStep::Shell,
+        names::GunStep::Dry => GunStep::Dry,
+        names::GunStep::Raise => GunStep::Raise,
+        names::GunStep::Casing => GunStep::Casing,
+        names::GunStep::Pickup => GunStep::Pickup,
+    }
+}
+
+const fn hit_of(thud: Thud) -> Hit {
+    match thud {
+        Thud::Melon => Hit::Melon,
+        Thud::Box => Hit::Box,
+        Thud::Splash => Hit::Splash,
+        Thud::Metal => Hit::Metal,
+    }
+}
+
 fn hear_weather(world: &mut World) {
     let World { sound, outdoors, .. } = world;
     if let Some(distance) = outdoors.thunder {
@@ -92,5 +148,6 @@ pub fn step(world: &mut World) {
     }
     hear_car(world);
     hear_streets(world);
+    hear_guns(world);
     hear_weather(world);
 }

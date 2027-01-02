@@ -2,7 +2,7 @@
 
 mod common;
 
-use app::input::InputEvent;
+use app::input::{InputEvent, MouseButton};
 use common::{Listening, key, listen, load, open};
 use sound::city::Hit;
 use std::time::Duration;
@@ -74,4 +74,32 @@ fn step_motor_of_players_car_rises_with_gas() {
     assert!(idle.loudness > 1e-3, "{idle:?}");
     assert!(gas.loudness > idle.loudness * 1.3, "{idle:?} {gas:?}");
     assert!(gas.peak <= 1.);
+}
+
+#[test]
+fn step_pistol_fires_at_the_street_shots_are_heard() {
+    // Arrange
+    let mut game = open(PLACE);
+    load(&mut game);
+    let mut ear = listen(&mut game);
+    ear.play(&mut game, 60);
+    std::thread::sleep(Duration::from_secs(2));
+    game.handle(&InputEvent::Captured(true));
+    let street = ear.play(&mut game, 120);
+
+    // Act
+    game.handle(&InputEvent::MouseDown(MouseButton::Left));
+    let mut loudest = street;
+    for _ in 0..40 {
+        let heard = ear.play(&mut game, 1);
+        if heard.peak > loudest.peak {
+            loudest = heard;
+        }
+    }
+    game.handle(&InputEvent::MouseUp(MouseButton::Left));
+
+    // Assert
+    println!("улица {street:?}, громче всего {loudest:?}");
+    assert!(loudest.peak > street.peak * 1.5 && loudest.peak <= 1.);
+    assert!(game.world.weapon.noises.is_empty(), "звук забирает всё, что услышал");
 }
