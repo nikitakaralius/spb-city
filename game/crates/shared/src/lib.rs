@@ -13,8 +13,10 @@ pub mod landmarks;
 pub mod math;
 pub mod motion;
 pub mod people;
+pub mod places;
 pub mod random;
 pub mod shader_text;
+pub mod traffic;
 pub mod view;
 
 /// Сторона карты света фонарей.

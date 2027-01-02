@@ -1,7 +1,7 @@
 //! Высоты съездов и эстакад, которых нет в пакете.
 
 use super::buildings::Buildings;
-use super::pack::unzigzag;
+use super::letters::LetterStream;
 use super::roads::Road;
 use crate::js;
 use crate::math::length2;
@@ -59,44 +59,6 @@ const EXTRA_LINKS: [(bool, &[[f64; 3]]); 4] = [
     ),
     (false, &[[7825.6, -6752.4, 4.35], [7903.9, -6712.4, 0.04], [7911.0, -6708.8, 0.0]]),
 ];
-
-/// Числа переменной длины, записанные буквами base64.
-pub(super) struct LetterStream<'a> {
-    letters: std::iter::Peekable<std::str::Bytes<'a>>,
-}
-
-impl<'a> LetterStream<'a> {
-    pub fn new(text: &'a str) -> Self {
-        Self { letters: text.bytes().peekable() }
-    }
-
-    pub fn is_over(&mut self) -> bool {
-        self.letters.peek().is_none()
-    }
-
-    pub fn unsigned(&mut self) -> u64 {
-        let (mut value, mut shift) = (0, 0);
-        for letter in self.letters.by_ref() {
-            let digit = u64::from(match letter {
-                b'a'..=b'z' => letter - 71,
-                b'A'..=b'Z' => letter - 65,
-                b'0'..=b'9' => letter + 4,
-                b'+' => 62,
-                _ => 63,
-            });
-            value |= (digit & 31) << shift;
-            shift += 5;
-            if digit < 32 {
-                break;
-            }
-        }
-        value
-    }
-
-    pub fn signed(&mut self) -> i64 {
-        unzigzag(self.unsigned())
-    }
-}
 
 /// Высота в дециметрах на расстоянии от начала дороги.
 struct HeightKey {
