@@ -139,6 +139,12 @@ fn show_bodies(world: &mut World, stage: &mut Stage, view: &FrameView) {
         has_proxy: &|driver| net.has_car_of(driver),
     };
     let shown = close_cars.step(crew, &close);
+    // вблизи машина соседа нарисована целиком, простой кузов внутри неё лишний
+    for (owner, id) in net.session.iter().flat_map(|session| session.cars.ids()).filter(|(owner, _)| owner.officer == 0) {
+        if let Some(car) = streets.standing.get_mut(id) {
+            car.is_body_hidden = shown.hidden.contains(&owner.target.into());
+        }
+    }
     meshes.show(&mut stage.scene, &shown);
 }
 
