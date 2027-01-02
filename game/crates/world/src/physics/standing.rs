@@ -2,7 +2,7 @@
 
 use indexmap::IndexMap;
 
-use crate::traffic::cars::{self, BodyScale};
+use crate::traffic::cars::BodyScale;
 use crate::traffic::models::VehicleKind;
 
 /// Номер стоящей машины.
@@ -90,26 +90,6 @@ impl Default for StandingCar {
 
 impl StandingCar {
     pub const MASS: f64 = 0.8;
-
-    /// Стоящая машина глазами потока: её объезжают. `choose_model`: какой быть машине с этим зерном цвета.
-    pub fn for_traffic(&self, choose_model: impl FnOnce(f64) -> VehicleKind) -> cars::StandingCar {
-        let &Self { x, y, z, yaw, color_seed, is_anchored, is_body_hidden, scale, .. } = self;
-        cars::StandingCar {
-            x,
-            y,
-            z,
-            yaw,
-            kind: self.kind.unwrap_or_else(|| choose_model(color_seed)),
-            color_seed,
-            has_lights_on: self.lit > 0.0,
-            is_present: self.is_shown,
-            is_anchored,
-            number: None,
-            is_body_hidden,
-            speed: if self.is_foreign { shared::js::hypot(&[self.vx, self.vy]) } else { 0.0 },
-            scale,
-        }
-    }
 }
 
 /// Все стоящие машины по порядку появления.

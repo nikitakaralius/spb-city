@@ -13,8 +13,8 @@ use shared::digest::Digest;
 use shared::js;
 use shared::random::SeededRandom;
 use shared::traffic::TrafficSignals;
-use world::physics::standing::{BodyScale, StandingCar, StandingCars, StruckBody};
-use world::traffic::cars::{CarTraffic, PlayerCar, StreetPerson, StreetSurroundings, Viewer};
+use world::physics::standing::{StandingCar, StandingCars, StruckBody};
+use world::traffic::cars::{BodyScale, CarTraffic, PlayerCar, StreetPerson, StreetSurroundings, Viewer};
 use world::traffic::drawing::{
     CarLook, DrawnCar, ParkedTile, PlayerCarDrawing, StreetState, VehicleDrawing, VehicleScene, VehicleView, WaterLook,
 };
@@ -161,17 +161,17 @@ impl SceneSetup {
             let [x, y] = CITY.roads[*road].point(0);
             let n = i as f64;
             let sway = [0.02 * n, 0.0, -0.01 * n, 0.0, 0.004 * n, 0.0];
-            let scale = BodyScale { height: Some(1.1), length: Some(1.2), width: Some(1.05) };
+            let scale = BodyScale { height: 1.1, length: 1.2, width: 1.05 };
             cars.add(StandingCar {
                 x: x + 3.0,
                 y: y + 2.0,
                 yaw: n * 0.3,
-                kind: (i % 7 != 3).then_some((i % 14) as u32),
+                kind: VehicleKind::from_index(i % 14).filter(|_| i % 7 != 3),
                 color_seed: (n * 0.37) % 1.0,
                 lit: if i % 4 == 0 { 7.0 } else { 0.0 },
                 is_shown: i % 5 != 0,
                 body: (i % 6 == 1).then(|| StruckBody { sway, ..StruckBody::default() }),
-                scale: if i % 9 == 2 { scale } else { BodyScale::default() },
+                scale: (i % 9 == 2).then_some(scale),
                 ..StandingCar::default()
             });
         }

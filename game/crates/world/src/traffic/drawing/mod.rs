@@ -306,7 +306,6 @@ fn drawn_traffic_car<'a>(traffic: &'a CarTraffic, car: &TrafficCar, lag: f64) ->
 }
 
 fn drawn_standing_car(car: &StandingCar) -> DrawnCar<'static> {
-    let kind = car.kind.and_then(|kind| VehicleKind::from_index(kind as usize));
     DrawnCar {
         x: car.x,
         y: car.y,
@@ -314,9 +313,9 @@ fn drawn_standing_car(car: &StandingCar) -> DrawnCar<'static> {
         yaw: car.yaw,
         pitch: 0.0,
         speed: if car.is_foreign { shared::js::hypot(&[car.vx, car.vy]) } else { 0.0 },
-        kind: kind.unwrap_or_else(|| random_car_model(car.color_seed)),
+        kind: car.kind.unwrap_or_else(|| random_car_model(car.color_seed)),
         color_seed: car.color_seed,
-        scale: [car.scale.height, car.scale.length, car.scale.width].map(|scale| scale.unwrap_or(1.0)),
+        scale: car.scale.map_or([1.0; 3], |scale| [scale.height, scale.length, scale.width]),
         is_body_hidden: car.is_body_hidden,
         lights: if car.lit == 0.0 { 0 } else { car.lit as u32 + 9 },
         bus: None,
