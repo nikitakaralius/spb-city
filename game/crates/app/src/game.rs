@@ -1,3 +1,4 @@
+use crate::cover::Cover;
 use crate::input::InputEvent;
 use crate::launch::LaunchOptions;
 use crate::pacing::governor::{self, Governor, Host};
@@ -521,6 +522,11 @@ impl Host for Controls<'_> {
     }
 
     fn set_level(&mut self, level: usize, scale: f64) {
+        let World { cover, input, moment, is_veiled, .. } = &mut *self.world;
+        // на ходу картинка и так меняется, прикрытие было бы заметнее
+        if !*is_veiled && input.is_idle() {
+            cover.keep_now(self.stage, Cover::brief(moment.dt));
+        }
         self.stage.scene.graphics.apply(level, Some(scale));
         self.frame.change_quality(self.stage, self.post, self.window.width, self.window.height);
     }
@@ -577,4 +583,44 @@ fn first_graphics(device: Device, platform: &Platform, launch: &LaunchOptions, p
     let mut graphics = Graphics::new(device, Care::new(0), settings, level);
     graphics.is_auto = asked.is_none() && !launch.is_quality_fixed;
     graphics
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod tests {
+    use super::*;
+    use crate::launch::Command;
+    use crate::native::hidden_game;
+
+    fn draw(game: &mut Game, frames: u32) -> Vec<u8> {
+        for _ in 0..frames {
+            game.step(game.world.moment.now + 16., 0.016);
+            game.stage.renderer.wait_pipelines();
+        }
+        game.stage.renderer.read_frame().expect("кадр нарисован").bytes
+    }
+
+    fn brightness(picture: &[u8]) -> f64 {
+        picture.iter().map(|&value| f64::from(value)).sum::<f64>() / picture.len() as f64
+    }
+
+    #[test]
+    fn set_level_by_governor_shows_last_picture_until_new_one_is_ready() {
+        // Arrange
+        let line = "--mute --seed 1 --quality 0 --at 52,-60 --look 318,0 --time day";
+        let command = Command::parse(line.split_whitespace().map(str::to_owned)).expect("строка запуска верная");
+        let mut game = hidden_game(&command, (320, 180), false).expect("видеокарта и карта города на месте");
+        game.lift_veil();
+        let before = brightness(&draw(&mut game, 30));
+
+        // Act
+        game.with_governor(|_, host| host.set_level(2, 1.));
+        let during = brightness(&draw(&mut game, 1));
+        let is_covered = game.world.cover.is_shown();
+        draw(&mut game, 30);
+
+        // Assert
+        assert!(is_covered && !game.world.cover.is_shown());
+        assert!((during - before).abs() < 5., "яркость была {before}, стала {during}");
+        assert_eq!(game.stage.renderer.take_errors(), Vec::<String>::new());
+    }
 }

@@ -8,7 +8,7 @@ use app::input::MouseButton;
 use app::launch::Command;
 use app::native::hidden_game_with;
 use app::parts::player::{act, roof_at};
-use app::parts::weapon::with_gun;
+use app::parts::weapon::{sight_of, with_gun};
 use app::platform::{ShortMemory, Storage};
 use app::screen::command::Command as Wish;
 use app::screen::last_walk::LastWalk;
@@ -17,6 +17,7 @@ use app::screen::pages::Page;
 use app::world::Request;
 use common::{board, build, draw, key, listen, load, release, save};
 use play::weapon::bags::LyingBag;
+use play::weapon::crates::CrateKind;
 use play::weapon::names::WeaponName;
 use play::weapon::pack::Pack;
 use render::settings::Setting;
@@ -457,4 +458,107 @@ fn car_against_wall_offers_road_and_backspace_returns_it() {
     assert!(is_stuck, "машина так и не застряла");
     assert!(is_covered || said.as_deref() == Some("Рядом нет дороги"), "{said:?}");
     assert!(!game.world.car.vehicle.is_stuck);
+}
+
+#[test]
+fn press_reload_with_full_magazine_keeps_weather() {
+    // Arrange
+    let mut game = open(SQUARE);
+
+    // Act
+    tap(&mut game, "KeyR");
+    draw(&mut game, 2);
+
+    // Assert
+    assert!(!game.world.outdoors.day.is_raining());
+}
+
+#[test]
+fn open_crate_in_city_gives_its_weapon() {
+    // Arrange
+    let mut game = open(SQUARE);
+    let gun = game.world.weapon.gun().expect("оружие на месте");
+    let offered = gun.crates.all().filter_map(|found| match found.kind {
+        CrateKind::Weapon(name) if !gun.arsenal.has(name) => Some((name, [found.place.x, found.place.y])),
+        _ => None,
+    });
+    let here = place(&game);
+    let (name, at) = offered.min_by(|(_, one), (_, two)| distance(here, *one).total_cmp(&distance(here, *two))).expect("рядом есть ящик");
+    act(&mut game.world, 0., Default::default(), |body, moment| body.place(moment, [at[0] + 0.5, at[1]], 0., None));
+    draw(&mut game, 30);
+
+    // Act
+    game.handle(&key("KeyE"));
+    draw(&mut game, 60);
+    game.handle(&release("KeyE"));
+    draw(&mut game, 30);
+
+    // Assert
+    assert!(game.world.weapon.gun().is_some_and(|gun| gun.arsenal.has(name)), "{name:?} не взято");
+}
+
+#[test]
+fn hold_bench_key_shows_gun_on_bench_until_release() {
+    // Arrange
+    let mut game = open(SQUARE);
+    let is_open = |game: &Game| game.world.weapon.gun().is_some_and(|gun| gun.bench_view(&sight_of(&game.world)).is_some());
+
+    // Act
+    game.handle(&key("KeyX"));
+    draw(&mut game, 60);
+    let shown = is_open(&game);
+    save(&mut game, "walkthrough-bench.png");
+    game.handle(&release("KeyX"));
+    draw(&mut game, 90);
+
+    // Assert
+    assert!(shown);
+    assert!(!is_open(&game));
+}
+
+/// Ставит конус перед тем, кто движется, и отвечает, насколько тот его сдвинул.
+fn push_cone(game: &mut Game, find: impl Fn(&Game) -> Option<[f64; 4]>, ahead: f64) -> f64 {
+    for _ in 0..900 {
+        if let Some([x, y, height, yaw]) = find(game) {
+            let at = Vec3::new(x + yaw.sin() * ahead, height + 0.35, -(y + yaw.cos() * ahead));
+            let body = game.world.props.loose.spawn(PropKind::Cone, at, Vec3::ZERO, true, &mut game.world.random);
+            draw(game, 90);
+            let now = game.world.props.loose.physics().bodies[body].place;
+            return (now.x - at.x).hypot(now.z - at.z);
+        }
+        draw(game, 1);
+    }
+    panic!("никто не прошёл");
+}
+
+#[test]
+fn walker_and_car_push_cone_in_their_way() {
+    // Arrange
+    let mut game = open(STREET);
+    let near = |game: &Game, x: f64, y: f64| (4. ..28.).contains(&distance([x, y], place(game)));
+
+    // Act
+    let alone = push_cone(&mut game, |game| Some([game.world.player.x + 1., game.world.player.y + 1., game.world.player.ground, 0.]), 0.);
+    let by_walker = push_cone(
+        &mut game,
+        |game| {
+            let walkers = &game.world.props.passing.passersby;
+            walkers.iter().find(|man| man.speed > 0.8 && near(game, man.x, man.y)).map(|man| [man.x, man.y, man.height, man.yaw])
+        },
+        0.9,
+    );
+    let by_car = push_cone(
+        &mut game,
+        |game| {
+            let cars = &game.world.props.passing.cars;
+            cars.iter().find(|car| car.speed > 4. && near(game, car.x, car.y)).map(|car| [car.x, car.y, car.height, car.yaw])
+        },
+        5.,
+    );
+
+    // Assert
+    println!("сам {alone}, прохожий {by_walker}, машина {by_car}");
+    assert!(alone < 0.15, "конус уехал сам на {alone}");
+    assert!(by_walker > 0.3, "прохожий сдвинул на {by_walker}");
+    assert!(by_car > 1., "машина сдвинула на {by_car}");
 }

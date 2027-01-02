@@ -100,7 +100,13 @@ fn passenger_takes_seat_rides_and_leaves() {
     // Act: поехали, остановились, Борис вышел
     let from = [boris.world.player.x, boris.world.player.y];
     ann.handle(&key("KeyW"));
-    live(&mut [&mut ann, &mut boris], 2.5, |_| {});
+    // на занятом компьютере за те же секунды проходит меньше кадров, поэтому ждём путь, а не время
+    for _ in 0..30 {
+        if ann.world.car.vehicle.distance > 8. {
+            break;
+        }
+        live(&mut [&mut ann, &mut boris], 0.5, |_| {});
+    }
     save(&mut boris, "seats-ride-boris.png");
     save(&mut ann, "seats-ride-ann.png");
     ann.handle(&release("KeyW"));

@@ -11,6 +11,9 @@ use render::stage::Stage;
 pub const LONG: f64 = 900.;
 /// Возврат машины на дорогу.
 pub const SHORT: f64 = 500.;
+/// Регулятор сам сменил уровень графики. Когда кадры редкие, прикрывает вдвое короче.
+pub const BRIEF: f64 = 220.;
+const RARE_FRAME: f64 = 1. / 24.;
 /// Столько кадров новая картинка приходит в себя, прежде чем её показать.
 const HELD: u32 = 3;
 const OVER: Blend = Blend { source: BlendFactor::One, target: BlendFactor::OneMinusSrcAlpha, operation: BlendOperation::Add, alpha: None };
@@ -57,6 +60,10 @@ impl Cover {
         self.wish = Some(fade);
     }
 
+    pub(crate) fn brief(frame: f64) -> f64 {
+        if frame > RARE_FRAME { BRIEF / 2. } else { BRIEF }
+    }
+
     pub const fn is_shown(&self) -> bool {
         self.kept.is_some()
     }
@@ -64,6 +71,12 @@ impl Cover {
     /// Оставляет себе прошлый кадр, если просили. Зовут до рисования нового. true: оставил.
     pub(crate) fn keep(&mut self, stage: &mut Stage, is_veiled: bool) -> bool {
         let Some(fade) = self.wish.take().filter(|_| !is_veiled) else { return false };
+        self.keep_now(stage, fade);
+        true
+    }
+
+    /// Оставляет прошлый кадр сразу: сейчас сменится размер картинки, и потом его уже не взять.
+    pub(crate) fn keep_now(&mut self, stage: &mut Stage, fade: f64) {
         self.drop_picture(stage);
         let (width, height) = stage.renderer.size();
         let store = &mut stage.scene.store;
@@ -71,7 +84,6 @@ impl Cover {
         stage.renderer.keep_screen(store, picture);
         self.source.set(store[picture].color);
         self.kept = Some(Kept { picture, held: HELD, fade, left: fade });
-        true
     }
 
     /// Кладёт прошлый кадр поверх нового.
