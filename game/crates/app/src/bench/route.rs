@@ -61,3 +61,29 @@ pub fn shot_at(seconds: f64) -> Shot {
         pitch: SKY_PITCH * risen,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn shot_at_whole_route_matches_old_game() {
+        // Arrange: ответы client/src/bench/route.ts
+        let old = [
+            (0., Leg::Street, [-36., -266., 1.9, 1.812397661651359, 0.05]),
+            (7.3, Leg::Street, [63.23171220645425, -290.4521429035461, 1.9, 2.1605822983906147, 0.05]),
+            (34.999, Leg::Street, [439.75488979639624, -383.2329519837274, 1.9, 1.8121463342444717, 0.05]),
+            (35., Leg::Sky, [439.76848318162996, -383.23630159234426, 1.9, 1.812397661651359, 0.]),
+            (36.7, Leg::Sky, [505.7934971741828, -399.50582916026144, 30.842500000000044, 2.1024605683466584, -0.1275000000000002]),
+            (60., Leg::Sky, [1410.7245713074053, -622.4940599440673, 70., 1.8123976616513588, -0.3]),
+        ];
+
+        for (seconds, leg, numbers) in old {
+            // Act
+            let shot = shot_at(seconds);
+
+            // Assert
+            assert_eq!((shot.leg, [shot.x, shot.y, shot.height, shot.yaw, shot.pitch]), (leg, numbers), "секунда {seconds}");
+        }
+    }
+}
