@@ -9,7 +9,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { openBrowser } from '../../client/scripts/play/browser.ts';
 import { serve } from './web-serve.ts';
 
-/** Считает, что игра просит у видеокарты: `run:JSON.stringify(seen)`. */
+/** Считает, что игра просит у видеокарты: `run:JSON.stringify(seen)`. Звук и воркеры страницы лежат в `made`. */
 const WATCH = `
 const seen = globalThis.seen = {};
 for (const [type, names] of [[GPUDevice, ['createRenderPipeline', 'createRenderPipelineAsync', 'createComputePipeline', 'createQuerySet']], [GPURenderPassEncoder, ['beginOcclusionQuery']]])
@@ -17,11 +17,14 @@ for (const [type, names] of [[GPUDevice, ['createRenderPipeline', 'createRenderP
     const call = type.prototype[name];
     type.prototype[name] = function (...words) { seen[name] = (seen[name] ?? 0) + 1; return call.apply(this, words); };
   }
+const made = globalThis.made = {};
+for (const name of ['AudioContext', 'Worker'])
+  globalThis[name] = class extends globalThis[name] { constructor(...words) { super(...words); (made[name] ??= []).push(this); } };
 const begin = GPUCommandEncoder.prototype.beginRenderPass;
 GPUCommandEncoder.prototype.beginRenderPass = function (pass) { if (pass.occlusionQuerySet) seen.passesWithOcclusion = (seen.passesWithOcclusion ?? 0) + 1; return begin.call(this, pass); };
 `;
 const [path, query = '', ...steps] = process.argv.slice(2);
-const server = await serve(0);
+const server = await serve(Number(process.env.PORT ?? 0));
 const browser = await openBrowser({ phone: process.argv.includes('phone') });
 const { send, run } = browser;
 await send('Emulation.setFocusEmulationEnabled', { enabled: true });
