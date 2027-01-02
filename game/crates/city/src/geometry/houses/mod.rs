@@ -15,8 +15,8 @@ pub use canopy::{Canopy, CanopyKind, add_canopy_supports, describe_canopy};
 pub use colors::variant_palette;
 pub use cover::{EdgeSpan, NeighbourCover, is_edge_covered, split_edge_by_cover};
 pub use fronts::{
-    BayWindow, CORNER_TURRET_MARGIN, CORNER_TURRET_RADIUS, Entrance, Front, bay_windows, corner_turret_center, entrance_spots,
-    has_portico, is_rare_facade, is_street_facade, main_facade_edge, shopfront, street_front, turret_corner,
+    BayWindow, CORNER_TURRET_MARGIN, CORNER_TURRET_RADIUS, Entrance, Front, bay_windows, corner_turret_center, entrance_spots, has_portico,
+    is_rare_facade, is_street_facade, main_facade_edge, shopfront, street_front, turret_corner,
 };
 pub use outbuildings::{NeighbourHouses, entrance_edges, outbuilding_variant};
 pub use outline::{OutlineMetrics, oriented_size, outline_metrics};

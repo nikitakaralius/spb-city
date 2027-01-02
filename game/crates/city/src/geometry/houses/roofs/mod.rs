@@ -109,9 +109,8 @@ pub fn add_roof(mesh: &mut TileMeshBuilder, parts: &mut RoofParts, plan: RoofPla
     let (shape, rise, kind) = (house.roof_shape(), house.roof_rise(), house.facade_kind());
     let is_gilded = tagged.is_some_and(|color| color[0] > 240.0 && color[2] < 100.0);
     let is_flat = matches!(style, 2 | 3 | 4 | 5 | 7 | 8 | 11);
-    let color = tagged.unwrap_or_else(|| {
-        if is_flat { [96.0 + roll * 30.0, 96.0 + roll * 28.0, 98.0 + roll * 24.0] } else { *pick_at(ROOFS, roll) }
-    });
+    let color = tagged
+        .unwrap_or_else(|| if is_flat { [96.0 + roll * 30.0, 96.0 + roll * 28.0, 98.0 + roll * 24.0] } else { *pick_at(ROOFS, roll) });
     let material = if is_gilded {
         11
     } else if is_flat && (shape == 0 || (shape == 1 && kind > 0)) {

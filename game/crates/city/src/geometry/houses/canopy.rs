@@ -43,8 +43,7 @@ pub(super) fn path_segments(plan: &CityPlan, tile: usize, half_width: impl Fn(u8
 }
 
 fn is_fuel_brand(name: &str) -> bool {
-    const BRANDS: [&str; 11] =
-        ["лукойл", "газпром", "роснефть", "neste", "shell", "татнефть", "птк", "азс", "teboil", "линос", "circle"];
+    const BRANDS: [&str; 11] = ["лукойл", "газпром", "роснефть", "neste", "shell", "татнефть", "птк", "азс", "teboil", "линос", "circle"];
     let name = name.to_lowercase();
     BRANDS.iter().any(|brand| name.contains(brand))
 }
@@ -71,8 +70,7 @@ pub fn describe_canopy(plan: &CityPlan, house: House<'_>, rings: &[Ring], tile: 
             && metrics.half_length < metrics.half_width * 3.4
             && nearest_road(&obstacles, metrics.x, metrics.y, metrics.half_width + 3.0).is_some()
     };
-    let is_fuel_station =
-        is_low && track_distance > 9.0 && ((area > 90.0 && area < 900.0 && has_fuel_brand()) || looks_like_fuel());
+    let is_fuel_station = is_low && track_distance > 9.0 && ((area > 90.0 && area < 900.0 && has_fuel_brand()) || looks_like_fuel());
     let kind = if is_fuel_station {
         CanopyKind::FuelStation
     } else if track_distance <= 9.0 && area > 90.0 {

@@ -10,14 +10,8 @@ use crate::tiles::TileMeshBuilder;
 
 const TRIM: Rgb = [206.0, 202.0, 192.0];
 
-const ROOFS: [Rgb; 6] = [
-    [108.0, 70.0, 60.0],
-    [84.0, 98.0, 86.0],
-    [88.0, 90.0, 94.0],
-    [110.0, 86.0, 72.0],
-    [80.0, 86.0, 98.0],
-    [134.0, 128.0, 120.0],
-];
+const ROOFS: [Rgb; 6] =
+    [[108.0, 70.0, 60.0], [84.0, 98.0, 86.0], [88.0, 90.0, 94.0], [110.0, 86.0, 72.0], [80.0, 86.0, 98.0], [134.0, 128.0, 120.0]];
 
 /// Крыша малого дома: у прямоугольного двускатная с фронтонами, у остальных вальмовая.
 pub(super) fn add_cottage_roof(
@@ -103,7 +97,11 @@ impl<'a> GableRoof<'a> {
                 ([length, 0.0, ridge + top], [length, slant]),
             ]
             .map(|(at, uv)| self.vertex(mesh, at, 3, paint, uv));
-            if is_flipped { mesh.add_quad(b, a, d, c) } else { mesh.add_quad(a, b, c, d) }
+            if is_flipped {
+                mesh.add_quad(b, a, d, c)
+            } else {
+                mesh.add_quad(a, b, c, d)
+            }
             let bottom = [[-length, side * width, low], [length, side * width, low], [length, 0.0, ridge], [-length, 0.0, ridge]];
             self.add_face(mesh, bottom, Paint { normal: up.map(|v| -v), color: TRIM }, is_flipped);
             let edge = [

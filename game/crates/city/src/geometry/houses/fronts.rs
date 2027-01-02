@@ -41,7 +41,11 @@ fn roads_in_front(ring: &[[f64; 2]], edge: usize, roads: &[RoadSegment], reach: 
 pub fn street_front(ring: &[[f64; 2]], edge: usize, roads: &[RoadSegment]) -> Front {
     match roads_in_front(ring, edge, roads, 26.0) {
         Some((near, far)) if near.distance < 4.0 || far.is_some_and(|far| far.distance < near.distance) => {
-            if near.class < 3 { Front::Shops } else { Front::Street }
+            if near.class < 3 {
+                Front::Shops
+            } else {
+                Front::Street
+            }
         }
         _ => Front::Blind,
     }
@@ -119,9 +123,10 @@ pub fn turret_corner(
             return false;
         }
         let turn = (ax * bx + ay * by) / length_a / length_b;
-        let has_arch_near = house.arches().iter().any(|arch| {
-            (arch.edge == edge && arch.offset > length_a - 6.0) || (arch.edge == next && arch.offset < 6.0)
-        });
+        let has_arch_near = house
+            .arches()
+            .iter()
+            .any(|arch| (arch.edge == edge && arch.offset > length_a - 6.0) || (arch.edge == next && arch.offset < 6.0));
         let [x, y] = corner_turret_center(ring, edge);
         !(turn > 0.5 || turn < -0.35 || has_arch_near)
             && [edge, next].into_iter().all(|edge| street_front(ring, edge, roads) != Front::Blind)
@@ -232,9 +237,9 @@ pub fn bay_windows(
         let BayWindow { start, width, .. } = *window;
         let meets_arch = |arch: &shared::city::Arch| arch.edge == edge && arch.offset + 2.2 > start && arch.offset - 2.2 < start + width;
         !house.arches().iter().any(meets_arch)
-            && ![-0.3, width / 2.0, width + 0.3].into_iter().any(|along| {
-                is_covered(a[0] + dx * (start + along) + dy * 1.1, a[1] + dy * (start + along) - dx * 1.1)
-            })
+            && ![-0.3, width / 2.0, width + 0.3]
+                .into_iter()
+                .any(|along| is_covered(a[0] + dx * (start + along) + dy * 1.1, a[1] + dy * (start + along) - dx * 1.1))
     };
     let place = |bays: &[f64]| -> Vec<BayWindow> {
         let window = |&bay: &f64| BayWindow { start: bay * grid.bay_width, width: f64::from(span) * grid.bay_width, span };

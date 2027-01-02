@@ -202,8 +202,7 @@ impl<'a> FlatRoof<'a> {
                         end += 3.0;
                     }
                     if end - start > 8.0 {
-                        let claim =
-                            Claim { along: (start + end) / 2.0, across, half_length: (end - start) / 2.0, half_width: unit_width };
+                        let claim = Claim { along: (start + end) / 2.0, across, half_length: (end - start) / 2.0, half_width: unit_width };
                         self.add_skylight(mesh, claim, height);
                     }
                 }

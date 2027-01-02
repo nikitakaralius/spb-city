@@ -40,8 +40,8 @@ pub fn add_box(mesh: &mut TileMeshBuilder, shape: Boxed) {
 fn add_wall(mesh: &mut TileMeshBuilder, a: [f64; 2], b: [f64; 2], [low, high]: [f64; 2], color: Rgb, material: i16) {
     let length = length2(b[0] - a[0], b[1] - a[1]);
     let normal = [(b[1] - a[1]) / length, 0.0, (b[0] - a[0]) / length];
-    let [a, b, c, d] =
-        [(a, low), (b, low), (b, high), (a, high)].map(|([x, y], height)| mesh.add_vertex([x, height, -y], material, normal, color, [0.0, 0.0]));
+    let [a, b, c, d] = [(a, low), (b, low), (b, high), (a, high)]
+        .map(|([x, y], height)| mesh.add_vertex([x, height, -y], material, normal, color, [0.0, 0.0]));
     mesh.add_quad(a, b, c, d);
 }
 

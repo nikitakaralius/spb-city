@@ -1,8 +1,8 @@
 use shared::math::length2;
 
 use super::outline::edge_at;
-use crate::geometry::is_inside_rings;
 use super::{COVER_CELL, House, Ring, cells_under};
+use crate::geometry::is_inside_rings;
 
 struct Neighbour {
     bounds: [f64; 4],
