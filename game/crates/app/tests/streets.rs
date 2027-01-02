@@ -65,7 +65,15 @@ fn live_streets_are_open_cars_trams_and_ships_move() {
     let after = places(&game);
     let moved =
         before.iter().filter(|(id, at)| after.iter().any(|(other, now)| id == other && (now[0] - at[0]).hypot(now[1] - at[1]) > 5.));
-    let (moved, streets) = (moved.count(), &game.world.streets);
+    let moved = moved.count();
+    // трамвай появляется наугад, на это даётся минута игры
+    for _ in 0..3600 {
+        if !game.world.streets.trams.trams.is_empty() {
+            break;
+        }
+        draw(&mut game, 1);
+    }
+    let streets = &game.world.streets;
     println!(
         "машин {}, сдвинулись {moved}, трамваев {}, судов {}, у причалов {}",
         after.len(),

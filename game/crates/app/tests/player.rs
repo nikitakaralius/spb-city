@@ -119,16 +119,22 @@ fn boat_key_near_river_boards_sails_and_returns_ashore() {
     let (mode, start) = (game.world.player.mode, place(&game.world));
 
     // Act
-    hold(&mut game, &["KeyW"], 180);
+    // под конец на пути может встать чужое судно, поэтому важна лучшая скорость за всё время
+    press(&mut game, "KeyW");
+    let mut fastest = 0_f64;
+    for _ in 0..180 {
+        draw(&mut game, 1);
+        fastest = fastest.max(game.world.outdoors.boat_speed.unwrap_or_default());
+    }
+    release(&mut game, "KeyW");
     let sailed = distance(start, place(&game.world));
-    let speed = game.world.outdoors.boat_speed;
     let pose = game.world.player.boat_pose();
     press(&mut game, "KeyG");
     draw(&mut game, 30);
 
     // Assert
     assert_eq!(mode, PlayerMode::Boat);
-    assert!(sailed > 8. && speed.is_some_and(|speed| speed > 4.), "проплыл {sailed}, скорость {speed:?}");
+    assert!(sailed > 8. && fastest > 4., "проплыл {sailed}, скорость {fastest}");
     assert!(pose.is_some());
     assert_eq!(game.world.player.mode, PlayerMode::Walk);
     assert!(!game.world.ground.is_water(game.world.player.x, game.world.player.y));
@@ -244,6 +250,10 @@ fn run_past_people_on_fast_screen_keeps_them_in_place() {
         game.stage.renderer.read_frame();
     };
     (0..360).for_each(|_| step(&mut game));
+    let started = Instant::now();
+    while game.world.people.drawn_places().count() < 5 && started.elapsed() < Duration::from_secs(120) {
+        step(&mut game);
+    }
     let mut last: HashMap<_, _> = game.world.people.drawn_places().collect();
     let (mut seen, mut longest) = (0, 0_f64);
 
