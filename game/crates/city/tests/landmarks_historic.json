@@ -1,0 +1,380 @@
+[
+  {
+    "name": "OrthodoxChurches",
+    "near": [
+      4061.8,
+      -1998.8,
+      25
+    ],
+    "print": "39d22ff1485586d0"
+  },
+  {
+    "name": "SteepleChurches",
+    "near": [
+      451.7,
+      -245,
+      25
+    ],
+    "print": "e41172f9c6199742"
+  },
+  {
+    "name": "ArmenianChurch",
+    "near": [
+      919.1,
+      -408.8,
+      25
+    ],
+    "print": "bf743d4f58418f9e"
+  },
+  {
+    "name": "CatherineChurch",
+    "near": [
+      738.4,
+      -381.1,
+      25
+    ],
+    "print": "74ef3c64a77ffed0"
+  },
+  {
+    "name": "ChoralSynagogue",
+    "near": [
+      -1343.6,
+      -1595.8,
+      25
+    ],
+    "print": "ec3e6bf778340bb9"
+  },
+  {
+    "name": "DumaTower",
+    "near": [
+      769.1,
+      -484.1,
+      25
+    ],
+    "print": "b55ea4e92a305afd"
+  },
+  {
+    "name": "RedCathedral",
+    "near": [
+      2692.8,
+      1584.8000000000002,
+      25
+    ],
+    "print": "ba049809d6466cba"
+  },
+  {
+    "name": "TolstoySquareHouse",
+    "near": [
+      -213.66022472156504,
+      3004.4213033558385,
+      25
+    ],
+    "print": "5bee4ff6cbeb2127"
+  },
+  {
+    "name": "SummerPalace",
+    "near": [
+      1117.4557342132912,
+      914.5290911243834,
+      25
+    ],
+    "print": "b9861f7bc2eeeef8"
+  },
+  {
+    "name": "MosquePortal",
+    "near": [
+      448.4,
+      1816.7,
+      25
+    ],
+    "print": "3854c4329d79d29c"
+  },
+  {
+    "name": "BuddhistDatsan",
+    "near": [
+      -3336.2,
+      4953.3,
+      25
+    ],
+    "print": "1654060cf619b5cb"
+  },
+  {
+    "name": "ChesmeChurch",
+    "near": [
+      841.8,
+      -9147.8,
+      25
+    ],
+    "print": "9c420eccb1ba1661"
+  },
+  {
+    "name": "MosqueMinarets",
+    "near": [
+      436.3,
+      1813.3,
+      25
+    ],
+    "print": "b520b7c1d1aee1ae"
+  },
+  {
+    "name": "NewHollandArch",
+    "near": [
+      -1403.2,
+      -1190.6,
+      25
+    ],
+    "print": "e2ea0d0513f3f8ed"
+  },
+  {
+    "name": "BeloselskyPalace",
+    "near": [
+      1614.9,
+      -684.3,
+      25
+    ],
+    "print": "7a96870088abb6be"
+  },
+  {
+    "name": "HermitageAtlantes",
+    "near": [
+      66.4,
+      212,
+      25
+    ],
+    "print": "b9bb6e71a4210692"
+  },
+  {
+    "name": "PrinceVladimirCathedral",
+    "near": [
+      -1137,
+      1409,
+      25
+    ],
+    "print": "01bba3472c7cef46"
+  },
+  {
+    "name": "NakhimovSchool",
+    "near": [
+      1144.35,
+      1852.3000000000002,
+      25
+    ],
+    "print": "a4fd6f79bbce3896"
+  },
+  {
+    "name": "IoannovskyConvent",
+    "near": [
+      -883.4,
+      3509.2,
+      25
+    ],
+    "print": "608bca9d3b4ec526"
+  },
+  {
+    "name": "AcademyOfSciencesPortico",
+    "near": [
+      -714.05,
+      192.3,
+      25
+    ],
+    "print": "0027e8b014d2b820"
+  },
+  {
+    "name": "MarblePalaceFacades",
+    "near": [
+      592.5,
+      713.5,
+      25
+    ],
+    "print": "149f7173ce747669"
+  },
+  {
+    "name": "TauridePalace",
+    "near": [
+      3354.4,
+      1016,
+      25
+    ],
+    "print": "a5af25eed4f5f62c"
+  },
+  {
+    "name": "FinlandStation",
+    "near": [
+      2233.6,
+      1848.4,
+      25
+    ],
+    "print": "64ee8b18b4dade15"
+  },
+  {
+    "name": "HotelMoskva",
+    "near": [
+      3926.738631889002,
+      -1630.521373924505,
+      25
+    ],
+    "print": "68b40a74d234ed2b"
+  },
+  {
+    "name": "PribaltiyskayaHotel",
+    "near": [
+      -5724.955752528225,
+      -4.005644433467535,
+      25
+    ],
+    "print": "d621e98e301c181a"
+  },
+  {
+    "name": "LighthouseColumn",
+    "near": [
+      -6414.2,
+      4732.5,
+      25
+    ],
+    "print": "a1f3434c2c8e9b23"
+  },
+  {
+    "name": "AmusementPark",
+    "near": [
+      -3470,
+      3731.4,
+      25
+    ],
+    "print": "c5c43d25cf611244"
+  },
+  {
+    "name": "AnichkovPalace",
+    "near": [
+      1310.0365641250653,
+      -711.3591410312663,
+      25
+    ],
+    "print": "565ccb0b8099128f"
+  },
+  {
+    "name": "BolshoyDom",
+    "near": [
+      1861.4019230281822,
+      1079.2588026588692,
+      25
+    ],
+    "print": "e14887e53e725f1f"
+  },
+  {
+    "name": "GostinyDvor",
+    "near": [
+      1021.5907612726195,
+      -555.4439331094349,
+      25
+    ],
+    "print": "e135d6db70ec1b6a"
+  },
+  {
+    "name": "HeroCityObelisk",
+    "near": [
+      2569.1,
+      -903.7,
+      25
+    ],
+    "print": "351036cd47f19693"
+  },
+  {
+    "name": "MariinskyTheatre",
+    "near": [
+      -1071.7,
+      -1474.9,
+      25
+    ],
+    "print": "9256f749314fb4b3"
+  },
+  {
+    "name": "MikhailovskyCastle",
+    "near": [
+      1285.9232233047032,
+      114.12322330470336,
+      25
+    ],
+    "print": "e4d2869be09462ef"
+  },
+  {
+    "name": "MoscowStation",
+    "near": [
+      2610.410635638371,
+      -976.0027732538174,
+      25
+    ],
+    "print": "97128f43480cb5c0"
+  },
+  {
+    "name": "VitebskyStation",
+    "near": [
+      746.4988579300082,
+      -2085.048489196184,
+      25
+    ],
+    "print": "c178a931dcbffef2"
+  },
+  {
+    "name": "BankBridge",
+    "near": [
+      509.6,
+      -765.8,
+      25
+    ],
+    "print": "ad62427ad93a7e1c"
+  },
+  {
+    "name": "EconomicsUniversity",
+    "near": [
+      702.1379519912742,
+      -850.9840147845046,
+      25
+    ],
+    "print": "5baa94137069e60d"
+  },
+  {
+    "name": "LadozhskyStation",
+    "near": [
+      6975,
+      -796,
+      25
+    ],
+    "print": "424adeff1be9ebb5"
+  },
+  {
+    "name": "NationalLibrary",
+    "near": [
+      141,
+      -8195,
+      25
+    ],
+    "print": "f14c798ae44efc94"
+  },
+  {
+    "name": "SeaTerminal",
+    "near": [
+      -4516.5,
+      -1440,
+      25
+    ],
+    "print": "851f12ed42d41a3e"
+  },
+  {
+    "name": "SevkabelPort",
+    "near": [
+      -4177.2,
+      -1659.8,
+      25
+    ],
+    "print": "70aa4a2eed2e1302"
+  },
+  {
+    "name": "SevkabelYard",
+    "near": [
+      -4177.2,
+      -1659.8,
+      25
+    ],
+    "print": "d6658a0a8da48cc2"
+  }
+]
