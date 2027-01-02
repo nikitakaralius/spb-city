@@ -44,6 +44,11 @@ pub fn max(a: f64, b: f64) -> f64 {
     }
 }
 
+/// `Math.min(high, Math.max(low, value))`.
+pub fn clamp(value: f64, low: f64, high: f64) -> f64 {
+    min(high, max(low, value))
+}
+
 /// `Math.min`: NaN заразен, -0 меньше 0.
 pub fn min(a: f64, b: f64) -> f64 {
     if a.is_nan() || b.is_nan() {

@@ -26,6 +26,7 @@ mod fonts;
 mod letters;
 mod matrix;
 mod outline;
+mod paint;
 mod raster;
 mod studio;
 mod style;

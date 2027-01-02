@@ -1,0 +1,28 @@
+{
+  "prints": {
+    "poses": "112477b752cf8c47",
+    "motion": "42d4354df26fbdd5",
+    "view": "c0263571f0d7d71d",
+    "random": "b34eb0d721c0e813",
+    "drawings": "162eeabe6d313117"
+  },
+  "shader": "#define SIZE 12288\n#define SHARE 0.1\n#define TINY 1e-7\n#define NAME vec3(1.0)\na\nx = 1;\nb\nx = 1;\ny;\nc",
+  "constants": [
+    11,
+    1,
+    1.2,
+    0.6363636363636364,
+    0.7727272727272727,
+    0,
+    0.62,
+    0.86,
+    -0.15,
+    1.84,
+    1.2200000000000002
+  ],
+  "seen": [
+    "fall",
+    "glide",
+    "walk"
+  ]
+}
