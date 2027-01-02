@@ -1,0 +1,118 @@
+{
+  "hits": {
+    "steps": 420,
+    "events": [
+      [5, "place", 1, 0, 0, 0],
+      [10, "hit", "metal", 0.9, -0.4], [20, "hit", "glass", 0.7, 0.5], [30, "hit", "melon", 1.4, 0], [40, "hit", "box", 0.6, 0.2],
+      [60, "place", 0, 1, 0, 0],
+      [70, "hit", "splash", 1, -0.8], [90, "hit", "horn", 1, 0.3], [110, "hit", "ball", 0.8, 0.1], [125, "hit", "snow", 0.9, 0],
+      [140, "hit", "alarm0", 0.7, -0.6], [150, "hit", "alarm1", 0.7, -0.6], [165, "hit", "quack", 1, 0.4],
+      [180, "place", 0, 0, 1, 0],
+      [185, "hit", "wing", 1, 0], [215, "hit", "flap", 1, 0], [220, "hit", "metal", 0.01, 0],
+      [225, "ouch", 0.2], [240, "ouch", 0.8], [255, "bump", 0.8], [265, "whizz", 0.9, -0.7], [272, "whizz", 0.1, 0.7],
+      [285, "duck", 1], [300, "volume", 0.5],
+      [310, "place", 0, 0, 0, 1],
+      [320, "hit", "metal", 1, 0], [330, "hit", "ball", 1, 0], [350, "volume", 1]
+    ],
+    "every": [[62, 130, 14, "step", "stone"], [200, 260, 17, "step", "grass"], [262, 300, 9, "step", "snow"], [335, 400, 15, "step", "roof"]]
+  },
+  "sky": {
+    "steps": 560,
+    "events": [
+      [3, "place", 0, 0.6, 0.4, 0],
+      [5, "boom", 120], [25, "boom", 420], [60, "thunder", 600], [200, "thunder", 2600], [380, "cannon", 340],
+      [300, "tram", 12, -0.5], [330, "tram", 40, 0.5], [460, "siren", 700, 0]
+    ],
+    "every": [[150, 430, 3, "siren", 60, 0.3]]
+  },
+  "place": {
+    "steps": 700,
+    "events": [
+    ],
+    "every": [
+      [2, 100, 1, "update", true, 9, 3000, 11, 44], [100, 500, 1, "update", true, 4, 900, 12, 0], [500, 700, 1, "update", false, 0, 900, 12, 0],
+      [3, 330, 1, "surround", { "water": 0.9, "green": 0.2, "road": 0.7, "rain": 0, "winter": false, "night": false, "height": 3, "speed": 4, "space": { "yard": 0, "street": 0.3, "open": 0.7, "hall": 0 } }, 0.12],
+      [330, 690, 1, "surround", { "water": 0, "green": 0.8, "road": 0.2, "rain": 0.6, "winter": false, "night": true, "height": 20, "speed": 30, "space": { "yard": 0.7, "street": 0.3, "open": 0, "hall": 0 } }, 0.2]
+    ]
+  },
+  "traffic": {
+    "steps": 480,
+    "events": [],
+    "every": [
+      [2, 80, 1, "drive", { "cars": [{ "car": 1, "distance": 20, "speed": 12, "pan": -0.5, "isBig": false }, { "car": 2, "distance": 9, "speed": 3, "pan": 0.5, "isBig": true }], "tram": { "distance": 15, "speed": 7, "pan": 0.2 }, "wetness": 0 }, 0.02133],
+      [80, 160, 1, "drive", { "cars": [{ "car": 1, "distance": 8, "speed": 13, "pan": 0, "isBig": false }, { "car": 2, "distance": 30, "speed": 6, "pan": 0.9, "isBig": true }], "tram": { "distance": 30, "speed": 9, "pan": 0.6 }, "wetness": 0.4 }, 0.02133],
+      [160, 330, 1, "drive", { "cars": [{ "car": 2, "distance": 30, "speed": 6, "pan": 0.9, "isBig": true }, { "car": 7, "distance": 5, "speed": 16, "pan": -0.9, "isBig": false }], "wetness": 1 }, 0.02133],
+      [330, 480, 1, "drive", { "cars": [], "wetness": 1 }, 0.02133]
+    ]
+  },
+  "metro": {
+    "steps": 420,
+    "events": [
+      [2, "place", 0, 0, 0, 1],
+      [4, "chime"], [40, "doors"], [330, "nometro"], [360, "pass"]
+    ],
+    "every": [
+      [50, 150, 1, "metro", { "rideShake": 0, "near": 0.3, "isOnEscalator": 1, "bobPhase": 0, "step": false }],
+      [150, 250, 12, "metro", { "rideShake": 0, "near": 0.9, "isOnEscalator": 0, "bobPhase": 1, "step": true }],
+      [156, 250, 12, "metro", { "rideShake": 0, "near": 0.9, "isOnEscalator": 0, "bobPhase": 4, "step": true }],
+      [250, 330, 1, "metro", { "rideShake": 1, "near": 0, "isOnEscalator": 0, "bobPhase": 4, "step": false }]
+    ]
+  },
+  "guns": {
+    "steps": 520,
+    "events": [
+      [2, "place", 0, 1, 0, 0],
+      [10, "gun", "shot", "ak12", 1, 0, 0, 0], [15, "gun", "shot", "ak12", 1, 0, 0, 0], [20, "gun", "shot", "ak12", 1, 0, 0, 0],
+      [24, "gun", "casing", "ak12", 0.8, 0.3, 0, 0.3], [30, "gun", "kill", null, 1, 0, 0, 0],
+      [60, "gun", "magazineOut", "ak12", 1, 0, 0, 0], [90, "gun", "magazineIn", "ak12", 1, 0, 0, 0], [120, "gun", "bolt", "ak12", 1, 0, 0, 0],
+      [140, "gun", "shot", "shotgun", 1, 0, 0, 0], [170, "gun", "pump", "shotgun", 1, 0, 0, 0], [190, "gun", "shell", "shotgun", 1, 0, 0, 0],
+      [200, "place", 1, 0, 0, 0],
+      [210, "gun", "quiet", "pistol", 1, 0, 0, 0], [230, "gun", "dry", "pistol", 1, 0, 0, 0], [240, "gun", "pickup", null, 1, 0, 0, 0],
+      [260, "gun", "shot", "barrett", 0.4, -0.7, 2300, 0.4], [300, "gun", "raise", "mrad", 1, 0, 0, 0],
+      [330, "gun", "shot", "svch", 1, 0.5, 950, 0], [360, "gun", "shot", "pistol", 1, 0, 0, 0]
+    ],
+    "every": [[400, 440, 4, "gun", "shot", "mp9", 1, 0, 0, 0]]
+  },
+  "car": {
+    "steps": 620,
+    "events": [
+      [2, "carStart"], [150, "carShift", "up"], [260, "carShift", "down"], [290, "handbrake"], [480, "carStop"]
+    ],
+    "every": [
+      [3, 150, 1, "car", { "rpm": 2400, "load": 0.6, "speed": 7, "slide": 0, "spin": 0.5, "braking": false, "wet": 0, "honk": false, "inside": false }],
+      [150, 260, 1, "car", { "rpm": 5600, "load": 1, "speed": 24, "slide": 0.1, "spin": 0, "braking": false, "wet": 0.2, "honk": false, "inside": true }],
+      [260, 360, 1, "car", { "rpm": 3400, "load": 0, "speed": 18, "slide": 0.8, "spin": 0.3, "braking": true, "wet": 0, "honk": false, "inside": true }],
+      [360, 420, 1, "car", { "rpm": 1100, "load": 0.1, "speed": 2, "slide": 0, "spin": 0, "braking": false, "wet": 1, "honk": true, "inside": false }],
+      [420, 480, 1, "car", { "rpm": 900, "load": 0, "speed": 0, "slide": 0, "spin": 0, "braking": false, "wet": 0, "honk": false, "inside": false }]
+    ]
+  },
+  "crash": {
+    "steps": 420,
+    "events": [
+      [1, "skid", 0], [2, "skid", 0],
+      [10, "crash", 1, 1, 0], [90, "crash", 0.4, 0.6, -0.8], [150, "crash", 0.1, 0.9, 0.5], [200, "crash", 0.6, 0.2, 1], [205, "crash", 0.8, 1, 0],
+      [260, "skid", 0.4], [330, "skid", 0]
+    ]
+  },
+  "engines": {
+    "steps": 560,
+    "events": [],
+    "every": [
+      [1, 120, 1, "plane", { "level": 0.3, "tone": 600, "pan": -0.4, "flap": 0 }, 0.02133],
+      [120, 260, 1, "plane", null, 0.02133],
+      [130, 260, 1, "wind", { "level": 0.35, "tone": 700, "pan": 0, "flap": 0.4 }, 0.02133],
+      [260, 400, 1, "scooter", { "level": 0.07, "tone": 240, "pan": 0.5, "flap": 0 }, 0.02133],
+      [400, 500, 1, "jet", { "level": 0.5, "tone": 640, "pan": 0.2, "flap": 0 }, 0.02133]
+    ]
+  },
+  "music": {
+    "steps": 1500,
+    "events": [],
+    "every": [
+      [1, 200, 1, "battle", "gathering", null, 0, 0, 0, false],
+      [200, 420, 1, "battle", "fight", 3, 0, 100, 10, false],
+      [420, 1050, 1, "battle", "fight", 3, 0, 100, 90, false],
+      [1050, 1500, 1, "battle", "fight", 4, 500, 900, 100, false]
+    ]
+  }
+}
