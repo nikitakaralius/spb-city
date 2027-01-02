@@ -126,6 +126,14 @@ impl Panorama {
         Self { is_mobile, has_oblique_cut, faces: [face; FACES], is_water_near: false, frames_to_look: 0, last_shot: 0.0 }
     }
 
+    /// Счёт кадров начался заново: город только открылся или игрока перенесли. Прежние снимки сделаны не отсюда или без домов.
+    fn forget(&mut self) {
+        self.last_shot = 0.0;
+        for face in &mut self.faces {
+            (face.drawn_at, face.light) = (NEVER, None);
+        }
+    }
+
     /// Раз в несколько кадров смотрит, есть ли вода впереди.
     fn look_for_water(&mut self, viewer: &WaterViewer, is_flooded: bool, is_water: &dyn Fn(f64, f64) -> bool) {
         self.frames_to_look -= 1;
@@ -178,6 +186,9 @@ impl Panorama {
     /// Решает, какую сторону снять в этом кадре.
     pub(super) fn choose(&mut self, frame: &PanoramaFrame, sea: &Sea, is_water: &dyn Fn(f64, f64) -> bool) -> Option<PanoramaShot> {
         let PanoramaFrame { eye, water_level, now, .. } = *frame;
+        if now < self.last_shot {
+            self.forget();
+        }
         let (height, is_flooded) = (eye.y - water_level, sea.flood > 0.3);
         self.look_for_water(&frame.viewer, is_flooded, is_water);
         if !self.is_water_near || height >= 95.0 {
@@ -214,5 +225,31 @@ impl Panorama {
         }
         uniforms.face_weights.set(Vec4::from_slice(&self.faces.map(|face| face.weight)));
         uniforms.faces.set(self.faces.map(|face| face.place.extend(face.top_slope)).to_vec());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::time_of_day::TimeOfDay;
+
+    fn frame_of(now: f64, sky: &Sky) -> PanoramaFrame<'_> {
+        let viewer = WaterViewer { x: 0., y: 0., yaw: 0., eye_height: 2., boat_yaw: None };
+        PanoramaFrame { eye: Vec3::new(0., 2., 0.), viewer, water_level: -2.2, now, picture_height: 720., sky, interval: 9. }
+    }
+
+    #[test]
+    fn choose_after_frames_start_over_takes_every_side_again() {
+        // Arrange
+        let (sky, sea) = (TimeOfDay::Day.sky(), Sea::default());
+        let mut panorama = Panorama::new(false, true);
+        let mut sides = |first: u32| (first..first + 4).filter_map(|now| panorama.choose(&frame_of(now.into(), &sky), &sea, &|_, _| true)).count();
+        sides(300);
+
+        // Act
+        let taken = sides(1);
+
+        // Assert
+        assert_eq!(taken, FACES);
     }
 }
