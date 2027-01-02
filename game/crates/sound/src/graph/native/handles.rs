@@ -10,8 +10,10 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use cpal::traits::StreamTrait;
 use shared::random::Random;
 
+use crate::files::Pending;
+
 use super::super::journal::{Journal, Kind, NodeStory, ParamStory};
-use super::super::{FilterKind, MotorCycles, Press, Wave};
+use super::super::{Compressor, Filter, FilterKind, Gain, Motor, MotorCycles, Oscillator, Panner, Press, Source, Wave};
 use super::analyser::{Listener, Tape};
 use super::biquad::Biquad;
 use super::compressor::Squeeze;
@@ -343,6 +345,11 @@ impl Context {
         Source { rate: node.param(0), node }
     }
 
+    /// Можно ли уже заводить мотор. Здесь всегда, а браузер сначала загружает его в звуковой поток.
+    pub fn prepare_motor(&self) -> Pending<()> {
+        Pending::ready(Some(()))
+    }
+
     /// Мотор машины: выход 0 это выхлоп, выход 1 впуск.
     pub fn motor(&self, recording: &Buffer, cycles: &MotorCycles, random: impl Random + Send + 'static) -> Motor {
         let voice = MotorVoice::new(recording.channels[0].clone(), cycles, self.rate(), Box::new(random));
@@ -462,36 +469,6 @@ impl Param {
     pub fn cancel(&self, from: f64) {
         self.node.send(Command::Cancel(self.node.index(), self.index, from));
     }
-}
-
-macro_rules! nodes {
-    ($($(#[$note:meta])* $name:ident { $($param:ident),* })*) => {$(
-        $(#[$note])*
-        #[derive(Clone)]
-        pub struct $name {
-            node: Node,
-            $(pub $param: Param,)*
-        }
-
-        impl Deref for $name {
-            type Target = Node;
-
-            fn deref(&self) -> &Node {
-                &self.node
-            }
-        }
-    )*};
-}
-
-nodes! {
-    Gain { gain }
-    Filter { frequency, q, gain }
-    Panner { pan }
-    Compressor {}
-    Oscillator { frequency }
-    /// Запись; `rate` это скорость, 1 как записано.
-    Source { rate }
-    Motor { rpm, load }
 }
 
 impl Source {

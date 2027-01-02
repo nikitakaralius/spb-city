@@ -59,6 +59,7 @@ struct Recordings {
     gears: [Pending<Buffer>; 4],
     cycles: Pending<String>,
     places: Pending<String>,
+    motor: Pending<()>,
 }
 
 /// Всё, без чего мотор не завести.
@@ -155,19 +156,30 @@ impl CarSound {
             gears: GEARS.map(|name| files.clip(name)),
             cycles: files.text("car-engine.json"),
             places: files.text("car-loops.json"),
+            motor: context.prepare_motor(),
         };
-        Self { context: context.clone(), recordings, kit: None, nodes: Nodes::new(context, output), running: None, lift_until: 0.0, last_gear: None }
+        Self {
+            context: context.clone(),
+            recordings,
+            kit: None,
+            nodes: Nodes::new(context, output),
+            running: None,
+            lift_until: 0.0,
+            last_gear: None,
+        }
     }
 
     /// Мотор заводится, только когда загрузилось всё.
     fn load(&mut self) -> Option<&Kit> {
         if self.kit.is_none() {
-            let Recordings { engine, loops, start, handbrake, gears, cycles, places } = &self.recordings;
+            let Recordings { engine, loops, start, handbrake, gears, cycles, places, motor } = &self.recordings;
             let extras = [start, handbrake].into_iter().chain(gears);
             if !extras.into_iter().all(|clip| clip.get().is_some()) {
                 return None;
             }
-            self.kit = Some(Kit { engine: engine.get()?.clone(), loops: loops.get()?.clone(), cycles: parse(cycles)?, places: parse(places)? });
+            motor.get()?;
+            self.kit =
+                Some(Kit { engine: engine.get()?.clone(), loops: loops.get()?.clone(), cycles: parse(cycles)?, places: parse(places)? });
         }
         self.kit.as_ref()
     }

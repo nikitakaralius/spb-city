@@ -14,7 +14,7 @@ mod speakers;
 mod timeline;
 mod waves;
 
-pub use handles::{Analyser, Buffer, Compressor, Context, Filter, Gain, Motor, Node, Oscillator, Panner, Param, Source, Studio};
+pub use handles::{Analyser, Buffer, Context, Node, Param, Studio};
 pub(crate) use timeline::Event;
 
 pub mod journal_types {

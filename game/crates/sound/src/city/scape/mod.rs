@@ -52,5 +52,10 @@ fn call(context: &Context, buses: &Buses, caller: &Caller, clip: &Buffer, random
     let away = random.between(caller.distance.0, caller.distance.1);
     let rate = 0.94 + random.unit() * 0.12;
     let pan = random.unit() * 1.7 - 0.85;
-    play_clip(context, clip, &buses.world, Play { level: caller.level / (1.0 + away / FULL), rate, pan, air: 16000.0 / (1.0 + away / 45.0), delay: 0.0 });
+    play_clip(
+        context,
+        clip,
+        &buses.world,
+        Play { level: caller.level / (1.0 + away / FULL), rate, pan, air: 16000.0 / (1.0 + away / 45.0), delay: 0.0 },
+    );
 }

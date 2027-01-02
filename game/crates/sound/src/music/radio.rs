@@ -19,7 +19,8 @@ const fn lull(pieces: &'static [&'static str; 1], step: f64) -> Tune {
     Tune { name: pieces[0], pieces, step, level: 0.36, fade: 9.0, once: true, ending: None }
 }
 
-const LULLS: [Tune; 5] = [lull(&["lull-1"], 33.8), lull(&["lull-2"], 35.2), lull(&["lull-3"], 39.1), lull(&["lull-4"], 24.8), lull(&["lull-5"], 31.2)];
+const LULLS: [Tune; 5] =
+    [lull(&["lull-1"], 33.8), lull(&["lull-2"], 35.2), lull(&["lull-3"], 39.1), lull(&["lull-4"], 24.8), lull(&["lull-5"], 31.2)];
 
 /// Короткая музыка, которая время от времени звучит сама, а потом надолго замолкает.
 pub struct Radio {

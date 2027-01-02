@@ -56,7 +56,9 @@ pub struct CrashNoise {
 
 impl CrashNoise {
     fn speaker(&mut self, city: &CitySound) -> Option<&mut CrashSound> {
-        let (true, Some(context), Some(output), Some(files)) = (city.is_on(), city.context(), city.world(), city.files()) else { return None };
+        let (true, Some(context), Some(output), Some(files)) = (city.is_on(), city.context(), city.world(), city.files()) else {
+            return None;
+        };
         Some(self.sound.get_or_insert_with(|| CrashSound::new(context, output, files)))
     }
 
@@ -78,7 +80,11 @@ impl CrashNoise {
 
     /// Визг шин самой громкой из битых машин; `winter` от 0 до 1.
     pub fn squeal(&mut self, city: &CitySound, listener: &Listener, bodies: &[SlidingBody], winter: f64) {
-        let loudest = bodies.iter().filter(|body| body.awake).map(|body| body.skid_strength() * listener.hear(body.x, body.y).nearness).fold(0.0, js::max);
+        let loudest = bodies
+            .iter()
+            .filter(|body| body.awake)
+            .map(|body| body.skid_strength() * listener.hear(body.x, body.y).nearness)
+            .fold(0.0, js::max);
         if (loudest != 0.0 || self.sound.is_some())
             && let Some(sound) = self.speaker(city)
         {

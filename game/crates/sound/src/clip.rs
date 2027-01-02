@@ -76,7 +76,8 @@ impl Takes {
 
     pub fn pick(&mut self, random: &mut dyn Random) -> Option<Buffer> {
         let loaded = self.clips.iter().filter(|clip| clip.get().is_some()).count();
-        let fresh: Vec<usize> = (0..self.clips.len()).filter(|&index| self.clips[index].get().is_some() && (loaded == 1 || self.last != Some(index))).collect();
+        let fresh: Vec<usize> =
+            (0..self.clips.len()).filter(|&index| self.clips[index].get().is_some() && (loaded == 1 || self.last != Some(index))).collect();
         self.last = fresh.get((random.unit() * fresh.len() as f64) as usize).copied();
         self.clips[self.last?].get().cloned()
     }

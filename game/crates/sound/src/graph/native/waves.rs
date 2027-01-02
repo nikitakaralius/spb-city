@@ -22,8 +22,20 @@ fn overtone(wave: Wave, n: usize) -> f64 {
     let is_odd = n % 2 == 1;
     match wave {
         Wave::Sine => f64::from(u8::from(n == 1)),
-        Wave::Square => if is_odd { 4.0 / pi_n } else { 0.0 },
-        Wave::Sawtooth => if is_odd { 2.0 / pi_n } else { -2.0 / pi_n },
+        Wave::Square => {
+            if is_odd {
+                4.0 / pi_n
+            } else {
+                0.0
+            }
+        }
+        Wave::Sawtooth => {
+            if is_odd {
+                2.0 / pi_n
+            } else {
+                -2.0 / pi_n
+            }
+        }
         Wave::Triangle if is_odd => {
             let sign = if n % 4 == 1 { 1.0 } else { -1.0 };
             sign * 8.0 / (pi_n * pi_n)
@@ -34,7 +46,13 @@ fn overtone(wave: Wave, n: usize) -> f64 {
 
 impl WaveTable {
     pub fn new(wave: Wave, rate: f64) -> Self {
-        let size: usize = if rate <= 24000.0 { 2048 } else if rate <= 88200.0 { 4096 } else { 16384 };
+        let size: usize = if rate <= 24000.0 {
+            2048
+        } else if rate <= 88200.0 {
+            4096
+        } else {
+            16384
+        };
         let most = size / 2;
         let steps = (0.5 + 3.0 * (size as f64).log2()) as usize;
         let back = RealFftPlanner::<f32>::new().plan_fft_inverse(size);

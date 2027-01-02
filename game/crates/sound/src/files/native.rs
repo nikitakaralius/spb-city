@@ -1,11 +1,9 @@
-use std::cell::RefCell;
-use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, Sender, channel};
-use std::sync::{Arc, Mutex, OnceLock, PoisonError, Weak};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 
-use super::{Pending, Shelf};
+use super::{Held, Pending, Shelf};
 use crate::decode::decode_at;
 use crate::graph::{Buffer, Context};
 
@@ -33,7 +31,7 @@ pub struct Library {
     store: Arc<dyn Store>,
     jobs: Sender<Job>,
     rate: f64,
-    clips: RefCell<HashMap<String, Weak<OnceLock<Option<Buffer>>>>>,
+    clips: Held,
 }
 
 fn work(jobs: &Mutex<Receiver<Job>>) {
@@ -56,10 +54,15 @@ impl Library {
             let inbox = Arc::clone(&inbox);
             thread::spawn(move || work(&inbox));
         }
-        Self { store: Arc::new(store), jobs, rate: context.rate(), clips: RefCell::default() }
+        Self { store: Arc::new(store), jobs, rate: context.rate(), clips: Held::default() }
     }
 
-    fn load<Value: Send + Sync + 'static>(&self, pending: &Pending<Value>, file: String, open: impl FnOnce(Vec<u8>) -> Result<Value, String> + Send + 'static) {
+    fn load<Value: Send + Sync + 'static>(
+        &self,
+        pending: &Pending<Value>,
+        file: String,
+        open: impl FnOnce(Vec<u8>) -> Result<Value, String> + Send + 'static,
+    ) {
         let (store, answer) = (Arc::clone(&self.store), pending.clone());
         let job: Job = Box::new(move || answer.settle(or_complain(&file, store.read(&file).and_then(open))));
         if self.jobs.send(job).is_err() {
@@ -70,15 +73,13 @@ impl Library {
 
 impl Shelf for Library {
     fn clip(&self, name: &str) -> Pending<Buffer> {
-        if let Some(held) = self.clips.borrow().get(name).and_then(Weak::upgrade) {
-            return Pending(held);
+        if let Some(held) = self.clips.get(name) {
+            return held;
         }
         let pending = Pending::default();
         let (title, rate) = (name.to_owned(), self.rate);
         self.load(&pending, format!("{name}.m4a"), move |file| Ok(Buffer::new(&title, decode_at(&file, rate)?, rate)));
-        let mut clips = self.clips.borrow_mut();
-        clips.retain(|_, clip| clip.strong_count() > 0);
-        clips.insert(name.to_owned(), Arc::downgrade(&pending.0));
+        self.clips.keep(name, &pending);
         pending
     }
 

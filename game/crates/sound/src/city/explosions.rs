@@ -23,7 +23,11 @@ impl Stage {
     }
 
     pub(super) fn thunder(&mut self, distance: f64, random: &mut dyn Random) {
-        let (set, level) = if distance < NEAR_STRIKE { ("thunder-near", 1.1 - (0.6 * distance) / NEAR_STRIKE) } else { ("thunder-far", 0.9 / (1.0 + (distance - NEAR_STRIKE) / 2500.0)) };
+        let (set, level) = if distance < NEAR_STRIKE {
+            ("thunder-near", 1.1 - (0.6 * distance) / NEAR_STRIKE)
+        } else {
+            ("thunder-far", 0.9 / (1.0 + (distance - NEAR_STRIKE) / 2500.0))
+        };
         self.explode(set, distance, 9.0, level, 0.0, random);
     }
 

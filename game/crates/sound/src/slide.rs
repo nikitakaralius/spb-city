@@ -26,7 +26,9 @@ impl SlideSound {
 
     pub fn play(&self, city: &CitySound, loudness: f64, pan: f64, random: &mut dyn Random) -> Sliding {
         let loaded: Vec<&Buffer> = self.clips.iter().flatten().filter_map(Pending::get).collect();
-        let (false, true, Some(context), Some(output)) = (loaded.is_empty(), city.is_heard(), city.context(), city.world()) else { return Sliding(None) };
+        let (false, true, Some(context), Some(output)) = (loaded.is_empty(), city.is_heard(), city.context(), city.world()) else {
+            return Sliding(None);
+        };
         let source = context.source(loaded[(random.unit() * loaded.len() as f64) as usize]);
         let gain = context.gain(LEVEL * loudness);
         source.rate.set(0.94 + random.unit() * 0.12);

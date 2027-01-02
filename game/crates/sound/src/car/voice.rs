@@ -47,7 +47,13 @@ impl CarVoice {
 
     fn describe(&self, car: &Driving) -> HeardDrive {
         let drift = if self.handbrake { car.slip_rear / 0.6 } else { js::clamp((car.side_speed.abs() - 2.2) / 3.0, 0.0, 1.0) };
-        let rolling = Rolling { speed: js::hypot(&[car.speed, car.side_speed]), slide: js::max(car.slip_front, drift), spin: car.spin, braking: car.braking, wet: car.wet };
+        let rolling = Rolling {
+            speed: js::hypot(&[car.speed, car.side_speed]),
+            slide: js::max(car.slip_front, drift),
+            spin: car.spin,
+            braking: car.braking,
+            wet: car.wet,
+        };
         HeardDrive { rolling, rpm: car.rpm, load: car.throttle, honk: car.honk, inside: car.inside }
     }
 

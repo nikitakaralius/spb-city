@@ -90,7 +90,8 @@ pub struct MotorVoice {
 
 impl MotorVoice {
     pub fn new(samples: Arc<[f32]>, cycles: &MotorCycles, rate: f64, random: Box<dyn Random + Send>) -> Self {
-        let banks = [&cycles.exhaust_load, &cycles.exhaust_coast, &cycles.intake_load, &cycles.intake_coast].map(|runs| Bank::new(runs, rate));
+        let banks =
+            [&cycles.exhaust_load, &cycles.exhaust_coast, &cycles.intake_load, &cycles.intake_coast].map(|runs| Bank::new(runs, rate));
         Self { samples, banks, grains: Vec::with_capacity(8), phase: 0.0, next: 0.0, rate, random }
     }
 

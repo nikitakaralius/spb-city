@@ -32,7 +32,8 @@ fn between(value: f64, from: f64, to: f64) -> f64 {
 impl Space {
     /// По расстояниям до стен вокруг. Высоко над крышами стен уже нет.
     pub fn describe(distances: &[f64], height: f64) -> Self {
-        let walls = distances.iter().fold(0.0, |sum, distance| sum + js::clamp((HEARING - distance) / (HEARING - CLOSE), 0.0, 1.0)) / distances.len() as f64;
+        let walls = distances.iter().fold(0.0, |sum, distance| sum + js::clamp((HEARING - distance) / (HEARING - CLOSE), 0.0, 1.0))
+            / distances.len() as f64;
         let enclosed = walls * (1.0 - between(height, HIGH_UP, HIGH_UP * 2.0));
         let yard = between(enclosed, 0.66, 0.92);
         let street = between(enclosed, 0.04, 0.3) * (1.0 - yard);

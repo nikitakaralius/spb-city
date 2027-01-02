@@ -16,7 +16,12 @@ pub enum Surface {
 }
 
 /// Поверхность, набор записей, сколько их и громкость.
-const SETS: [(Surface, &str, usize, f64); 4] = [(Surface::Stone, "step-stone", 6, 0.3), (Surface::Grass, "step-grass", 5, 0.5), (Surface::Snow, "step-snow", 6, 0.34), (Surface::Roof, "step-roof", 6, 0.3)];
+const SETS: [(Surface, &str, usize, f64); 4] = [
+    (Surface::Stone, "step-stone", 6, 0.3),
+    (Surface::Grass, "step-grass", 5, 0.5),
+    (Surface::Snow, "step-snow", 6, 0.34),
+    (Surface::Roof, "step-roof", 6, 0.3),
+];
 const RUN: f64 = 0.3;
 const STROLL: f64 = 0.75;
 

@@ -60,7 +60,8 @@ const WAIT: Tune = Tune { name: "wait", pieces: &["wait"], step: 41.048, level: 
 const FLIGHT: Tune = Tune { name: "flight", pieces: &["leap"], step: BAR * 28.0, level: 0.4, fade: 8.0, once: false, ending: None };
 
 /// Чем дальше, тем злее.
-const STORMS: [&[&str]; 4] = [&["storm-1", "storm-2"], &["storm-3", "storm-4"], &["storm-5", "storm-6"], &["storm-7", "storm-8", "storm-9"]];
+const STORMS: [&[&str]; 4] =
+    [&["storm-1", "storm-2"], &["storm-3", "storm-4"], &["storm-5", "storm-6"], &["storm-7", "storm-8", "storm-9"]];
 /// Злость первой и второй половины каждого сжатия.
 const STAGES: [[usize; 2]; 5] = [[0, 1], [1, 2], [1, 2], [2, 3], [3, 3]];
 const ENDING: Ending = Ending { piece: "storm-end", bar: BAR };
@@ -73,7 +74,15 @@ fn anger_of(stage: i32) -> [usize; 2] {
 }
 
 fn create_storm(anger: usize) -> Tune {
-    Tune { name: "storm", pieces: STORMS[anger], step: BAR * BARS_IN_PIECE, level: 0.4, fade: 7.0, once: false, ending: (anger >= LOUD).then_some(ENDING) }
+    Tune {
+        name: "storm",
+        pieces: STORMS[anger],
+        step: BAR * BARS_IN_PIECE,
+        level: 0.4,
+        fade: 7.0,
+        once: false,
+        ending: (anger >= LOUD).then_some(ENDING),
+    }
 }
 
 fn choose_for_fight(Circle { stage, since, until }: Circle, now: f64) -> Choice {
@@ -97,7 +106,9 @@ pub fn choose_for_battle(BattleFacts { phase, zone, now, out }: &BattleFacts) ->
 
 /// Что понадобится скоро: сжатие должно начаться без ожидания загрузки.
 pub fn pieces_ahead(facts: &BattleFacts) -> Vec<&'static str> {
-    let (false, Some(zone), Some(BattlePhase::Flight | BattlePhase::Fight)) = (facts.out, facts.zone, facts.phase) else { return Vec::new() };
+    let (false, Some(zone), Some(BattlePhase::Flight | BattlePhase::Fight)) = (facts.out, facts.zone, facts.phase) else {
+        return Vec::new();
+    };
     let mut pieces: Vec<&str> = Vec::new();
     for piece in anger_of(zone.stage).into_iter().flat_map(|anger| STORMS[anger]) {
         if !pieces.contains(piece) {

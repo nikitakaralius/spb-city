@@ -102,7 +102,9 @@ impl Timeline {
                 self.value = value as f32;
                 self.glide = None;
             }
-            Event::Glide { target, at, constant } => self.glide = Some(Glide { target: target as f32, at, constant, is_fresh: true, is_first: !self.is_used }),
+            Event::Glide { target, at, constant } => {
+                self.glide = Some(Glide { target: target as f32, at, constant, is_fresh: true, is_first: !self.is_used })
+            }
         }
         self.is_used = true;
         self.last = (event.at(), f64::from(self.value));
@@ -146,9 +148,17 @@ impl Timeline {
             });
             let part = &mut values[index..end];
             match next {
-                Some(Event::Linear { value, at }) => self.ramp(part, |share, from| from + (value - from) * share, at, time, moment.rate / pace),
+                Some(Event::Linear { value, at }) => {
+                    self.ramp(part, |share, from| from + (value - from) * share, at, time, moment.rate / pace)
+                }
                 Some(Event::Exponential { value, at }) => {
-                    self.ramp(part, |share, from| if from * value > 0.0 { from * (value / from).powf(share) } else { from }, at, time, moment.rate / pace);
+                    self.ramp(
+                        part,
+                        |share, from| if from * value > 0.0 { from * (value / from).powf(share) } else { from },
+                        at,
+                        time,
+                        moment.rate / pace,
+                    );
                 }
                 _ => self.follow(part, time, moment.rate, pace),
             }

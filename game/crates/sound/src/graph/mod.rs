@@ -2,6 +2,8 @@
 //!
 //! В программе его считает свой движок (`native`), в браузере настоящий Web Audio (`web`). Имена и поведение общие.
 
+use std::ops::Deref;
+
 #[cfg(not(target_arch = "wasm32"))]
 pub mod journal;
 #[cfg(not(target_arch = "wasm32"))]
@@ -10,9 +12,39 @@ mod native;
 mod web;
 
 #[cfg(not(target_arch = "wasm32"))]
-pub use native::{Analyser, Buffer, Compressor, Context, Filter, Gain, Motor, Node, Oscillator, Panner, Param, Source, Studio, motor::MotorVoice};
+pub use native::{Analyser, Buffer, Context, Node, Param, Studio, motor::MotorVoice};
 #[cfg(target_arch = "wasm32")]
-pub use web::{Analyser, Buffer, Compressor, Context, Filter, Gain, Motor, Node, Oscillator, Panner, Param, Source};
+pub use web::{Analyser, Buffer, Context, Node, Param};
+
+macro_rules! nodes {
+    ($($(#[$note:meta])* $name:ident { $($param:ident),* })*) => {$(
+        $(#[$note])*
+        #[derive(Clone)]
+        pub struct $name {
+            node: Node,
+            $(pub $param: Param,)*
+        }
+
+        impl Deref for $name {
+            type Target = Node;
+
+            fn deref(&self) -> &Node {
+                &self.node
+            }
+        }
+    )*};
+}
+
+nodes! {
+    Gain { gain }
+    Filter { frequency, q, gain }
+    Panner { pan }
+    Compressor {}
+    Oscillator { frequency }
+    /// Запись; `rate` это скорость, 1 как записано.
+    Source { rate }
+    Motor { rpm, load }
+}
 
 /// Форма колебания.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

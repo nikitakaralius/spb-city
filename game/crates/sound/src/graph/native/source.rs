@@ -175,7 +175,11 @@ impl Process for Player {
             };
             for (channel, data) in output.data.iter_mut().enumerate().take(channels) {
                 let samples = self.buffer.samples(channel);
-                data[at] = if share == 0.0 { samples[index] } else { ((1.0 - share) * f64::from(samples[index]) + share * f64::from(samples[next])) as f32 };
+                data[at] = if share == 0.0 {
+                    samples[index]
+                } else {
+                    ((1.0 - share) * f64::from(samples[index]) + share * f64::from(samples[next])) as f32
+                };
             }
             self.place += speed;
         }

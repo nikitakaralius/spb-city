@@ -79,7 +79,14 @@ impl Mixer {
         let quieter = context.gain(1.0);
         quieter.connect(&common);
         let gun = create_press(context, &master);
-        let buses = Buses { shots: bus(&gun), hands: bus(&gun), world: bus(&common), city: bus(&quieter), signs: bus(&master), music: bus(&master) };
+        let buses = Buses {
+            shots: bus(&gun),
+            hands: bus(&gun),
+            world: bus(&common),
+            city: bus(&quieter),
+            signs: bus(&master),
+            music: bus(&master),
+        };
 
         let echo = Echoes::new(context, &master, random);
         let quiet = context.gain(0.0);
@@ -110,7 +117,10 @@ impl Mixer {
 
     pub fn level(&self) -> Level {
         let samples = self.analyser.samples();
-        let (peak, sum) = samples.iter().map(|&sample| f64::from(sample)).fold((0.0, 0.0), |(peak, sum), sample| (js::max(peak, sample.abs()), sum + sample * sample));
+        let (peak, sum) = samples
+            .iter()
+            .map(|&sample| f64::from(sample))
+            .fold((0.0, 0.0), |(peak, sum), sample| (js::max(peak, sample.abs()), sum + sample * sample));
         let decibels = |amplitude: f64| js::round(200.0 * js::log10(amplitude + 0.000001)) / 10.0;
         Level { peak: decibels(peak), average: decibels((sum / samples.len() as f64).sqrt()) }
     }

@@ -149,6 +149,9 @@ const createJet = (game: any) => {
 
 const render = async (steps: number, prepare: (context: OfflineAudioContext) => Promise<(step: number) => unknown> | ((step: number) => unknown)) => {
   const context = new OfflineAudioContext(2, steps * STEP, RATE);
+  // игра при запуске сама зовёт resume, и счёт уходил бы вперёд, пока пульт ещё собирается
+  const resume = context.resume.bind(context);
+  context.resume = async () => {};
   const act = await prepare(context);
   for (let step = 0; step < steps; step++) {
     context.suspend((step * STEP) / RATE).then(async () => {
@@ -157,7 +160,7 @@ const render = async (steps: number, prepare: (context: OfflineAudioContext) => 
       } catch (error) {
         console.error(error);
       }
-      context.resume();
+      resume();
     });
   }
   return pack(await context.startRendering());
@@ -170,7 +173,18 @@ export const takeGraph = (name: string) => render(graphs[name].steps, (context) 
   return graphs[name].build(context);
 });
 
-export const take = (scene: Scene) =>
+/** Новый звук из crates/sound/examples/page.rs: сам читает сцену и сам просит те же записи. */
+declare const wasm_bindgen: { Stage: new (context: BaseAudioContext, scene: string) => { step(step: number): void } };
+
+const createRustTown = (context: BaseAudioContext, scene: Scene) => {
+  let stage: InstanceType<typeof wasm_bindgen.Stage>;
+  return (step: number) => {
+    if (!step) stage = new wasm_bindgen.Stage(context, JSON.stringify(scene));
+    stage.step(step);
+  };
+};
+
+export const take = (scene: Scene, isRust = false) =>
   render(scene.steps, async (context) => {
     const seeded = URL.createObjectURL(new Blob([`const seed = ${MOTOR_SEED}; Math.random = (${createRandom})(seed);`], { type: 'text/javascript' }));
     await context.audioWorklet.addModule(seeded);
@@ -181,6 +195,14 @@ export const take = (scene: Scene) =>
     localStorage.clear();
     const settle = holdLoads(context);
     const tick = holdTimers();
+    if (isRust) {
+      const act = createRustTown(context, scene);
+      return async (step) => {
+        await settle();
+        tick((step * STEP * 1000) / RATE);
+        act(step);
+      };
+    }
     const town = createTown();
     const calls: Call[][] = Array.from({ length: scene.steps }, () => []);
     for (const [step, ...call] of scene.events) calls[step].push(call);

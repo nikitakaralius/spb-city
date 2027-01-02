@@ -16,8 +16,28 @@ pub struct Seat {
     pub horn: f64,
 }
 
-pub const STREET: Seat = Seat { exhaust: 1.0, intake: 0.16, engine_tone: 3000.0, tyres: 1.0, tyre_tone: 12000.0, road: 0.45, road_tone: 3200.0, cabin: 0.12, horn: 0.5 };
-pub const CABIN: Seat = Seat { exhaust: 0.62, intake: 0.42, engine_tone: 1900.0, tyres: 0.75, tyre_tone: 4200.0, road: 0.4, road_tone: 1500.0, cabin: 0.5, horn: 0.3 };
+pub const STREET: Seat = Seat {
+    exhaust: 1.0,
+    intake: 0.16,
+    engine_tone: 3000.0,
+    tyres: 1.0,
+    tyre_tone: 12000.0,
+    road: 0.45,
+    road_tone: 3200.0,
+    cabin: 0.12,
+    horn: 0.5,
+};
+pub const CABIN: Seat = Seat {
+    exhaust: 0.62,
+    intake: 0.42,
+    engine_tone: 1900.0,
+    tyres: 0.75,
+    tyre_tone: 4200.0,
+    road: 0.4,
+    road_tone: 1500.0,
+    cabin: 0.5,
+    horn: 0.3,
+};
 
 /// Как катится машина.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -29,7 +49,17 @@ pub struct Rolling {
     pub wet: f64,
 }
 
-const IGNITION_RPM: [(f64, f64); 9] = [(0.0, 1000.0), (0.35, 1700.0), (0.55, 2600.0), (0.75, 3500.0), (1.0, 3240.0), (1.35, 2700.0), (1.75, 2050.0), (2.4, 1300.0), (3.0, 900.0)];
+const IGNITION_RPM: [(f64, f64); 9] = [
+    (0.0, 1000.0),
+    (0.35, 1700.0),
+    (0.55, 2600.0),
+    (0.75, 3500.0),
+    (1.0, 3240.0),
+    (1.35, 2700.0),
+    (1.75, 2050.0),
+    (2.4, 1300.0),
+    (3.0, 900.0),
+];
 pub const STARTING_RPM: f64 = IGNITION_RPM[0].1;
 
 fn lerp(from: f64, to: f64, part: f64) -> f64 {
@@ -81,5 +111,9 @@ pub struct RoadMix {
 
 pub fn mix_road(speed: f64, wet: f64, seat: &Seat) -> RoadMix {
     let roll = js::clamp(speed / 32.0, 0.0, 1.0);
-    RoadMix { level: js::pow(roll, 1.2) * seat.road * (1.1 + wet * 0.5), rate: 0.7 + roll * 0.5, tone: seat.road_tone * (0.35 + roll + wet * 0.8) }
+    RoadMix {
+        level: js::pow(roll, 1.2) * seat.road * (1.1 + wet * 0.5),
+        rate: 0.7 + roll * 0.5,
+        tone: seat.road_tone * (0.35 + roll + wet * 0.8),
+    }
 }

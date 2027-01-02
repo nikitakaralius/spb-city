@@ -67,7 +67,10 @@ impl Player {
     fn leave(&self, playing: Playing, context: &Context, output: &Node, is_done: bool) {
         let Playing { tune, gain, mut sources, piece, started_at, next_at } = playing;
         let now = context.now();
-        let strike = tune.ending.filter(|_| is_done).and_then(|ending| Some((self.clip(ending.piece)?, next_bar(started_at?, now + LEAST, ending.bar))));
+        let strike = tune
+            .ending
+            .filter(|_| is_done)
+            .and_then(|ending| Some((self.clip(ending.piece)?, next_bar(started_at?, now + LEAST, ending.bar))));
         let (at, time) = strike.map_or((now, tune.fade / 3.0), |(_, at)| (at, CUT));
         if strike.is_none()
             && !tune.once

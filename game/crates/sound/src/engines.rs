@@ -147,7 +147,9 @@ impl Workshop<'_> {
         for target in [&*stream, &*hiss, &*cloth] {
             self.noise(target);
         }
-        for (wave, frequency, depth, target) in [(Wave::Sine, 0.23, 0.16, &gusts.gain), (Wave::Sine, 0.61, 0.09, &gusts.gain), (Wave::Square, 12.0, 0.5, &cloth.gain)] {
+        for (wave, frequency, depth, target) in
+            [(Wave::Sine, 0.23, 0.16, &gusts.gain), (Wave::Sine, 0.61, 0.09, &gusts.gain), (Wave::Square, 12.0, 0.5, &cloth.gain)]
+        {
             let swing = self.swing(depth, target);
             self.tone(wave, frequency, &swing);
         }

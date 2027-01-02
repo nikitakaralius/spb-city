@@ -18,22 +18,50 @@ const fn echo(at: f64, level: f64, pan: f64) -> Echo {
 const PLACES: [Place; 4] = [
     Place {
         level: 1.2,
-        shape: ImpulseShape { seconds: 1.2, decay: 1.15, delay: 0.012, bright: 0.75, dark: 0.12, echoes: &[echo(0.021, 1.6, -0.7), echo(0.034, 1.4, 0.8), echo(0.055, 1.0, -0.3), echo(0.081, 0.8, 0.5)] },
+        shape: ImpulseShape {
+            seconds: 1.2,
+            decay: 1.15,
+            delay: 0.012,
+            bright: 0.75,
+            dark: 0.12,
+            echoes: &[echo(0.021, 1.6, -0.7), echo(0.034, 1.4, 0.8), echo(0.055, 1.0, -0.3), echo(0.081, 0.8, 0.5)],
+        },
         share: |space| space.yard,
     },
     Place {
         level: 0.95,
-        shape: ImpulseShape { seconds: 1.5, decay: 1.4, delay: 0.045, bright: 0.4, dark: 0.05, echoes: &[echo(0.062, 1.8, -0.9), echo(0.088, 1.6, 0.9), echo(0.17, 1.0, -0.6), echo(0.235, 0.8, 0.7), echo(0.34, 0.5, 0.0)] },
+        shape: ImpulseShape {
+            seconds: 1.5,
+            decay: 1.4,
+            delay: 0.045,
+            bright: 0.4,
+            dark: 0.05,
+            echoes: &[echo(0.062, 1.8, -0.9), echo(0.088, 1.6, 0.9), echo(0.17, 1.0, -0.6), echo(0.235, 0.8, 0.7), echo(0.34, 0.5, 0.0)],
+        },
         share: |space| space.street,
     },
     Place {
         level: 0.42,
-        shape: ImpulseShape { seconds: 2.3, decay: 2.2, delay: 0.26, bright: 0.1, dark: 0.02, echoes: &[echo(0.42, 0.9, 0.6), echo(0.66, 0.7, -0.7), echo(1.05, 0.5, 0.3)] },
+        shape: ImpulseShape {
+            seconds: 2.3,
+            decay: 2.2,
+            delay: 0.26,
+            bright: 0.1,
+            dark: 0.02,
+            echoes: &[echo(0.42, 0.9, 0.6), echo(0.66, 0.7, -0.7), echo(1.05, 0.5, 0.3)],
+        },
         share: |space| space.open,
     },
     Place {
         level: 1.1,
-        shape: ImpulseShape { seconds: 2.1, decay: 2.0, delay: 0.02, bright: 0.45, dark: 0.1, echoes: &[echo(0.03, 1.0, -0.5), echo(0.05, 1.0, 0.5), echo(0.12, 0.7, 0.0)] },
+        shape: ImpulseShape {
+            seconds: 2.1,
+            decay: 2.0,
+            delay: 0.02,
+            bright: 0.45,
+            dark: 0.1,
+            echoes: &[echo(0.03, 1.0, -0.5), echo(0.05, 1.0, 0.5), echo(0.12, 0.7, 0.0)],
+        },
         share: |space| space.hall,
     },
 ];

@@ -114,7 +114,11 @@ impl Stage {
     }
 
     pub(super) fn ouch(&mut self, voice: f64, random: &mut dyn Random) {
-        self.play_from("ouch", random, |_| Play { level: 0.3, rate: if voice < 0.5 { 1.32 + voice * 0.3 } else { 0.8 + voice * 0.3 }, ..Play::default() });
+        self.play_from("ouch", random, |_| Play {
+            level: 0.3,
+            rate: if voice < 0.5 { 1.32 + voice * 0.3 } else { 0.8 + voice * 0.3 },
+            ..Play::default()
+        });
     }
 
     pub(super) fn bump(&mut self, strength: f64, random: &mut dyn Random) {
@@ -122,6 +126,11 @@ impl Stage {
     }
 
     pub(super) fn whizz(&mut self, closeness: f64, pan: f64, random: &mut dyn Random) {
-        self.play_from("whizz", random, |random| Play { level: 0.25 + 0.5 * closeness, rate: 0.95 + random.unit() * 0.3, pan, ..Play::default() });
+        self.play_from("whizz", random, |random| Play {
+            level: 0.25 + 0.5 * closeness,
+            rate: 0.95 + random.unit() * 0.3,
+            pan,
+            ..Play::default()
+        });
     }
 }

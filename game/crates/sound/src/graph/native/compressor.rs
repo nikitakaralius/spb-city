@@ -109,7 +109,17 @@ pub(crate) struct Squeeze {
 impl Squeeze {
     pub fn new() -> Self {
         let room = || Box::new([0.0; DELAY_ROOM]);
-        Self { curve: Curve::default(), detector: 0.0, gain: 1.0, deepest_attack: -1.0, delay: [room(), room()], read: 0, write: 0, ahead: 0, quiet: 0 }
+        Self {
+            curve: Curve::default(),
+            detector: 0.0,
+            gain: 1.0,
+            deepest_attack: -1.0,
+            delay: [room(), room()],
+            read: 0,
+            write: 0,
+            ahead: 0,
+            quiet: 0,
+        }
     }
 
     /// Во сколько раз менять громкость за отсчёт; меньше единицы значит, что прижимаем.

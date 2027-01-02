@@ -40,7 +40,13 @@ impl Process for Side {
         for at in 0..BLOCK {
             let pan = pans.values[at].clamp(-1.0, 1.0);
             if at == 0 || !pans.steady {
-                let share = if input.channels == 1 { (pan + 1.0) / 2.0 } else if pan <= 0.0 { pan + 1.0 } else { pan };
+                let share = if input.channels == 1 {
+                    (pan + 1.0) / 2.0
+                } else if pan <= 0.0 {
+                    pan + 1.0
+                } else {
+                    pan
+                };
                 let (right, left) = (share * FRAC_PI_2).sin_cos();
                 gains = (left, right);
             }

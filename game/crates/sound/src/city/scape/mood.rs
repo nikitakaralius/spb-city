@@ -55,7 +55,13 @@ pub fn bed_levels(place: &SoundPlace) -> [(Bed, f64); 8] {
     let breeze = if winter { 0.3 * space.open } else { 0.12 * water };
     [
         (Bed::Avenue, low * js::max(busy, FAR_CITY * (1.0 - enclosed)) * if winter { 0.75 } else { 1.0 }),
-        (Bed::People, unless(asleep, low * (1.0 - water * 0.7) * js::max(busy * (0.35 + 0.65 * space.street), STROLLERS * (1.0 - enclosed) * (1.0 - green)))),
+        (
+            Bed::People,
+            unless(
+                asleep,
+                low * (1.0 - water * 0.7) * js::max(busy * (0.35 + 0.65 * space.street), STROLLERS * (1.0 - enclosed) * (1.0 - green)),
+            ),
+        ),
         (Bed::Yard, unless(night || rain > 0.4, low * enclosed * if winter { 0.4 } else { 1.0 })),
         (Bed::Quay, unless(winter, low * clamp01(water * 1.4 - 0.2))),
         (Bed::Park, unless(asleep, low * clamp01(green * 1.5 - 0.3) * (1.0 - 0.6 * road))),

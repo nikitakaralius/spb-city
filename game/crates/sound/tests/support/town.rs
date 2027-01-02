@@ -13,7 +13,7 @@ use sound::graph::Context;
 use sound::gun::{GunOuts, GunPlay, GunSound, GunStep};
 use sound::music::{BattleFacts, BattlePhase, Circle, MusicOut, Player, choose_for_battle, pieces_ahead};
 
-use super::{Dice, NoMemory, RATE, STEP, Sides, StepShelf};
+use super::{Dice, NoMemory, RATE, STEP};
 
 const MOTOR_SEED: f64 = 77.0;
 
@@ -34,14 +34,14 @@ fn index(value: &Value) -> usize {
 }
 
 impl Scene {
-    fn calls(&self) -> Vec<Vec<&[Value]>> {
+    fn calls(&self) -> Vec<Vec<Vec<Value>>> {
         let mut calls = vec![Vec::new(); self.steps];
         for event in &self.events {
-            calls[index(&event[0])].push(&event[1..]);
+            calls[index(&event[0])].push(event[1..].to_vec());
         }
         for event in &self.every {
             for step in (index(&event[0])..index(&event[1])).step_by(index(&event[2])) {
-                calls[step].push(&event[3..]);
+                calls[step].push(event[3..].to_vec());
             }
         }
         calls
@@ -243,21 +243,37 @@ impl Town {
     }
 }
 
-pub fn render(scene: &Scene) -> Sides {
-    let (context, mut studio) = Context::offline(RATE);
-    let shelf = Rc::new(StepShelf::new(&context));
-    let files: Files = Rc::clone(&shelf) as Files;
-    let calls = scene.calls();
-    let names = calls.iter().flatten().filter_map(|call| call[0].as_str()).collect();
-    // пульт, собранный в нулевом шаге, Chrome начинает считать со следующего
-    let mut sides: Sides = studio.render(STEP);
-    let mut town = Town::start(context, &files, &names);
-    for (step, calls) in calls.iter().enumerate().skip(1) {
-        shelf.settle();
-        town.city.tick((step * STEP * 1000) as f64 / RATE);
-        for call in calls {
-            town.call(call);
+/// Сцена в работе: город и всё, что с ним случится по шагам.
+pub struct Stage {
+    calls: Vec<Vec<Vec<Value>>>,
+    town: Town,
+}
+
+impl Stage {
+    pub fn new(scene: &Scene, context: Context, files: &Files) -> Self {
+        let calls = scene.calls();
+        let names = calls.iter().flatten().filter_map(|call| call[0].as_str()).collect();
+        Self { town: Town::start(context, files, &names), calls }
+    }
+
+    pub fn step(&mut self, step: usize) {
+        self.town.city.tick((step * STEP * 1000) as f64 / RATE);
+        for call in &self.calls[step] {
+            self.town.call(call);
         }
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub fn render(scene: &Scene) -> super::Sides {
+    let (context, mut studio) = Context::offline(RATE);
+    let shelf = Rc::new(super::StepShelf::new(&context));
+    let files: Files = Rc::clone(&shelf) as Files;
+    let mut sides = [Vec::new(), Vec::new()];
+    let mut stage = Stage::new(scene, context, &files);
+    for step in 0..scene.steps {
+        shelf.settle();
+        stage.step(step);
         for (side, fresh) in sides.iter_mut().zip(studio.render(STEP)) {
             side.extend(fresh);
         }

@@ -1,7 +1,9 @@
 //! Записи игры: просишь по имени, играешь, когда загрузилась.
 
+use std::cell::RefCell;
+use std::collections::HashMap;
 use std::rc::Rc;
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, OnceLock, Weak};
 
 use crate::graph::Buffer;
 
@@ -45,7 +47,7 @@ impl<Value> Pending<Value> {
         self.0.get().is_some()
     }
 
-    fn settle(&self, value: Option<Value>) {
+    pub(crate) fn settle(&self, value: Option<Value>) {
         // отвечают один раз, второй ответ взяться неоткуда
         let _ = self.0.set(value);
     }
@@ -61,3 +63,19 @@ pub trait Shelf {
 }
 
 pub type Files = Rc<dyn Shelf>;
+
+/// Записи, которые сейчас кому-то нужны: одну и ту же второй раз не грузим.
+#[derive(Default)]
+struct Held(RefCell<HashMap<String, Weak<OnceLock<Option<Buffer>>>>>);
+
+impl Held {
+    fn get(&self, name: &str) -> Option<Pending<Buffer>> {
+        self.0.borrow().get(name).and_then(Weak::upgrade).map(Pending)
+    }
+
+    fn keep(&self, name: &str, clip: &Pending<Buffer>) {
+        let mut clips = self.0.borrow_mut();
+        clips.retain(|_, clip| clip.strong_count() > 0);
+        clips.insert(name.to_owned(), Arc::downgrade(&clip.0));
+    }
+}

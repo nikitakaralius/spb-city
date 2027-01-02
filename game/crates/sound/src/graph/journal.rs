@@ -78,7 +78,10 @@ impl Journal {
 
     /// Самый глухой срез на пути до колонок.
     pub fn tone(&self, node: usize, output: usize) -> f64 {
-        self.path(node, output).iter().filter(|step| step.kind == Kind::Filter(FilterKind::Lowpass)).fold(f64::INFINITY, |tone, step| tone.min(step.params[0].goal()))
+        self.path(node, output)
+            .iter()
+            .filter(|step| step.kind == Kind::Filter(FilterKind::Lowpass))
+            .fold(f64::INFINITY, |tone, step| tone.min(step.params[0].goal()))
     }
 
     /// Запущенные записи в том порядке, в каком их создали: номер узла и имя записи.
