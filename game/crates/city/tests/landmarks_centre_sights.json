@@ -1,0 +1,74 @@
+{
+  "central-buildings": {
+    "near": [
+      -729,
+      -463,
+      30
+    ],
+    "print": "f678b67d2624cf45"
+  },
+  "alexander-column": {
+    "near": [
+      -1,
+      -7,
+      30
+    ],
+    "print": "f9c44c9fbcf35b1e"
+  },
+  "circus": {
+    "near": [
+      1365,
+      -32,
+      30
+    ],
+    "print": "4f5026a34f7fe5c7"
+  },
+  "kunstkamera": {
+    "near": [
+      -669,
+      248,
+      30
+    ],
+    "print": "47e0cd9858fda1f1"
+  },
+  "mariinsky-palace": {
+    "near": [
+      -275,
+      -942,
+      30
+    ],
+    "print": "fc7206ee181b24ca"
+  },
+  "mikhailovsky-palace": {
+    "near": [
+      882,
+      -48,
+      30
+    ],
+    "print": "5be0ee2afe086083"
+  },
+  "peter-paul-fortress": {
+    "near": [
+      167,
+      1151,
+      30
+    ],
+    "print": "ef82c02809fcaa5b"
+  },
+  "trinity-bridge": {
+    "near": [
+      755,
+      871,
+      30
+    ],
+    "print": "71cd35221cae49a0"
+  },
+  "vladimir-cathedral": {
+    "near": [
+      1836,
+      -1214,
+      30
+    ],
+    "print": "1180a9876075b1d4"
+  }
+}

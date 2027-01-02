@@ -1,8 +1,14 @@
 use std::f64::consts::PI;
 
-use shared::geometry::{MeshBuilder, Polygon, Rgb, add_flat_polygon};
-use shared::js::{atan2, cos, sin};
+use shared::geometry::{LatheOptions, MeshBuilder, Polygon, Rgb, add_flat_polygon};
+use shared::js::{atan2, cos, round, sin};
+use shared::landmarks::statues::{RoofFigure, add_roof_figure};
 use shared::math::length2;
+
+/// Восемь граней, плоскими сторонами по осям.
+pub fn octagon() -> LatheOptions {
+    LatheOptions { flat: true, start_angle: PI / 8.0, ..LatheOptions::segments(8) }
+}
 
 const DEGREE: f64 = PI / 180.0;
 
@@ -81,4 +87,10 @@ pub fn add_flat_roof(builder: &mut MeshBuilder, outline: &[[f64; 2]], y: f64, ma
             remaining.remove(ear);
         }
     }
+}
+
+/// Фигура на крыше или у стены, в какую сторону смотрит, зависит от места.
+pub fn add_guard(builder: &mut MeshBuilder, [x, y, z]: [f64; 3], scale: f64, material: f64, color: Rgb, has_wings: bool) {
+    let variant = (round(x * 3.0 + z) as i32 & 1) as u32;
+    add_roof_figure(builder, [x, y, z], scale, material, color, RoofFigure { variant, has_wings, ..RoofFigure::default() });
 }
