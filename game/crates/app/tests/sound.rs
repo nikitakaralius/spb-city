@@ -103,3 +103,30 @@ fn step_pistol_fires_at_the_street_shots_are_heard() {
     assert!(loudest.peak > street.peak * 1.5 && loudest.peak <= 1.);
     assert!(game.world.weapon.noises.is_empty(), "звук забирает всё, что услышал");
 }
+
+#[test]
+fn step_jet_roars_above_city_and_wind_stays_under_canopy() {
+    // Arrange
+    let mut game = open(PLACE);
+    load(&mut game);
+    let mut ear = listen(&mut game);
+    ear.play(&mut game, 60);
+    std::thread::sleep(Duration::from_secs(2));
+
+    // Act
+    let street = ear.play(&mut game, 60);
+    game.handle(&key("KeyZ"));
+    ear.play(&mut game, 60);
+    let jet = ear.play(&mut game, 90);
+    let roar = game.world.sound.hum;
+    game.handle(&key("KeyZ"));
+    ear.play(&mut game, 120);
+    let canopy = ear.play(&mut game, 60);
+    let wind = game.world.sound.hum;
+
+    // Assert
+    println!("улица {street:?}, истребитель {jet:?} {roar:?}, под куполом {canopy:?} {wind:?}");
+    assert!(roar.jet.is_some() && wind.jet.is_none() && wind.wind.is_some());
+    assert!(jet.loudness > canopy.loudness * 1.3 && canopy.loudness > 1e-4, "{jet:?} {canopy:?}");
+    assert!(jet.peak <= 1.);
+}

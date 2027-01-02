@@ -227,6 +227,8 @@ impl Part for Battle {
             sky::step(world, js::min(LONGEST_STEP, dt));
             world.net.messages.clear();
         }
+        let is_ridden = world.player.mode == PlayerMode::Plane && world.player.body.ride.can_jump;
+        world.screen.shown.can_leave_plane = is_ridden;
         show::report(world);
     }
 }

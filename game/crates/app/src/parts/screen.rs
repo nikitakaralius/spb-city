@@ -214,6 +214,7 @@ fn tips_situation(world: &World) -> tips::Situation {
 
 fn start_view(world: &World) -> StartView {
     let World { left, launch, screen, .. } = world;
+    let is_alone = crate::parts::net::server_of(world).is_none();
     let loading = (world.is_veiled && *left > 0).then(|| {
         if *left == usize::MAX {
             return (0., "Строю город".to_owned());
@@ -221,8 +222,7 @@ fn start_view(world: &World) -> StartView {
         let whole = screen.most_left.max(1);
         ((whole - left) as f64 / whole as f64, format!("Строю кварталы: осталось {left}"))
     });
-    let is_lonely = launch.server.as_deref() == Some("");
-    StartView { is_battle: launch.is_battle, loading, is_alone: screen.shown.is_alone || is_lonely }
+    StartView { is_battle: launch.is_battle, loading, is_alone }
 }
 
 /// Подпись, которую просит лицензия карты.
@@ -339,6 +339,10 @@ impl Part for Screen {
         };
         let before = screen.pages.page();
         let is_taken = screen.pages.handle(event, &situation);
+        // поверх итога боя меню не открывается
+        if has_card && before == Page::Game && screen.pages.page() == Page::Menu {
+            screen.pages.open(Page::Game, situation.at);
+        }
         let after = screen.pages.page();
         if before != after {
             screen.wants_capture = Some(after == Page::Game && !has_card);

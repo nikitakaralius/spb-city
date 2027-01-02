@@ -116,6 +116,4 @@ pub struct Shown {
     pub mini_marks: Vec<MiniMarks>,
     pub map_marks: Vec<MapMarks>,
     pub volume: Option<Volume>,
-    /// Сервера нет: боя не будет.
-    pub is_alone: bool,
 }

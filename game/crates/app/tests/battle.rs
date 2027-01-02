@@ -31,6 +31,11 @@ fn press(game: &mut Game, code: &str) {
     game.handle(&release(code));
 }
 
+fn point(game: &mut Game, [x, y]: [f64; 2]) {
+    game.handle(&InputEvent::Point { x, y });
+    live(&mut [game], 0.1, |_| {});
+}
+
 /// Идёт по часам, пока не наступит `is_ready`.
 fn wait(game: &mut Game, longest: f64, mut is_ready: impl FnMut(&mut Game) -> bool) -> bool {
     let started = std::time::Instant::now();
@@ -117,7 +122,6 @@ fn battle_against_bots_goes_from_plane_to_end() {
     live(&mut [&mut game], 2., |_| {});
     save(&mut game, "battle-9-watch.png");
     let is_over = wait(&mut game, 120., |game| phase(game) == Some(Phase::Over));
-    live(&mut [&mut game], 1., |_| {});
     save(&mut game, "battle-10-over.png");
     press(&mut game, "Enter");
     let is_back = wait(&mut game, 20., |game| screen(game) == Some(Screen::Gathering) && game.world.player.health.life.value == 100.);
@@ -297,4 +301,44 @@ fn armed_player_rides_heals_fights_and_returns_to_city() {
     assert!(result.is_some_and(|result| result.kills > 0), "{result:?}");
     assert!(!game.world.launch.is_battle && game.world.battle.fight.is_none() && game.world.police.police.is_some());
     assert!(game.world.net.is_ready());
+}
+
+#[test]
+fn battle_button_in_city_starts_battle_and_held_finish_button_ends_it() {
+    // Arrange
+    let server = Server::start(2.);
+    let mut game = join("--screen menu --seed 1 --quality 2 --at 52,-60 --look 318,0", "Аня", &server.address(), SIZE);
+    load(&mut game);
+    live(&mut [&mut game], 3., |_| {});
+    save(&mut game, "cross-1-city-menu.png");
+
+    // Act: из города в бой
+    point(&mut game, [955., 520.]);
+    game.handle(&InputEvent::MouseDown(MouseButton::Left));
+    game.handle(&InputEvent::MouseUp(MouseButton::Left));
+    let is_gathering = wait(&mut game, 30., |game| screen(game) == Some(Screen::Gathering));
+    live(&mut [&mut game], 2., |_| {});
+    save(&mut game, "cross-2-gathering.png");
+    press(&mut game, "Enter");
+    let is_flying = wait(&mut game, 30., |game| screen(game) == Some(Screen::Plane));
+    live(&mut [&mut game], 1., |_| {});
+    press(&mut game, "KeyM");
+    live(&mut [&mut game], 1., |_| {});
+    save(&mut game, "cross-3-map.png");
+    press(&mut game, "KeyM");
+
+    // Act: кнопку «Завершить матч» держат
+    press(&mut game, "Tab");
+    live(&mut [&mut game], 1., |_| {});
+    save(&mut game, "cross-4-menu.png");
+    game.world.screen.ask(Command::HoldFinish(true));
+    live(&mut [&mut game], 0.5, |_| {});
+    save(&mut game, "cross-5-held.png");
+    let is_early = phase(&game) == Some(Phase::Over);
+    let is_over = wait(&mut game, 5., |game| phase(game) == Some(Phase::Over));
+    live(&mut [&mut game], 1., |_| {});
+    save(&mut game, "cross-6-over.png");
+
+    // Assert
+    assert!(is_gathering && is_flying && !is_early && is_over, "{is_gathering} {is_flying} {is_early} {is_over}");
 }
