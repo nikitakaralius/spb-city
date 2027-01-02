@@ -7,7 +7,7 @@ use shared::js::{max, min};
 use super::lights::shop_light;
 use super::sheet::{ROW, Slot};
 use super::walls::find_street_wall;
-use super::{HouseFacades, SignPlacer, SignWall};
+use super::{SignPlacer, SignWall};
 use crate::geometry::FacadeGrid;
 use crate::tiles::tile_origin;
 
@@ -83,7 +83,7 @@ fn draw_blade(canvas: &mut Canvas, sign: &Sign, Slot { left, top, .. }: Slot) {
     canvas.set_text_align(TextAlign::Left);
 }
 
-impl<Houses: HouseFacades> SignPlacer<'_, Houses> {
+impl SignPlacer<'_> {
     /// Вывески заведений из данных города.
     pub(super) fn place_signs(&mut self, walls: &mut [SignWall]) {
         let [left, bottom] = tile_origin(self.tile);
@@ -93,7 +93,7 @@ impl<Houses: HouseFacades> SignPlacer<'_, Houses> {
             if !columns.contains(&place.x) || !rows.contains(&place.y) {
                 continue;
             }
-            let found = find_street_wall(self.plan, self.houses, &self.roads, walls, [place.x, place.y]);
+            let found = find_street_wall(self.plan, &self.roads, walls, [place.x, place.y]);
             let Some((wall, along)) = found else { continue };
             if !seen.insert(format!("{}{}{}", place.name, wall.line.start[0] as i32, wall.line.start[1] as i32)) {
                 continue;
@@ -125,10 +125,9 @@ impl<Houses: HouseFacades> SignPlacer<'_, Houses> {
         let label = if second_roll > 0.6 { title.to_uppercase() } else { title.to_owned() };
         self.sheet.canvas.set_font(font);
         let pixels = min(500.0, self.sheet.canvas.measure_text(&label)) + 34.0;
-        let base_height = self.plan.city.buildings.base_height_quarters[wall.building];
-        let is_panel_house = wall.style == 3 && self.houses.facade_kind(wall.building) == 7 && base_height < 4;
-        let house_roll = hash01(self.houses.seed(wall.building), 1.0);
-        let grid = FacadeGrid::new(wall.line.length, wall.height, wall.style, house_roll, if is_panel_house { 7 } else { 0 });
+        let house = self.plan.house(wall.building);
+        let is_panel_house = wall.style == 3 && house.facade_kind() == 7 && house.base() < 1.0;
+        let grid = FacadeGrid::new(wall.line.length, wall.height, wall.style, house.roll(1.0), if is_panel_house { 7 } else { 0 });
         let (height, base) = if wall.is_old() {
             let height = max(0.4, min(0.62, grid.floor_height * 0.32 - 0.62));
             (height, grid.first_floor + grid.floor_height - 0.14 - height)

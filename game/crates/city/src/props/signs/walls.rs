@@ -1,7 +1,7 @@
 use shared::js::clamp;
 use shared::math::length2;
 
-use super::HouseFacades;
+use crate::geometry::houses::{CORNER_TURRET_MARGIN, House, NeighbourCover, bay_windows, turret_corner};
 use crate::tiles::{BuildingHits, CityPlan, RoadSegment, nearest_road};
 
 /// Стена дома: начало, единичное направление и длина.
@@ -72,7 +72,7 @@ impl SignWall {
 }
 
 /// Стены домов плитки с арками и подъездами.
-pub(super) fn collect_walls(plan: &CityPlan, tile: usize, houses: &impl HouseFacades) -> Vec<SignWall> {
+pub(super) fn collect_walls(plan: &CityPlan, tile: usize, has_own_facade: impl Fn(usize, usize) -> bool) -> Vec<SignWall> {
     const ENTRANCE: u8 = 4;
     let buildings = &plan.city.buildings;
     let mut walls = vec![];
@@ -99,7 +99,7 @@ pub(super) fn collect_walls(plan: &CityPlan, tile: usize, houses: &impl HouseFac
                 height: f64::from(buildings.height_quarters[building]) / 4.0,
                 occupied: arches.iter().filter(|arch| arch.edge == edge).map(|arch| arch_span(arch.offset, arch.is_narrow)).collect(),
                 faces_street: None,
-                has_own_facade: houses.has_own_facade(building, edge),
+                has_own_facade: has_own_facade(building, edge),
             });
         }
     }
@@ -125,10 +125,33 @@ fn faces_street(wall: &LitWall, roads: &[RoadSegment]) -> bool {
     near.distance < 5.0 || farther.is_some_and(|farther| farther.distance < near.distance)
 }
 
+/// Участки стены, занятые арками, эркерами и угловыми башенками.
+fn facade_details(house: House<'_>, edge: usize, length: f64, roads: &[RoadSegment]) -> Vec<[f64; 2]> {
+    let arches = house.arches().iter().filter(|arch| arch.edge == edge);
+    let mut spans: Vec<_> = arches.map(|arch| [arch.offset - 2.1, arch.offset + 2.1]).collect();
+    let style = house.style();
+    if !matches!(style, 0 | 1 | 6) || house.is_new_build() {
+        return spans;
+    }
+    let (ring, height) = (house.outline(), house.top() - house.base());
+    let cover = NeighbourCover::around(house);
+    let is_covered = |x, y| cover.height_at(x, y) > 0.0;
+    let windows = bay_windows(house, &ring, edge, [length, height], style, is_covered);
+    spans.extend(windows.iter().map(|window| [window.start - 0.1, window.start + window.width + 0.1]));
+    if let Some(turret) = turret_corner(house, &ring, height, roads, is_covered) {
+        if edge == turret {
+            spans.push([length - CORNER_TURRET_MARGIN - 0.2, length]);
+        }
+        if edge == (turret + 1) % ring.len() {
+            spans.push([0.0, CORNER_TURRET_MARGIN + 0.2]);
+        }
+    }
+    spans
+}
+
 /// Ближайшая к точке стена с видом на улицу и место на ней.
 pub(super) fn find_street_wall<'a>(
     plan: &CityPlan,
-    houses: &impl HouseFacades,
     roads: &[RoadSegment],
     walls: &'a mut [SignWall],
     [x, y]: [f64; 2],
@@ -145,9 +168,7 @@ pub(super) fn find_street_wall<'a>(
         let is_street = *wall.faces_street.get_or_insert_with(|| {
             let is_street = faces_street(&wall.line, roads);
             if is_street {
-                let arches = plan.city.buildings.arches.get(&wall.building).into_iter().flatten();
-                wall.occupied.extend(arches.filter(|arch| arch.edge == wall.edge).map(|arch| [arch.offset - 2.1, arch.offset + 2.1]));
-                wall.occupied.extend(houses.details_on_wall(wall.building, wall.edge, length));
+                wall.occupied.extend(facade_details(plan.house(wall.building), wall.edge, length, roads));
             }
             is_street
         });

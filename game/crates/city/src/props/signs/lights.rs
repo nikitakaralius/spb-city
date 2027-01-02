@@ -2,10 +2,9 @@ use shared::city::{TILE_SIZE, hash01};
 use shared::js::{clamp, int32, max};
 use shared::math::length2;
 
-use super::{HouseFacades, LitWall};
-use crate::geometry::is_inside_rings;
+use super::LitWall;
 use crate::props::Lamp;
-use crate::tiles::{CityPlan, bounds_of, tile_origin};
+use crate::tiles::{CityPlan, tile_origin};
 
 /// Чем светит стена.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -113,46 +112,21 @@ pub(super) fn shop_light(wall: &LitWall, along: f64, width: f64, height: f64, si
 }
 
 /// Редкий свет из окон домов плитки. Рядом с фонарями и уже занятым светом его нет.
-pub fn window_lights(plan: &CityPlan, tile: usize, houses: &impl HouseFacades, lamps: &[Lamp], lights: &[FacadeLight]) -> Vec<FacadeLight> {
+pub fn window_lights(plan: &CityPlan, tile: usize, lamps: &[Lamp], lights: &[FacadeLight]) -> Vec<FacadeLight> {
     const MOST: usize = 70;
-    let buildings = &plan.city.buildings;
     let [left, bottom] = tile_origin(tile);
     let (columns, rows) = (left..left + TILE_SIZE, bottom..bottom + TILE_SIZE);
-    let footprints: Vec<_> = plan
-        .buildings_in(tile)
-        .map(|building| {
-            let rings = plan.rings_of(building);
-            (building, bounds_of(rings[0].iter().copied()), rings)
-        })
-        .collect();
-    let is_inside_neighbour = |house: usize, [x, y]: [f64; 2]| {
-        footprints.iter().any(|(building, [x0, y0, x1, y1], rings)| {
-            let [corner_x, corner_y] = rings[0][0];
-            *building != house
-                && buildings.base_height_quarters[*building] <= 20
-                && buildings.height_quarters[*building] >= 2
-                && (corner_x - x).abs() <= 260.0
-                && (corner_y - y).abs() <= 260.0
-                && (*x0..=*x1).contains(&x)
-                && (*y0..=*y1).contains(&y)
-                && is_inside_rings(rings, [x, y])
-        })
-    };
-
     // место и радиус, ближе которого света больше нет
     let mut taken: Vec<([f64; 2], f64)> = lamps.iter().map(|lamp| ([left + lamp.at[0], bottom - lamp.at[2]], 24.0)).collect();
     taken.extend(lights.iter().map(|light| (light.at, 11.0)));
     let mut added = vec![];
-    for (building, _, rings) in &footprints {
-        let building = *building;
-        let height = f64::from(buildings.height_quarters[building]) - f64::from(buildings.base_height_quarters[building]);
-        let height = height / 4.0;
-        let has_windows = matches!(buildings.style[building], 0 | 1 | 3..=7);
-        if !has_windows || buildings.base_height_quarters[building] > 4 || height < 5.0 {
+    for house in plan.buildings_in(tile).map(|building| plan.house(building)) {
+        let height = house.top() - house.base();
+        if !matches!(house.style(), 0 | 1 | 3..=7) || house.base() > 1.0 || height < 5.0 {
             continue;
         }
-        let kind = LightKind::Windows { is_panel_house: houses.facade_kind(building) == 7 };
-        let outline = &rings[0];
+        let kind = LightKind::Windows { is_panel_house: house.facade_kind() == 7 };
+        let outline = house.outline();
         for (edge, (from, to)) in outline.iter().zip(outline.iter().cycle().skip(1)).enumerate() {
             let (dx, dy) = (to[0] - from[0], to[1] - from[1]);
             let length = length2(dx, dy);
@@ -165,14 +139,15 @@ pub fn window_lights(plan: &CityPlan, tile: usize, houses: &impl HouseFacades, l
             let normal = [dy / length, -dx / length];
             let count = max(1.0, (length / 30.0).trunc());
             for k in 0..count as usize {
-                let roll = hash01(building as f64, (edge * 6 + k) as f64);
+                let roll = hash01(house.number as f64, (edge * 6 + k) as f64);
                 let t = (k as f64 + 0.3 + 0.4 * roll) / count;
                 let at = [from[0] + dx * t, from[1] + dy * t];
                 if !columns.contains(&at[0]) || !rows.contains(&at[1]) {
                     continue;
                 }
                 let is_taken = taken.iter().any(|&([x, y], radius)| length2(x - at[0], y - at[1]) <= radius);
-                if is_taken || is_inside_neighbour(building, [at[0] + normal[0] * 1.5, at[1] + normal[1] * 1.5]) {
+                let front = [at[0] + normal[0] * 1.5, at[1] + normal[1] * 1.5];
+                if is_taken || plan.is_inside_neighbour(tile, house.number, front, 0.0, 5.0) {
                     continue;
                 }
                 taken.push((at, 19.0));

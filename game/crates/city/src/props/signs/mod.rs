@@ -15,18 +15,6 @@ pub use lights::{FacadeLight, LightKind, window_lights};
 use sheet::SignSheet;
 use walls::{LitWall, SignWall, collect_walls};
 
-/// Что вывескам надо знать о фасадах домов.
-pub trait HouseFacades {
-    /// Зерно случайных чисел дома.
-    fn seed(&self, building: usize) -> f64;
-    /// Особый фасад панельного дома, 0: обычный.
-    fn facade_kind(&self, building: usize) -> u8;
-    /// Обмерен ли фасад у этого ребра: вывески на нём рисует он сам.
-    fn has_own_facade(&self, building: usize, edge: usize) -> bool;
-    /// Участки стены, занятые эркерами и угловыми башенками, от и до.
-    fn details_on_wall(&self, building: usize, edge: usize, wall_length: f64) -> Vec<[f64; 2]>;
-}
-
 /// Доски с вывесками и картинка на них.
 #[derive(Clone, Debug)]
 pub struct SignBoards {
@@ -44,10 +32,9 @@ pub struct TileSigns {
 }
 
 /// Одна плитка, пока на ней расставляют вывески.
-struct SignPlacer<'a, Houses> {
+struct SignPlacer<'a> {
     plan: &'a CityPlan,
     tile: usize,
-    houses: &'a Houses,
     hits: &'a BuildingHits,
     roads: Vec<RoadSegment>,
     sheet: SignSheet,
@@ -55,14 +42,21 @@ struct SignPlacer<'a, Houses> {
 }
 
 /// Вывески плитки и свет от них. Ничего, если на плитке нет домов.
-pub fn build_signs(studio: &Studio, plan: &CityPlan, tile: usize, houses: &impl HouseFacades, hits: &BuildingHits) -> Option<TileSigns> {
+/// `has_own_facade`: обмерен ли фасад дома у этого ребра, тогда вывески на нём рисует он сам.
+pub fn build_signs(
+    studio: &Studio,
+    plan: &CityPlan,
+    tile: usize,
+    hits: &BuildingHits,
+    has_own_facade: impl Fn(usize, usize) -> bool,
+) -> Option<TileSigns> {
     if plan.buildings_in(tile).is_empty() {
         return None;
     }
     let origin = tile_origin(tile);
     let roads = road_segments(plan.roads_in(tile));
-    let mut walls = collect_walls(plan, tile, houses);
-    let mut placer = SignPlacer { plan, tile, houses, hits, roads, sheet: SignSheet::new(studio, origin), lights: vec![] };
+    let mut walls = collect_walls(plan, tile, has_own_facade);
+    let mut placer = SignPlacer { plan, tile, hits, roads, sheet: SignSheet::new(studio, origin), lights: vec![] };
     placer.place_signs(&mut walls);
     if is_sleeping_district(origin[0] + 250.0, origin[1] + 250.0) {
         placer.place_panel_shops(&mut walls);

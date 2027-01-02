@@ -7,19 +7,19 @@ mod prop_space;
 use canvas::Studio;
 use city::geometry::FacadeGrid;
 use city::landmarks::outer_landmarks::moscow_square::{TileSquare, place_square_flowerbeds};
-use city::places::{FencedBuilding, YardPlot, build_railway_bridge, build_site_fences, draw_yards, find_yards, furnish_yards};
+use city::places::{YardPlot, build_railway_bridge, build_site_fences, draw_yards, find_yards, furnish_yards, tile_yards};
 use city::props::scatter::{
-    Playground, StreetSpace, build_curb_snow, place_cafes, scatter_loose_props, scatter_playground_props, scatter_sidewalk_furniture,
-    scatter_street_clutter,
+    Placed, Playground, TileSpace, build_curb_snow, place_cafes, place_street_props, scatter_loose_props, scatter_playground_props,
+    scatter_sidewalk_furniture, scatter_street_clutter,
 };
-use city::props::signs::{HouseFacades, build_signs, window_lights};
+use city::props::signs::{build_signs, window_lights};
 use city::props::{
     Fences, KitSpots, Lamp, LooseProp, Prop, SegmentGrid, StreetKit, TrimmedFacade, is_near_moika_road, street_lamps, window_trim,
 };
 use city::tiles::{BuildingHits, GROUND_BASE, TileMeshBuilder, is_on_bridge_approach, road_segments, tile_origin};
 use plan_kit::{PLAN, assert_print};
-use prop_space::{MadeUpSpace, is_in_water};
-use shared::city::{Road, TILE_COUNT, tile_index_at};
+use prop_space::MadeUpSpace;
+use shared::city::{Road, TILE_COUNT, hash01};
 use shared::digest::{Dice, Digest};
 use shared::driving::obstacles::Corridor;
 use shared::geometry::FacadeTrim;
@@ -415,19 +415,13 @@ fn check_city(name: &str, new_mesh: fn() -> TileMeshBuilder, build: impl Fn(usiz
 
 #[test]
 fn build_railway_bridge_по_всему_городу_как_в_старой_игре() {
-    let is_water = |x: f64, y: f64| tile_index_at(x, y).is_some_and(|tile| is_in_water(tile, [x, y]));
-    check_city("railwayBridge", TileMeshBuilder::for_tile, |tile, mesh| build_railway_bridge(mesh, tile_origin(tile), is_water));
+    check_city("railwayBridge", TileMeshBuilder::for_tile, |tile, mesh| build_railway_bridge(mesh, &PLAN, tile));
 }
 
 #[test]
 fn build_site_fences_вокруг_домов_как_в_старой_игре() {
     check_city("siteFences", TileMeshBuilder::for_street, |tile, mesh| {
-        let space = MadeUpSpace::new(tile);
-        let first = PLAN.buildings_in(tile).start;
-        let height = || f64::from(PLAN.city.buildings.height_quarters[first]) / 4.0;
-        let find = |_| Some(FencedBuilding { outline: PLAN.rings_of(first).swap_remove(0), height: height() });
-        let is_blocked = |at| space.is_near_road(at, 0.2) || space.is_obstructed(at, 0.3);
-        build_site_fences(mesh, tile_origin(tile), find, is_blocked);
+        build_site_fences(mesh, &PLAN, tile, &BuildingHits::new(&PLAN, tile));
     });
 }
 
@@ -536,35 +530,15 @@ fn street_lamps_весь_город_как_в_старой_игре() {
     });
 }
 
-/// Условные ответы о фасадах: такие же подставлены в старую игру, когда снимался эталон.
-struct MadeUpFacades;
-
-impl HouseFacades for MadeUpFacades {
-    fn seed(&self, building: usize) -> f64 {
-        (building * 7919 + 1) as f64
-    }
-
-    fn facade_kind(&self, building: usize) -> u8 {
-        match PLAN.city.buildings.style[building] {
-            3 if building.is_multiple_of(5) => 0,
-            3 => 7,
-            _ => (building % 8) as u8,
-        }
-    }
-
-    fn has_own_facade(&self, building: usize, edge: usize) -> bool {
-        (building * 31 + edge).is_multiple_of(9)
-    }
-
-    fn details_on_wall(&self, _: usize, _: usize, _: f64) -> Vec<[f64; 2]> {
-        vec![]
-    }
+/// Какие фасады обмерены, здесь условно: так же подставлено в старую игру, когда снимался эталон.
+fn has_own_facade(building: usize, edge: usize) -> bool {
+    (building * 31 + edge).is_multiple_of(9)
 }
 
 fn digest_signs(digest: &mut Digest, tile: usize) {
     let studio = Studio::fingerprint();
     let hits = BuildingHits::new(&PLAN, tile);
-    let Some(signs) = build_signs(&studio, &PLAN, tile, &MadeUpFacades, &hits) else {
+    let Some(signs) = build_signs(&studio, &PLAN, tile, &hits, has_own_facade) else {
         digest.text("нет домов");
         return;
     };
@@ -576,7 +550,7 @@ fn digest_signs(digest: &mut Digest, tile: usize) {
         digest.numbers(&boards.pixels[..24].iter().map(|&pixel| f64::from(pixel)).collect::<Vec<_>>());
     }
     let lamps = street_lamps(&PLAN, tile, &hits);
-    let windows = window_lights(&PLAN, tile, &MadeUpFacades, &lamps, &signs.lights);
+    let windows = window_lights(&PLAN, tile, &lamps, &signs.lights);
     digest.numbers(&windows.iter().flat_map(|light| light.packed()).collect::<Vec<_>>());
 }
 
@@ -588,4 +562,52 @@ fn build_signs_плитки_центра_как_в_старой_игре() {
 #[test]
 fn build_signs_двести_плиток_по_всему_городу_как_в_старой_игре() {
     check("signs.city", |digest| TILES.into_iter().chain((0..200).map(|i| 900 + i * 13)).for_each(|tile| digest_signs(digest, tile)));
+}
+
+#[test]
+fn tile_yards_по_настоящей_земле_всего_города_как_в_старой_игре() {
+    check("yards.real", |digest| {
+        for tile in 0..TILE_COUNT {
+            let yards = tile_yards(&PLAN, tile, &BuildingHits::new(&PLAN, tile));
+            let numbers = |yard: &YardPlot| [yard.at[0], yard.at[1], yard.yaw, yard.half[0], yard.half[1], yard.seed];
+            digest.numbers(yards.iter().map(numbers).collect::<Vec<_>>().as_flattened());
+        }
+    });
+}
+
+#[test]
+fn place_street_props_на_настоящих_плитках_как_в_старой_игре() {
+    let tiles = TILES.into_iter().chain((0..100).map(|i| 700 + i * 29));
+    check("street_props", |digest| {
+        let (mut loose_count, mut vertex_count) = (0, 0);
+        for tile in tiles {
+            // Arrange
+            let [left, bottom] = tile_origin(tile);
+            let hits = BuildingHits::new(&PLAN, tile);
+            let mut dice = Dice::new(tile as u32);
+            let mut spots = |count: usize| -> Vec<[f64; 2]> {
+                (0..count).map(|_| [dice.between(0.0, 500.0) + left, bottom + dice.between(0.0, 500.0)]).collect()
+            };
+            let (porches, signs, stops, metro, cars) = (spots(30), spots(20), spots(5), spots(3), spots(40));
+            let circles = |spots: &[[f64; 2]], radius: f64| spots.iter().map(move |&spot| (spot, radius)).collect::<Vec<_>>();
+            let placed = Placed {
+                occupied: [circles(&signs, 1.3), circles(&stops, 4.0), circles(&metro, 3.0)].concat(),
+                doors: [porches, metro].concat(),
+                cars,
+            };
+            let lamps = street_lamps(&PLAN, tile, &hits);
+            let is_lawn = |[x, y]: [f64; 2]| hash01((x / 30.0).floor(), (y / 30.0).floor() + 2.0) < 0.3;
+            let mut space = TileSpace::new(&PLAN, tile, &hits, &lamps, placed, is_lawn);
+            let mut drawn = Drawn::new();
+            // Act
+            let mut kit = StreetKit { loose_origin: Some([left, bottom]), ..drawn.kit() };
+            place_street_props(&PLAN, tile, &tile_yards(&PLAN, tile, &hits), &mut space, &mut kit);
+            // Assert
+            loose_count += drawn.spots.loose.len();
+            vertex_count += drawn.solids.vertex_count() + drawn.snow.vertex_count();
+            print_loose(digest, &drawn.spots.loose);
+            drawn.print(digest);
+        }
+        assert!(loose_count > 1000 && vertex_count > 1_000_000, "пусто: {loose_count}, {vertex_count}");
+    });
 }

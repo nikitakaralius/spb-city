@@ -1,10 +1,9 @@
-use shared::city::hash01;
 use shared::js::{clamp, min};
 use shared::math::length2;
 
 use super::sheet::{ROW, Slot};
 use super::walls::LitWall;
-use super::{HouseFacades, SignPlacer, SignWall};
+use super::{SignPlacer, SignWall};
 use crate::geometry::FacadeGrid;
 
 const PLATE_HEIGHT: f64 = 0.27;
@@ -46,7 +45,7 @@ fn find_center(wall: &SignWall, bay_width: f64, width: f64, is_blocked: impl Fn(
     })
 }
 
-impl<Houses: HouseFacades> SignPlacer<'_, Houses> {
+impl SignPlacer<'_> {
     /// Таблички с улицей и номером дома.
     pub(super) fn place_address_plates(&mut self, walls: &mut [SignWall]) {
         let city = &self.plan.city;
@@ -64,8 +63,8 @@ impl<Houses: HouseFacades> SignPlacer<'_, Houses> {
             if width > wall.line.length - 0.6 {
                 continue;
             }
-            let roll = hash01(self.houses.seed(building), 1.0);
-            let grid = FacadeGrid::new(wall.line.length, wall.height, wall.style, roll, self.houses.facade_kind(building));
+            let house = self.plan.house(building);
+            let grid = FacadeGrid::new(wall.line.length, wall.height, wall.style, house.roll(1.0), house.facade_kind());
             let is_blocked = |center| wall.line.is_blocked(self.hits, center, width);
             let Some(center) = find_center(wall, grid.bay_width, width, is_blocked) else { continue };
             wall.occupy(center, width / 2.0);

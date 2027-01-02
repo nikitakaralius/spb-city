@@ -45,13 +45,15 @@
   "yards.found": "3308c5e52e7895af",
   "yards.drawn": "e5c7421739df51d8",
   "railwayBridge": "8fd1802a00956998",
-  "siteFences": "cbc9e1ca9362560c",
+  "siteFences": "967619781d4aa405",
   "facadeGrid": "dcd467e0a1c73c65",
   "windowTrim": "5b5e02be9a48c9d0",
   "buildingHits": "d07a2183d2ea8248",
   "bridgeApproach": "2d2bbc3c7bb5bb82",
   "moika": "6c3e06381aea02a2",
   "lamps": "428dd8937e17dd0b",
-  "signs.center": "1ae02ad93c952429",
-  "signs.city": "f4febee717eb83b9"
+  "signs.center": "17627411a793aa3f",
+  "signs.city": "74523243f15f024c",
+  "yards.real": "63f751fdf1ba5e5a",
+  "street_props": "94879ef4bf8d1f56"
 }

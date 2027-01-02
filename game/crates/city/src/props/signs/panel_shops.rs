@@ -5,7 +5,7 @@ use shared::js::round;
 
 use super::lights::shop_light;
 use super::sheet::{ROW, SignSheet, Slot};
-use super::{HouseFacades, SignPlacer, SignWall};
+use super::{SignPlacer, SignWall};
 
 /// Придуманный магазин: надпись и цвет доски.
 type ShopKind = (&'static str, &'static str);
@@ -51,7 +51,7 @@ fn board_slot(sheet: &mut SignSheet, drawn: &mut HashMap<ShopKind, Slot>, kind: 
     Some(slot)
 }
 
-impl<Houses: HouseFacades> SignPlacer<'_, Houses> {
+impl SignPlacer<'_> {
     /// Придуманные магазины на первых этажах панельных домов.
     pub(super) fn place_panel_shops(&mut self, walls: &mut [SignWall]) {
         const MOST: usize = 111;
@@ -63,7 +63,7 @@ impl<Houses: HouseFacades> SignPlacer<'_, Houses> {
         let mut placed = 0;
         for wall in walls {
             let line = wall.line;
-            let is_panel_house = wall.style == PANEL_HOUSE && self.houses.facade_kind(wall.building) == 7;
+            let is_panel_house = wall.style == PANEL_HOUSE && self.plan.house(wall.building).facade_kind() == 7;
             if !is_panel_house || line.length < 8.0 || bases[wall.building] > 8 {
                 continue;
             }

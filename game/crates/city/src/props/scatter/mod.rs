@@ -5,12 +5,16 @@ mod clutter;
 mod curb_snow;
 mod loose;
 mod sidewalk;
+mod street_props;
+mod tile_space;
 
 pub use cafes::place_cafes;
 pub use clutter::scatter_street_clutter;
 pub use curb_snow::build_curb_snow;
 pub use loose::{Playground, scatter_loose_props, scatter_playground_props};
 pub use sidewalk::scatter_sidewalk_furniture;
+pub use street_props::place_street_props;
+pub use tile_space::{Circle, Placed, TileSpace};
 
 use shared::city::{Road, TILE_SIZE};
 use shared::js::atan2;

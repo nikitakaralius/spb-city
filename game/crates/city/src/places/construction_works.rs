@@ -1,12 +1,14 @@
 //! Стройки: железнодорожный мост через Неву с двумя кранами, заборы и леса вокруг домов.
 
-use shared::city::{RAILWAY_BRIDGE_LINE, RailwayBridgeSpan, TILE_SIZE};
+use shared::city::{RAILWAY_BRIDGE_LINE, RailwayBridgeSpan, TILE_SIZE, tile_index_at};
 use shared::js::{atan2, cos, max, or, round, sin};
 use shared::math::length2;
 
+use crate::geometry::houses::House;
+use crate::geometry::is_inside_rings;
 use crate::props::coat::{Coat, Vertex, matte};
 use crate::props::shapes::{Frame, Shapes, lift};
-use crate::tiles::TileMeshBuilder;
+use crate::tiles::{BuildingHits, CityPlan, TileMeshBuilder, nearest_road, road_segments, tile_origin};
 
 const STEEL: Coat = matte(92.0, 112.0, 124.0);
 const CONCRETE: Coat = matte(158.0, 156.0, 150.0);
@@ -109,14 +111,22 @@ impl Bridge {
     }
 }
 
+fn is_water(plan: &CityPlan, at: [f64; 2]) -> bool {
+    let ponds = tile_index_at(at[0], at[1]).and_then(|tile| plan.city.water.get(&tile)).into_iter().flatten();
+    ponds
+        .map(|pond| pond.outline.as_chunks::<2>().0.iter().map(|point| point.map(f64::from)).collect::<Vec<_>>())
+        .any(|outline| is_inside_rings(&[outline], at))
+}
+
 /// Строит пролёты железнодорожного моста через Неву и два крана на берегах.
-pub fn build_railway_bridge(mesh: &mut TileMeshBuilder, origin: [f64; 2], is_water: impl Fn(f64, f64) -> bool) {
+pub fn build_railway_bridge(mesh: &mut TileMeshBuilder, plan: &CityPlan, tile: usize) {
+    let origin = tile_origin(tile);
     let [[x0, y0], [x1, y1]] = RAILWAY_BRIDGE_LINE;
     let [left, bottom] = origin;
     if x1 + 300.0 < left || x0 - 300.0 > left + TILE_SIZE || y1 + 300.0 < bottom || y0 - 300.0 > bottom + TILE_SIZE {
         return;
     }
-    let span = RailwayBridgeSpan::new(is_water);
+    let span = RailwayBridgeSpan::new(|x, y| is_water(plan, [x, y]));
     let yaw = atan2(span.direction[1], span.direction[0]);
     let bridge = Bridge { span, origin, yaw };
     let (start, end) = (bridge.span.start_along, bridge.span.end_along);
@@ -181,13 +191,6 @@ fn add_crane(mesh: &mut TileMeshBuilder, base: [f64; 2], mast: f64, jib: f64) {
     mesh.block(hook, 0.0, [0.03, 0.03], 22.0, matte(40.0, 40.0, 42.0));
 }
 
-/// Дом, вокруг которого стройка.
-#[derive(Clone, Debug)]
-pub struct FencedBuilding {
-    pub outline: Vec<[f64; 2]>,
-    pub height: f64,
-}
-
 /// Что стоит вокруг дома.
 #[derive(Clone, Copy, PartialEq)]
 enum Barrier {
@@ -220,16 +223,34 @@ fn expand(outline: &[[f64; 2]], offset: f64) -> Vec<[f64; 2]> {
     (0..count).map(corner).collect()
 }
 
-/// Ставит заборы и строительные леса вокруг домов. `find_building`: дом у точки, `is_blocked`: там дорога или соседний дом.
-pub fn build_site_fences(
-    mesh: &mut TileMeshBuilder,
-    origin: [f64; 2],
-    find_building: impl Fn([f64; 2]) -> Option<FencedBuilding>,
-    is_blocked: impl Fn([f64; 2]) -> bool,
-) {
+/// Дом, чья середина ближе всего к точке, не дальше двенадцати метров.
+fn find_building(plan: &CityPlan, tile: usize, [x, y]: [f64; 2]) -> Option<House<'_>> {
+    let mut nearest = 12.0;
+    let mut found = None;
+    for house in plan.buildings_in(tile).map(|number| plan.house(number)).filter(|house| house.base() <= 2.25) {
+        let outline = house.outline();
+        let size = outline.len() as f64 * 2.0;
+        let middle =
+            outline.iter().fold([0.0, 0.0], |[sum_x, sum_y], point| [sum_x + (point[0] * 2.0) / size, sum_y + (point[1] * 2.0) / size]);
+        let distance = length2(middle[0] - x, middle[1] - y);
+        if distance < nearest {
+            nearest = distance;
+            found = Some(house);
+        }
+    }
+    found
+}
+
+/// Ставит заборы и строительные леса вокруг домов. На дорогах и у соседних домов секций нет.
+pub fn build_site_fences(mesh: &mut TileMeshBuilder, plan: &CityPlan, tile: usize, hits: &BuildingHits) {
+    let origin = tile_origin(tile);
+    let roads = road_segments(plan.roads_in(tile));
+    let is_blocked = |at: [f64; 2]| nearest_road(&roads, at[0], at[1], 0.2).is_some() || hits.hits_square(at, 0.3);
     for (site, barrier, offset) in SITES {
-        let Some(building) = Some(site).filter(|&site| is_in_tile(origin, site)).and_then(&find_building) else { continue };
-        let corners = expand(&building.outline, offset);
+        let Some(building) = Some(site).filter(|&site| is_in_tile(origin, site)).and_then(|site| find_building(plan, tile, site)) else {
+            continue;
+        };
+        let corners = expand(&building.outline(), offset);
         let mut number = 0;
         for i in 0..corners.len() {
             let ([ax, ay], [bx, by]) = (corners[i], corners[(i + 1) % corners.len()]);
@@ -246,7 +267,7 @@ pub fn build_site_fences(
                     let panel = Panel { at, angle, half: length / count / 2.0, number, origin };
                     match barrier {
                         Barrier::Fence => panel.add_fence(mesh),
-                        Barrier::Scaffold => panel.add_scaffold(mesh, building.height + 1.2),
+                        Barrier::Scaffold => panel.add_scaffold(mesh, building.top() + 1.2),
                     }
                 }
                 number += 1;

@@ -2,7 +2,7 @@
 import { placeSquareFlowerbeds } from '../../client/src/engine/worker/landmarks/outer-landmarks.ts';
 import { writeFileSync } from 'node:fs';
 import { createYardFinder, createYardKit, drawYardsOnMap, furnishYards } from '../../client/src/engine/worker/places/courtyards.ts';
-import { buildRailwayBridge, buildSiteFences } from '../../client/src/engine/worker/places/construction-works.ts';
+import { buildRailwayBridge } from '../../client/src/engine/worker/places/construction-works.ts';
 import { createLooseKit, scatterLooseProps } from '../../client/src/engine/worker/props/loose-placement.ts';
 import { createStreetKit, scatterStreetClutter } from '../../client/src/engine/worker/props/street-clutter.ts';
 import { extendStreetKit } from '../../client/src/engine/worker/props/sidewalk-furniture/extend-street-kit.ts';
@@ -17,12 +17,14 @@ import { vectorLength } from '../../client/src/engine/shared/math/vector-length.
 import { addBox, facadeGrid } from '../../client/src/engine/worker/geometry/facades.ts';
 import { collectObstacleCells } from '../../client/src/engine/worker/tiles/obstacle-cells.ts';
 import { isOnBridgeApproach } from '../../client/src/engine/worker/landmarks/nevsky-bridge.ts';
-import { buildingHits, isInPond } from '../../client/src/engine/worker/tiles/ground-mask.ts';
+import { buildingHits, isInPond, tileYardPlots } from '../../client/src/engine/worker/tiles/ground-mask.ts';
 import { roadClear } from '../../client/src/engine/worker/tiles/street.ts';
-import { buildingRings, roadSegmentsAt, SubTileMeshBuilder, TileMeshBuilder } from '../../client/src/engine/worker/tiles/tile-geometry.ts';
+import { roadSegmentsAt, SubTileMeshBuilder, TileMeshBuilder } from '../../client/src/engine/worker/tiles/tile-geometry.ts';
 import { buildShopSigns } from '../../client/src/engine/worker/props/shop-signs.ts';
 import { addWindowLights } from '../../client/src/engine/worker/props/shop-lights.ts';
 import { voLayer } from '../../client/src/engine/worker/facades/layer.ts';
+import { addSiteFences } from '../../client/src/engine/worker/tiles/build-street-tile/site-fences.ts';
+import { placeStreetProps } from '../../client/src/engine/worker/tiles/build-street-tile/street-props.ts';
 import { createDice } from './lib/digest.ts';
 import { FakeCanvas } from './lib/fake-canvas.ts';
 import { createPrints } from './lib/prints.ts';
@@ -237,17 +239,11 @@ record('railwayBridge', (digest) => {
   }
 });
 record('siteFences', (digest) => {
+  const buildings = plan.workerCity.buildings;
   for (let tile = 0; tile < 65 * 67; tile++) {
     const [originX, originY] = originOf(tile);
-    const space = openSpace(tile);
     const mesh = new SubTileMeshBuilder();
-    const first = plan.workerCity.buildings.firstInTile[tile];
-    buildSiteFences(mesh, addBox, {
-      originX, originY, tileSize: 500,
-      road: (x, y) => space.nearRoad(x, y, 0.2),
-      busy: (x, y, radius) => space.obstructed(x, y, radius),
-      find: () => ({ outline: buildingRings(first)[0] as number[], height: plan.workerCity.buildings.heightQuarters[first] / 4 }),
-    });
+    addSiteFences({ solids: mesh, originX, originY, segments: roadSegmentsAt(tile), tile, first: buildings.firstInTile[tile], buildings });
     const built = mesh.out([]);
     if (built) digest.number(tile).numbers(built.positions).numbers(built.normals).numbers(built.colors).numbers(built.uvs).numbers(built.indices);
   }
@@ -315,12 +311,7 @@ record('lamps', (digest) => {
   console.log(`фонарей: ${count}, мс: ${Math.round(performance.now() - lampsStarted)}`);
 });
 
-/** Вывески: фасады домов ещё переводят соседи, поэтому зерно, вид фасада и обмеренные дома здесь условные. */
-const buildings = plan.workerCity.buildings;
-buildings.seed = new Int32Array(buildings.count).map((_, i) => i * 7919 + 1);
-buildings.facadeKind = new Uint8Array(buildings.count).map((_, i) => (buildings.style[i] == 3 ? (i % 5 ? 8 : 1) : (i % 8) + 1));
-// без этого флага стены занимали бы эркеры и башенки
-for (let i = 0; i < buildings.count; i++) buildings.flags[i] |= 1;
+// какие фасады обмерены, здесь условно: сами фасады сверяют отдельно
 voLayer.owner = (_, id, __, edge = 0) => ((id * 31 + edge / 2) % 9 ? null : ({} as never));
 let texts: string[] = [];
 let drawing: any;
@@ -367,6 +358,34 @@ for (const [name, tiles] of [['signs.center', TILES], ['signs.city', signTiles]]
     console.log(`${name}: досок ${boards}`);
   });
 }
+
+record('yards.real', (digest) => {
+  for (let tile = 0; tile < 65 * 67; tile++) digest.numbers(tileYardPlots(tile, ...(originOf(tile) as [number, number])).flat());
+});
+record('street_props', (digest) => {
+  for (const tile of [...TILES, ...Array.from({ length: 100 }, (_, i) => 700 + i * 29)]) {
+    const [originX, originY] = originOf(tile);
+    const dice = createDice(tile);
+    const spots = (count: number) => Array.from({ length: count }, () => [dice.between(0, 500), 0, -dice.between(0, 500), 0, 0, 0, 0, 0]).flat();
+    const [porch, trafficLight, stop, mdoor] = [spots(30), spots(20), spots(5), spots(3)];
+    const cars = Array.from({ length: 40 }, () => [dice.between(0, 500), -dice.between(0, 500), 0, 0]).flat();
+    const drawn = openKit();
+    const looseProps: number[] = [];
+    Object.assign(drawn.kit, createLooseKit(looseProps as never, originX, originY));
+    for (const road of plan.roadsByTileWorkerCity.get(tile) || []) road.nearbySegments = undefined;
+    placeStreetProps({
+      instances: { porch, trafficLight, stop, mdoor } as never, originX, originY, tile, cars,
+      segments: roadSegmentsAt(tile),
+      propKit: drawn.kit as never,
+      looseProps: looseProps as never,
+      roads: (plan.roadsByTileWorkerCity.get(tile) || []).filter((road) => road.roadClass < 6),
+      isOnLawn: (x, y) => hash01(Math.floor(x / 30), Math.floor(y / 30) + 2) < 0.3,
+      snowMesh: drawn.snow,
+    });
+    digest.numbers(looseProps);
+    printKit(digest, drawn);
+  }
+});
 
 writeFileSync(new URL('../crates/city/tests/props.json', import.meta.url), JSON.stringify(prints, null, 2) + '\n');
 if (YARD_TILES.length < 20) throw new Error('дворов слишком мало для сверки');
