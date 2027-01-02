@@ -4,6 +4,7 @@ pub mod cells;
 pub mod city_landmarks;
 pub mod elagin_palace;
 pub mod facade_kit;
+pub mod famous_buildings;
 pub mod historic_buildings;
 pub mod ioannovsky_convent;
 mod kit;

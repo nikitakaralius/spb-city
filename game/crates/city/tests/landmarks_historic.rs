@@ -4,6 +4,7 @@
 
 mod landmark_kit;
 
+use city::landmarks::famous_buildings as famous;
 use city::landmarks::historic_buildings as historic;
 use city::landmarks::{ioannovsky_convent, nakhimov_school};
 use shared::geometry::MeshBuilder;
@@ -51,4 +52,16 @@ matches_old_game! {
     tauride_palace_built_matches_old_game: "TauridePalace", historic::palaces::add_tauride_palace;
     academy_of_sciences_built_matches_old_game: "AcademyOfSciencesPortico", historic::palaces::add_academy_of_sciences_portico;
     finland_station_built_matches_old_game: "FinlandStation", historic::finland_station::add_finland_station;
+    hotel_moskva_built_matches_old_game: "HotelMoskva", famous::hotels::build_hotel_moskva;
+    pribaltiyskaya_hotel_built_matches_old_game: "PribaltiyskayaHotel", famous::hotels::build_pribaltiyskaya_hotel;
+    lighthouse_column_built_matches_old_game: "LighthouseColumn", famous::lighthouse_column::build_lighthouse_column;
+    amusement_park_built_matches_old_game: "AmusementPark", famous::amusement_park::build_amusement_park;
+    anichkov_palace_built_matches_old_game: "AnichkovPalace", famous::anichkov_palace::build_anichkov_palace;
+    bolshoy_dom_built_matches_old_game: "BolshoyDom", famous::bolshoy_dom::build_bolshoy_dom;
+    gostiny_dvor_built_matches_old_game: "GostinyDvor", famous::gostiny_dvor::build_gostiny_dvor;
+    hero_city_obelisk_built_matches_old_game: "HeroCityObelisk", famous::hero_city_obelisk::build_hero_city_obelisk;
+    mariinsky_theatre_built_matches_old_game: "MariinskyTheatre", famous::mariinsky_theatre::build_mariinsky_theatre;
+    mikhailovsky_castle_built_matches_old_game: "MikhailovskyCastle", famous::mikhailovsky_castle::build_mikhailovsky_castle;
+    moscow_station_built_matches_old_game: "MoscowStation", famous::moscow_station::build_moscow_station;
+    vitebsky_station_built_matches_old_game: "VitebskyStation", famous::vitebsky_station::build_vitebsky_station;
 }
