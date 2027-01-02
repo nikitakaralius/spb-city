@@ -6,6 +6,7 @@ mod collision;
 mod crash;
 mod crash_effects;
 mod dash;
+mod delivery;
 mod finder;
 mod obstacles;
 mod player;
@@ -21,11 +22,10 @@ pub use camera::{CameraMode, CarCamera};
 pub use collision::{CIRCLE_RADIUS, CIRCLES, Solid, collide, step_outside};
 pub use crash::{Crash, CrashEvent, CrashMoment};
 pub use dash::Dash;
+pub use delivery::{CarDelivery, DeliveryStreet, PlayerPlace};
 pub use finder::{Advice, CarFinder, FoundCar, Offer, draw_found, draw_shared};
 pub use obstacles::{CarStreet, CarTiles, ForeignBlows, Obstacles, RoadGaps, SceneryPosts, cut_walls_at_roads};
-pub use player::{
-    Blocked, CarControls, CarSpot, DRIVER_EYE, DriveEvent, DriverLook, OwnMotion, PlayerCar, Ride, RideNews, TurnSignal,
-};
+pub use player::{Blocked, CarControls, CarSpot, DRIVER_EYE, DriveEvent, DriverLook, OwnMotion, PlayerCar, Ride, RideNews, TurnSignal};
 pub use run_over::{Ahead, Bumper, Moving, People, run_over};
 pub use skid_marks::{SkidLayer, SkidMarks};
 pub use street::{CrashStreet, ParkedPlace, TrafficCar};

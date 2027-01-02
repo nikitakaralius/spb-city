@@ -5,19 +5,18 @@ use std::sync::{Arc, LazyLock};
 use canvas::Studio;
 use city::tiles::CityGenerator;
 use play::car::{
-    CarControls, CarSpot, CarStreet, CarTiles, Crash, CrashEvent, CrashMoment, DriveEvent, DriverLook, Obstacles, PlayerCar, Ride,
-    RoadGrip,
+    CarControls, CarSpot, CarStreet, CarTiles, Crash, CrashEvent, CrashMoment, DriveEvent, DriverLook, Obstacles, PlayerCar, Ride, RoadGrip,
 };
 use serde::Deserialize;
 use shared::city::{City, tile_index_at};
 use shared::driving::drive::PedalKeys;
 use shared::driving::vehicles::vehicles;
 use shared::random::SeededRandom;
+use shared::traffic::TrafficSignals;
 use world::physics::driving::Crew;
 use world::physics::ground::CityGround;
 use world::physics::standing::{StandingCar, StandingCars};
 use world::traffic::cars::{CarOptions, CarTraffic};
-use shared::traffic::TrafficSignals;
 use world::traffic::street::{NearbyRoads, random_car_model};
 use world::traffic::trams::TramRails;
 
@@ -242,7 +241,11 @@ fn ride(generator: &mut CityGenerator, trip: &Trip) {
     }
 
     let expected = expected_events(trip);
-    assert_eq!(events.iter().map(|event| &event.0).collect::<Vec<_>>(), expected.iter().map(|event| &event.0).collect::<Vec<_>>(), "{name}");
+    assert_eq!(
+        events.iter().map(|event| &event.0).collect::<Vec<_>>(),
+        expected.iter().map(|event| &event.0).collect::<Vec<_>>(),
+        "{name}"
+    );
     for (actual, expected) in events.iter().zip(&expected) {
         assert_near(&[actual.1], &[expected.1], name);
     }

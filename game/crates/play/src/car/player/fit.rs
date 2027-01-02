@@ -30,9 +30,10 @@ pub(super) fn is_drop_or_step(street: &CarStreet<'_>, x: f64, y: f64, ground: f6
 
 pub(super) fn is_wheel_over_edge(street: &CarStreet<'_>, profile: &VehicleProfile, spot: CarSpot) -> bool {
     let (s, c) = (sin(spot.heading), cos(spot.heading));
-    profile.wheels().iter().any(|&[across, along]| {
-        is_drop_or_step(street, spot.x + s * along + c * across, spot.y + c * along - s * across, spot.ground)
-    })
+    profile
+        .wheels()
+        .iter()
+        .any(|&[across, along]| is_drop_or_step(street, spot.x + s * along + c * across, spot.y + c * along - s * across, spot.ground))
 }
 
 /// Касания всех кругов кузова: каждый шире или уже своего на `margin`.

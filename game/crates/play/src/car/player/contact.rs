@@ -35,8 +35,7 @@ impl Motion {
 
     /// Раскладывает скорость машины по осям города.
     pub fn read_speed(&mut self, car: &CarState) {
-        self.velocity =
-            [self.sin * car.speed + self.cos * car.side_speed, self.cos * car.speed - self.sin * car.side_speed];
+        self.velocity = [self.sin * car.speed + self.cos * car.side_speed, self.cos * car.speed - self.sin * car.side_speed];
     }
 
     fn circle_at(&self, car: &CarState, circle: &HullCircle) -> [f64; 2] {

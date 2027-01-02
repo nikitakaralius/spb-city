@@ -187,8 +187,7 @@ impl PlayerCar {
             let car = &self.state;
             let way = if car.speed == 0.0 { 1.0 } else { sign(car.speed) };
             let (ahead_x, ahead_y, speed) = (sin(car.heading) * way, cos(car.heading) * way, car.speed.abs());
-            let is_built =
-                |distance: f64| street.tiles.are_ready(car.x + ahead_x * distance, car.y + ahead_y * distance, 255.0, 0.0);
+            let is_built = |distance: f64| street.tiles.are_ready(car.x + ahead_x * distance, car.y + ahead_y * distance, 255.0, 0.0);
             self.memory.wanted_cap = if !is_built(90.0 + speed * 2.0) {
                 9.0
             } else if !is_built(150.0 + speed * 6.0) {

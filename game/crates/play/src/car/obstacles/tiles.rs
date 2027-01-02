@@ -134,9 +134,7 @@ impl FarTile {
                 contacts.add_box(stairs.middle, stairs.heading, stairs.half, Hit::Solid);
             }
             for (wall, [from, to]) in &self.parapets {
-                let is_far = |axis: usize, at: f64| {
-                    from[axis].min(to[axis]) > at + range || from[axis].max(to[axis]) < at - range
-                };
+                let is_far = |axis: usize, at: f64| from[axis].min(to[axis]) > at + range || from[axis].max(to[axis]) < at - range;
                 if !is_far(0, x) && !is_far(1, y) {
                     contacts.add_box(wall.middle, wall.heading, wall.half, Hit::Solid);
                 }

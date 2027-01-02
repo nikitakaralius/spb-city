@@ -70,9 +70,7 @@ fn lane_middle(road: &Road) -> f64 {
 /// Куда по этой дороге ехать машине с курсом `heading`.
 fn travel_direction(road: &Road, way: [f64; 2], heading: f64) -> i8 {
     let ruled = road.rules.as_ref().and_then(|rules| rules.direction).filter(|&direction| direction != 0);
-    ruled.unwrap_or_else(|| {
-        if road.is_one_way || way[0] * sin(heading) + way[1] * cos(heading) >= 0.0 { 1 } else { -1 }
-    })
+    ruled.unwrap_or_else(|| if road.is_one_way || way[0] * sin(heading) + way[1] * cos(heading) >= 0.0 { 1 } else { -1 })
 }
 
 /// Сколько метров от оси дороги до места, вправо по ходу.

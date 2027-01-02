@@ -199,8 +199,7 @@ impl PlayerCar {
         for sideways in SIDEWAYS {
             for forward in FORWARD {
                 let (x, y) = (spot.x + c * sideways + s * forward, spot.y - s * sideways + c * forward);
-                let Some(ground) = street.height(x, y, spot.ground + 0.35).filter(|ground| (ground - spot.ground).abs() <= 0.5)
-                else {
+                let Some(ground) = street.height(x, y, spot.ground + 0.35).filter(|ground| (ground - spot.ground).abs() <= 0.5) else {
                     continue;
                 };
                 if street.ground.is_inside_building(x, y) || !crew.touching([x, y], ground, 1.7, 0.38).is_empty() {
