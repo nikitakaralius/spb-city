@@ -223,7 +223,10 @@ impl Canvas {
     pub fn fill_text(&mut self, text: &str, x: f64, y: f64) {
         match &mut self.surface {
             Surface::Raster(raster) => raster.fill_text(text, [x, y], None),
-            Surface::Fingerprint(print) => print.note("fillText", &text_arguments([x, y])),
+            Surface::Fingerprint(print) => {
+                print.texts.push(text.to_owned());
+                print.note("fillText", &text_arguments([x, y]));
+            }
         }
     }
 
@@ -231,7 +234,18 @@ impl Canvas {
     pub fn fill_text_within(&mut self, text: &str, x: f64, y: f64, max_width: f64) {
         match &mut self.surface {
             Surface::Raster(raster) => raster.fill_text(text, [x, y], Some(max_width)),
-            Surface::Fingerprint(print) => print.note("fillText", &text_arguments([x, y, max_width])),
+            Surface::Fingerprint(print) => {
+                print.texts.push(text.to_owned());
+                print.note("fillText", &text_arguments([x, y, max_width]));
+            }
+        }
+    }
+
+    /// Что написано через `fillText`, по порядку. Помнит только холст для сверки.
+    pub fn filled_texts(&self) -> &[String] {
+        match &self.surface {
+            Surface::Raster(_) => &[],
+            Surface::Fingerprint(print) => &print.texts,
         }
     }
 

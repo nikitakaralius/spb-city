@@ -8,6 +8,7 @@ mod loose;
 mod road_grid;
 pub mod scatter;
 pub(crate) mod shapes;
+pub mod signs;
 mod street_kit;
 mod street_lamps;
 mod window_trim;

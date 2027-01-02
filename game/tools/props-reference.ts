@@ -20,6 +20,9 @@ import { isOnBridgeApproach } from '../../client/src/engine/worker/landmarks/nev
 import { buildingHits, isInPond } from '../../client/src/engine/worker/tiles/ground-mask.ts';
 import { roadClear } from '../../client/src/engine/worker/tiles/street.ts';
 import { buildingRings, roadSegmentsAt, SubTileMeshBuilder, TileMeshBuilder } from '../../client/src/engine/worker/tiles/tile-geometry.ts';
+import { buildShopSigns } from '../../client/src/engine/worker/props/shop-signs.ts';
+import { addWindowLights } from '../../client/src/engine/worker/props/shop-lights.ts';
+import { voLayer } from '../../client/src/engine/worker/facades/layer.ts';
 import { createDice } from './lib/digest.ts';
 import { FakeCanvas } from './lib/fake-canvas.ts';
 import { createPrints } from './lib/prints.ts';
@@ -311,6 +314,59 @@ record('lamps', (digest) => {
   }
   console.log(`фонарей: ${count}, мс: ${Math.round(performance.now() - lampsStarted)}`);
 });
+
+/** Вывески: фасады домов ещё переводят соседи, поэтому зерно, вид фасада и обмеренные дома здесь условные. */
+const buildings = plan.workerCity.buildings;
+buildings.seed = new Int32Array(buildings.count).map((_, i) => i * 7919 + 1);
+buildings.facadeKind = new Uint8Array(buildings.count).map((_, i) => (buildings.style[i] == 3 ? (i % 5 ? 8 : 1) : (i % 8) + 1));
+// без этого флага стены занимали бы эркеры и башенки
+for (let i = 0; i < buildings.count; i++) buildings.flags[i] |= 1;
+voLayer.owner = (_, id, __, edge = 0) => ((id * 31 + edge / 2) % 9 ? null : ({} as never));
+let texts: string[] = [];
+let drawing: any;
+/** Холст плитки: отпечаток каждой начинается заново, написанное запоминается. */
+globalThis.OffscreenCanvas = class {
+  width = 1;
+  getContext() {
+    return new Proxy(this, {
+      set: (canvas, name, value) => {
+        if (name == 'textBaseline') drawing = new FakeCanvas(1, 1).getContext('2d');
+        drawing[name] = value;
+        return true;
+      },
+      get: (canvas, name) => {
+        if (name == 'canvas') return canvas;
+        if (!drawing || name == 'setTransform' || name == 'clearRect') return () => {};
+        if (name == 'fillText') return (text: string, ...at: number[]) => (texts.push(text), drawing.fillText(text, ...at));
+        return drawing[name];
+      },
+    });
+  }
+} as never;
+drawing = {};
+const signTiles = [...TILES, ...Array.from({ length: 200 }, (_, i) => 900 + i * 13)];
+for (const [name, tiles] of [['signs.center', TILES], ['signs.city', signTiles]] as const) {
+  record(name, (digest) => {
+    let boards = 0;
+    for (const tile of tiles) {
+      texts = [];
+      const [left, bottom] = originOf(tile);
+      const signs: any = buildShopSigns(tile, left, bottom, []);
+      if (!signs.facadeLights) { digest.text('нет домов'); continue; }
+      digest.numbers(signs.facadeLights).text(texts.join('|'));
+      const lights: number[] = [...signs.facadeLights];
+      if (signs.sign) {
+        boards += signs.sign.positions.length / 16;
+        digest.numbers(signs.sign.positions).numbers(signs.sign.normals).numbers(signs.sign.colors).numbers(signs.sign.uvs).numbers(signs.sign.indices);
+        digest.number(signs.signImageHeight).numbers(signs.simg.slice(0, 24));
+      }
+      for (const road of plan.roadsByTileWorkerCity.get(tile) || []) road.nearbySegments = undefined;
+      addWindowLights(tile, lights, left, bottom);
+      digest.numbers(lights.slice(signs.facadeLights.length));
+    }
+    console.log(`${name}: досок ${boards}`);
+  });
+}
 
 writeFileSync(new URL('../crates/city/tests/props.json', import.meta.url), JSON.stringify(prints, null, 2) + '\n');
 if (YARD_TILES.length < 20) throw new Error('дворов слишком мало для сверки');

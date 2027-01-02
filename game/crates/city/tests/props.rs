@@ -12,6 +12,7 @@ use city::props::scatter::{
     Playground, StreetSpace, build_curb_snow, place_cafes, scatter_loose_props, scatter_playground_props, scatter_sidewalk_furniture,
     scatter_street_clutter,
 };
+use city::props::signs::{HouseFacades, build_signs, window_lights};
 use city::props::{
     Fences, KitSpots, Lamp, LooseProp, Prop, SegmentGrid, StreetKit, TrimmedFacade, is_near_moika_road, street_lamps, window_trim,
 };
@@ -533,4 +534,58 @@ fn street_lamps_весь_город_как_в_старой_игре() {
             digest.numbers(&lamps.iter().flat_map(packed).collect::<Vec<_>>());
         }
     });
+}
+
+/// Условные ответы о фасадах: такие же подставлены в старую игру, когда снимался эталон.
+struct MadeUpFacades;
+
+impl HouseFacades for MadeUpFacades {
+    fn seed(&self, building: usize) -> f64 {
+        (building * 7919 + 1) as f64
+    }
+
+    fn facade_kind(&self, building: usize) -> u8 {
+        match PLAN.city.buildings.style[building] {
+            3 if building.is_multiple_of(5) => 0,
+            3 => 7,
+            _ => (building % 8) as u8,
+        }
+    }
+
+    fn has_own_facade(&self, building: usize, edge: usize) -> bool {
+        (building * 31 + edge).is_multiple_of(9)
+    }
+
+    fn details_on_wall(&self, _: usize, _: usize, _: f64) -> Vec<[f64; 2]> {
+        vec![]
+    }
+}
+
+fn digest_signs(digest: &mut Digest, tile: usize) {
+    let studio = Studio::fingerprint();
+    let hits = BuildingHits::new(&PLAN, tile);
+    let Some(signs) = build_signs(&studio, &PLAN, tile, &MadeUpFacades, &hits) else {
+        digest.text("нет домов");
+        return;
+    };
+    let lights: Vec<f64> = signs.lights.iter().flat_map(|light| light.packed()).collect();
+    digest.numbers(&lights).text(&signs.canvas.filled_texts().join("|"));
+    if let Some(boards) = &signs.boards {
+        plan_kit::print_mesh(digest, &boards.mesh);
+        digest.number(f64::from(boards.image_height));
+        digest.numbers(&boards.pixels[..24].iter().map(|&pixel| f64::from(pixel)).collect::<Vec<_>>());
+    }
+    let lamps = street_lamps(&PLAN, tile, &hits);
+    let windows = window_lights(&PLAN, tile, &MadeUpFacades, &lamps, &signs.lights);
+    digest.numbers(&windows.iter().flat_map(|light| light.packed()).collect::<Vec<_>>());
+}
+
+#[test]
+fn build_signs_плитки_центра_как_в_старой_игре() {
+    check("signs.center", |digest| TILES.iter().for_each(|&tile| digest_signs(digest, tile)));
+}
+
+#[test]
+fn build_signs_двести_плиток_по_всему_городу_как_в_старой_игре() {
+    check("signs.city", |digest| TILES.into_iter().chain((0..200).map(|i| 900 + i * 13)).for_each(|tile| digest_signs(digest, tile)));
 }

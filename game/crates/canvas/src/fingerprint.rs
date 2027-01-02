@@ -2,6 +2,8 @@
 #[derive(Debug)]
 pub struct Fingerprint {
     mix: i32,
+    /// Написанные строки: в число они не попадают.
+    pub texts: Vec<String>,
 }
 
 /// Что передали в вызов: число попадает в отпечаток значением, остальное только видом.
@@ -15,7 +17,7 @@ pub enum Argument {
 
 impl Fingerprint {
     pub fn new() -> Self {
-        Self { mix: 1 }
+        Self { mix: 1, texts: Vec::new() }
     }
 
     pub fn note(&mut self, name: &str, arguments: &[Argument]) {
