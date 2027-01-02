@@ -11,7 +11,7 @@ mod obstacle_cells;
 mod plan;
 mod street_roads;
 
-pub use bridge_approach::{is_on_bridge_approach, touches_bridge_approach};
+pub use bridge_approach::{cap_height_near_bridge, is_on_bridge_approach, touches_bridge_approach};
 pub use building_hits::{BuildingHits, GROUND_BASE};
 pub use exclusions::{MASK_CLEARINGS, SKIPPED_BRIDGES, TREE_CLEARINGS, YARD_CLEARINGS};
 pub use grid::{TileIndex, Tiled, bounds_of};

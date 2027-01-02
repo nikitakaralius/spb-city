@@ -4,10 +4,12 @@
 
 mod landmark_kit;
 
+use city::geometry::TileBox;
 use city::landmarks::central_buildings::*;
 use city::landmarks::statue_models::statue_models;
 use city::landmarks::summer_garden::*;
 use city::landmarks::*;
+use city::tiles::{TileMeshBuilder, cap_height_near_bridge};
 use landmark_kit::print_landmark;
 use shared::digest::{Dice, Digest};
 use shared::geometry::MeshBuilder;
@@ -96,8 +98,8 @@ fn garden_hedges_match_old_game_in_every_tile() {
 
     for origin in [800.0, 1050.0].into_iter().flat_map(|x| [250.0, 500.0, 750.0].map(|y| [x, y])) {
         for hedge in garden_hedges(origin, 250.0) {
-            let HedgeBox { x, y, base_y, angle, half_length, half_width, height, color: [r, g, b], material } = hedge;
-            digest.numbers(&[x, y, base_y, angle, half_length, half_width, height, r, g, b, material]);
+            let TileBox { center: [x, y], base_y, angle, half: [length, width], height, color: [r, g, b], material } = hedge;
+            digest.numbers(&[x, y, base_y, angle, length, width, height, r, g, b, material.into()]);
         }
     }
 
@@ -124,4 +126,31 @@ fn statue_models_match_old_game() {
     }
 
     check_digest("statue-models", &digest);
+}
+
+#[test]
+fn build_bridge_approach_matches_old_game_in_every_tile() {
+    let mut digest = Digest::new();
+
+    for origin in [4500.0, 5000.0].into_iter().flat_map(|x| [-1500.0, -1000.0].map(|y| [x, y])) {
+        let mut mesh = TileMeshBuilder::for_tile();
+        nevsky_bridge::build_bridge_approach(&mut mesh, origin);
+        if let Some(mesh) = mesh.finish() {
+            digest.numbers(&mesh.positions).numbers(&mesh.normals).numbers(&mesh.colors).numbers(&mesh.uvs).numbers(&mesh.indices);
+        }
+    }
+
+    check_digest("bridge-approach", &digest);
+}
+
+#[test]
+fn cap_height_near_bridge_matches_old_game_at_twenty_thousand_points() {
+    let (mut dice, mut digest) = (Dice::new(8), Digest::new());
+
+    for _ in 0..20000 {
+        let at = [dice.between(4550.0, 5050.0), dice.between(-1520.0, -1180.0)];
+        digest.number(cap_height_near_bridge(at, dice.between(3.0, 8.0)));
+    }
+
+    check_digest("bridge-height-cap", &digest);
 }

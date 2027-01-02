@@ -1,5 +1,6 @@
 //! Летний сад: изгороди, фонтаны, статуи, скамейки и запреты для деревьев.
 
+use crate::geometry::TileBox;
 use shared::city::hash01;
 use shared::geometry::{LatheOptions, MeshBuilder, Rgb, TubeOptions};
 use shared::js::{atan2, cos, max, or, round, sin};
@@ -103,22 +104,8 @@ pub fn is_near_hedge_or_fountain(x: f64, y: f64, clearance: f64) -> bool {
     }) || FOUNTAINS.iter().any(|fountain| length2(fountain[0] - x, fountain[1] - y) < fountain[2] + 3.0)
 }
 
-/// Коробка стриженой изгороди. Место отсчитано от угла плитки.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct HedgeBox {
-    pub x: f64,
-    pub y: f64,
-    pub base_y: f64,
-    pub angle: f64,
-    pub half_length: f64,
-    pub half_width: f64,
-    pub height: f64,
-    pub color: Rgb,
-    pub material: f64,
-}
-
 /// Изгороди плитки по порядку. В сетку их кладёт сборщик плитки.
-pub fn garden_hedges([origin_x, origin_y]: [f64; 2], tile_size: f64) -> Vec<HedgeBox> {
+pub fn garden_hedges([origin_x, origin_y]: [f64; 2], tile_size: f64) -> Vec<TileBox> {
     let mut boxes = vec![];
     for edge in trellises().iter().flat_map(|path| path.windows(2)) {
         let (from, to) = (edge[0], edge[1]);
@@ -135,16 +122,14 @@ pub fn garden_hedges([origin_x, origin_y]: [f64; 2], tile_size: f64) -> Vec<Hedg
         for k in (0..pieces as u32).map(f64::from) {
             let t = (k + 0.5) / pieces;
             let noise = hash01(middle[0] + k * 3.0, middle[1]);
-            boxes.push(HedgeBox {
-                x: from[0] + (to[0] - from[0]) * t - origin_x,
-                y: from[1] + (to[1] - from[1]) * t - origin_y,
+            boxes.push(TileBox {
+                center: [from[0] + (to[0] - from[0]) * t - origin_x, from[1] + (to[1] - from[1]) * t - origin_y],
                 base_y: 0.05,
                 angle,
-                half_length: length / pieces / 2.0 + 0.18,
-                half_width: 0.34,
+                half: [length / pieces / 2.0 + 0.18, 0.34],
                 height: height + noise * 0.05,
                 color: [42.0 + noise * 9.0, 60.0 + noise * 10.0, 24.0 + noise * 5.0],
-                material: 32.0,
+                material: 32,
             });
         }
     }

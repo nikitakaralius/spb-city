@@ -160,6 +160,13 @@ impl TileMeshBuilder {
         self.indices.extend([a, b, c, a, c, d]);
     }
 
+    /// Повторяет последний четырёхугольник изнанкой наружу.
+    pub fn repeat_last_quad_reversed(&mut self) {
+        let start = self.indices.len() - 6;
+        self.indices.extend_from_within(start..);
+        self.indices[start + 6..].reverse();
+    }
+
     pub fn mark(&self) -> MeshMark {
         MeshMark { vertices: self.vertex_count(), main: self.indices.len(), details: self.details.len() }
     }

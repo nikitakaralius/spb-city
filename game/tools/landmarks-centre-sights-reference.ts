@@ -34,6 +34,9 @@ import {
 } from '../../client/src/engine/worker/landmarks/central-sights.ts';
 import { buildNarvaGate, buildMoscowTriumphalGate, buildCatherineMonument } from '../../client/src/engine/worker/landmarks/arches-and-bank.ts';
 import { createChariotBuilder } from '../../client/src/engine/worker/landmarks/city-landmarks/add-city-landmarks/chariot.ts';
+import { buildBridgeApproach, capHeightNearBridge } from '../../client/src/engine/worker/landmarks/nevsky-bridge.ts';
+import { addBox } from '../../client/src/engine/worker/geometry/facades.ts';
+import { TileMeshBuilder } from '../../client/src/engine/worker/tiles/tile-geometry.ts';
 import { createDice, createDigest } from './lib/digest.ts';
 import { printLandmark } from './lib/landmark-prints.ts';
 import type { Mesh } from './lib/landmark-prints.ts';
@@ -97,11 +100,11 @@ drawSummerGardenMask(canvas as never, (path) => layers.numbers(path));
 prints['garden-mask'] = layers.hex;
 
 const hedges = createDigest();
-const addBox = (_: unknown, ...[x, y, baseY, angle, length, width, height, color, material]: [number, number, number, number, number, number, number, number[], number]) =>
+const noteBox = (_: unknown, ...[x, y, baseY, angle, length, width, height, color, material]: [number, number, number, number, number, number, number, number[], number]) =>
   hedges.numbers([x, y, baseY, angle, length, width, height, ...color, material]);
 for (let originX = 800; originX < 1300; originX += 250) {
   for (let originY = 250; originY < 1000; originY += 250) {
-    buildGardenHedges(undefined as never, addBox as never, { originX, originY, tileSize: 250 });
+    buildGardenHedges(undefined as never, noteBox as never, { originX, originY, tileSize: 250 });
   }
 }
 prints['garden-hedges'] = hedges.hex;
@@ -116,6 +119,24 @@ for (const model of [stat, bust]) {
   for (const numbers of [model.positions, model.normals, model.colors, model.indices]) models.numbers(numbers);
 }
 prints['statue-models'] = models.hex;
+
+const approach = createDigest();
+for (const originX of [4500, 5000]) {
+  for (const originY of [-1500, -1000]) {
+    const mesh = new TileMeshBuilder();
+    buildBridgeApproach(mesh, addBox, originX, originY, 500);
+    const built = mesh.out([]);
+    if (built) approach.numbers(built.positions).numbers(built.normals).numbers(built.colors).numbers(built.uvs).numbers(built.indices);
+  }
+}
+prints['bridge-approach'] = approach.hex;
+
+const heights = createDigest();
+const heightDice = createDice(8);
+for (let i = 0; i < 20000; i++) {
+  heights.number(capHeightNearBridge(heightDice.between(4550, 5050), heightDice.between(-1520, -1180), heightDice.between(3, 8)));
+}
+prints['bridge-height-cap'] = heights.hex;
 
 writeFileSync(new URL('../crates/city/tests/landmarks_centre_sights.json', import.meta.url), `${JSON.stringify(prints, null, 2)}\n`);
 console.log(prints);
