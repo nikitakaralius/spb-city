@@ -30,7 +30,7 @@ fn platform_of(command: &Command, is_lasting: bool) -> Result<Platform, String> 
 }
 
 /// Игра без окна. has_governor: подбирать уровень по скорости, если его не назвали.
-fn hidden_game(command: &Command, size: (u32, u32), has_governor: bool) -> Result<Game, String> {
+pub fn hidden_game(command: &Command, size: (u32, u32), has_governor: bool) -> Result<Game, String> {
     let platform = platform_of(command, false)?;
     let shared = SharedUniforms::default();
     let renderer = pollster::block_on(Renderer::headless(size.0, size.1, shared.all())).map_err(|error| error.to_string())?;

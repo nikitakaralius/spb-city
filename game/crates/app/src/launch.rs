@@ -250,3 +250,56 @@ impl Command {
         Ok(command)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn parse(line: &[&str]) -> Result<Command, String> {
+        Command::parse(line.iter().map(|&word| word.to_owned()))
+    }
+
+    #[test]
+    fn parse_shot_line_reads_every_part() {
+        // Act
+        let line = ["--shot", "a.png", "--at", "52,-60", "--look=318,-5", "--time", "14:30", "--weather", "rain", "--size", "1280x720"];
+        let command = parse(&line).expect("строка верная");
+
+        // Assert
+        let place = StartPlace { x: 52., y: -60., heading: 318., tilt: -5., height: None };
+        assert_eq!(command.options.place, Some(place));
+        assert_eq!((command.options.time, command.options.weather), (Some(TimeOfDay::Day), Some(WeatherKind::Rain)));
+        assert_eq!((command.shot.as_deref(), command.size), (Some("a.png"), Some((1280, 720))));
+    }
+
+    #[test]
+    fn parse_look_without_place_keeps_usual_start() {
+        // Act
+        let place = parse(&["--look", "90"]).expect("строка верная").options.place.expect("место есть");
+
+        // Assert
+        assert_eq!((place.x, place.y, place.heading), (crate::viewpoints::START.x, crate::viewpoints::START.y, 90.));
+    }
+
+    #[test]
+    fn parse_wrong_values_explains() {
+        for line in [["--at", "52"], ["--at", "x,1"], ["--time", "25"], ["--weather", "град"], ["--quality", "4"], ["--size", "8"]] {
+            // Act
+            let reason = parse(&line).expect_err("такое не принимают");
+
+            // Assert
+            assert!(reason.contains(line[0]), "{reason}");
+        }
+    }
+
+    #[test]
+    fn from_query_old_link_opens_same_place() {
+        // Act
+        let options = LaunchOptions::from_query("?at=10.5,-20,90,35,-12&t=night&q=3&gs=%7B%22fov%22%3A1.2%7D&fl=1&car=0");
+
+        // Assert
+        assert_eq!(options.place, Some(StartPlace { x: 10.5, y: -20., heading: 90., tilt: -12., height: Some(35.) }));
+        assert_eq!((options.time, options.quality, options.is_flooded), (Some(TimeOfDay::Night), Some(3), true));
+        assert_eq!(options.settings, [("fov".to_owned(), 1.2)]);
+    }
+}
