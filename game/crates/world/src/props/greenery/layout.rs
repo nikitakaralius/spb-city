@@ -1,8 +1,9 @@
 //! Какие растения стоят вокруг игрока и насколько подробно их рисовать.
 
 use indexmap::IndexMap;
+use render::grass::is_lawn;
 use render::meshes::MeshKey;
-use shared::city::City;
+use shared::city::{Buildings, City};
 use shared::js;
 use shared::math::{Vec3, length3};
 
@@ -10,6 +11,7 @@ use super::plants::PlantKind;
 use super::scatter::{PlantedTile, ScatteredPlant, scatter_plants};
 use super::trees::TREE_SPECIES;
 use super::trellis::hedge_sections;
+use crate::town::Town;
 
 /// Докуда дерево подробное, докуда объёмное и докуда его вообще видно, по качеству.
 const DISTANCES: [[f64; 3]; 3] = [[20.0, 52.0, 1400.0], [40.0, 105.0, 4000.0], [60.0, 160.0, 7500.0]];
@@ -84,12 +86,34 @@ pub(super) fn empty_buckets() -> Vec<Bucket> {
 }
 
 /// Что город знает о земле под растениями.
-pub struct GreenLand<'a> {
-    pub city: &'a City,
+pub trait GreenLand {
+    fn buildings(&self) -> &Buildings;
+
     /// Вазоны плитки, как в `city::tiles::StreetTile::vases`. None: мелочь плитки ещё не построена, сажать рано.
-    pub vases: &'a dyn Fn(usize) -> Option<&'a [[f64; 5]]>,
+    fn vases(&self, tile: usize) -> Option<&[[f64; 5]]>;
+
     /// Газон ли в точке карты.
-    pub is_lawn: &'a dyn Fn(f64, f64) -> bool,
+    fn is_lawn(&self, x: f64, y: f64) -> bool;
+}
+
+/// Земля города, улицы которого уже построены.
+pub struct TownLand<'a> {
+    pub city: &'a City,
+    pub town: &'a Town,
+}
+
+impl GreenLand for TownLand<'_> {
+    fn buildings(&self) -> &Buildings {
+        &self.city.buildings
+    }
+
+    fn vases(&self, tile: usize) -> Option<&[[f64; 5]]> {
+        self.town.streets.get(&tile).map(|street| street.vases.as_slice())
+    }
+
+    fn is_lawn(&self, x: f64, y: f64) -> bool {
+        is_lawn(|tile| self.town.streets.get(&tile).map(|street| street.lawns.as_slice()), x, y)
+    }
 }
 
 /// Откуда смотрят на растения.
@@ -168,7 +192,7 @@ impl PlantLayout {
         &mut self,
         view: &LayoutView,
         tiles: &mut IndexMap<usize, GreenTile>,
-        land: &GreenLand,
+        land: &dyn GreenLand,
         is_ready: impl Fn(usize) -> bool,
     ) -> bool {
         let has_plants = view.altitude < view.plant_range();
@@ -198,21 +222,21 @@ impl PlantLayout {
     }
 
     /// Сажает кусты и цветы на одной плитке за шаг: это долго.
-    fn plant_next_tile(&mut self, view: &LayoutView, tiles: &mut IndexMap<usize, GreenTile>, land: &GreenLand) {
+    fn plant_next_tile(&mut self, view: &LayoutView, tiles: &mut IndexMap<usize, GreenTile>, land: &dyn GreenLand) {
         let range = view.hedge_range();
         let wanted = tiles.iter_mut().filter(|(_, tile)| tile.plants.is_none() && tile.is_near(view.at, range));
         let Some((number, tile, vases)) =
-            wanted.map(|(&number, tile)| (number, tile, (land.vases)(number))).find(|found| found.2.is_some())
+            wanted.map(|(&number, tile)| (number, tile, land.vases(number))).find(|found| found.2.is_some())
         else {
             return;
         };
         let trunks: Vec<_> = tile.places.iter().map(|place| [place[0], place[2]]).collect();
         let vases: Vec<_> = vases.unwrap_or_default().iter().map(|vase| vase.map(|number| number as f32)).collect();
         tile.plants = Some(scatter_plants(&PlantedTile {
-            buildings: &land.city.buildings,
+            buildings: land.buildings(),
             tile: number,
             origin: tile.origin,
-            is_lawn: land.is_lawn,
+            is_lawn: &|x, y| land.is_lawn(x, y),
             trunks: &trunks,
             vases: &vases,
         }));

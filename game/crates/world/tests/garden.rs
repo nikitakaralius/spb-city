@@ -16,7 +16,7 @@ use render::shared_uniforms::SharedUniforms;
 use render::sight::Sides;
 use render::tiles::DrawnTile;
 use serde_json::{Value, json};
-use shared::city::{City, tile_index_at};
+use shared::city::{Buildings, City, tile_index_at};
 use shared::digest::{Dice, Digest};
 use world::props::greenery::{GreenLand, GreenMoment, Greenery};
 
@@ -34,8 +34,24 @@ fn open_scene() -> Scene {
     Scene::new(SharedUniforms::default(), graphics, None)
 }
 
-fn is_lawn(x: f64, y: f64) -> bool {
-    (((x + y * 0.3) / 23.0).floor() + ((y - x * 0.2) / 31.0).floor()) % 3.0 != 0.0
+struct Land<'a> {
+    city: &'a City,
+    vases: &'a [(usize, Vec<[f64; 5]>)],
+}
+
+impl GreenLand for Land<'_> {
+    fn buildings(&self) -> &Buildings {
+        &self.city.buildings
+    }
+
+    fn vases(&self, tile: usize) -> Option<&[[f64; 5]]> {
+        self.vases.iter().find(|known| known.0 == tile).map(|known| known.1.as_slice())
+    }
+
+    /// Газоны полосами наискосок.
+    fn is_lawn(&self, x: f64, y: f64) -> bool {
+        (((x + y * 0.3) / 23.0).floor() + ((y - x * 0.2) / 31.0).floor()) % 3.0 != 0.0
+    }
 }
 
 /// Прогулка, те же случайные числа в том же порядке, что в скрипте.
@@ -117,9 +133,7 @@ impl<'a> Walk<'a> {
 
     fn step(&mut self, quality: usize) {
         self.scene.graphics.settings.choose(Setting::Trees, quality as f64, 2);
-        let vases = &self.vases;
-        let find = |tile: usize| vases.iter().find(|known| known.0 == tile).map(|known| known.1.as_slice());
-        let land = GreenLand { city: self.city, vases: &find, is_lawn: &is_lawn };
+        let land = Land { city: self.city, vases: &self.vases };
         let moment = GreenMoment { view: &self.view, land: &land, now: self.now, is_smooth: false };
         self.greenery.lay_out(&mut self.scene, &moment);
         self.note();

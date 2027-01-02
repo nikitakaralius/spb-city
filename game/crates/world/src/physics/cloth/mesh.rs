@@ -25,6 +25,14 @@ pub struct ClothMesh {
     pub changed: Range<usize>,
     /// Какие-то части появились или пропали.
     pub(super) needs_reindex: bool,
+    changes: ClothChanges,
+}
+
+/// Что, кроме мест вершин, залить на видеокарту.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ClothChanges {
+    pub indices: bool,
+    pub uvs: bool,
 }
 
 impl ClothMesh {
@@ -40,11 +48,22 @@ impl ClothMesh {
             origin: [0.0; 2],
             changed: 0..0,
             needs_reindex: true,
+            changes: ClothChanges::default(),
         }
     }
 
     pub fn triangle_count(&self) -> usize {
         self.indices.len() / 3
+    }
+
+    /// Сколько индексов у всей ткани.
+    pub fn index_capacity(&self) -> usize {
+        self.all_indices.len()
+    }
+
+    /// Что изменилось с прошлого вопроса.
+    pub fn take_changes(&mut self) -> ClothChanges {
+        std::mem::take(&mut self.changes)
     }
 
     pub(super) fn show(&mut self, part: &mut Part, is_shown: bool) {
@@ -54,6 +73,7 @@ impl ClothMesh {
 
     /// Рисует на полотне картинку из атласа.
     pub(super) fn set_art(&mut self, sheet: &Sheet, art: SheetArt, is_mirrored: bool) {
+        self.changes.uvs = true;
         let [x, y, width, height] = art.rect();
         let (columns, rows) = ((sheet.columns - 1) as f64, (sheet.rows - 1) as f64);
         for j in 0..sheet.rows {
@@ -83,6 +103,7 @@ impl ClothMesh {
         if !std::mem::take(&mut self.needs_reindex) {
             return;
         }
+        self.changes.indices = true;
         self.indices.clear();
         self.changed = self.positions.len()..0;
         for part in parts.filter(|part| part.is_shown) {

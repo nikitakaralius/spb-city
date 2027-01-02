@@ -19,6 +19,7 @@ use super::layout::{GreenLand, GreenTile, LayoutView, PlantLayout, tile_distance
 use super::leaves::add_falling_leaves;
 use super::plants::PlantKind;
 use super::trees::{TREE_SPECIES, build_tree};
+use crate::town::{TileGuest, TownTile};
 
 /// Общие значения шейдеров деревьев.
 #[derive(Debug)]
@@ -58,11 +59,21 @@ impl TreeUniforms {
 /// Один шаг зелени.
 pub struct GreenMoment<'a> {
     pub view: &'a FrameView,
-    pub land: &'a GreenLand<'a>,
+    pub land: &'a dyn GreenLand,
     /// Миллисекунды от начала игры.
     pub now: f64,
     /// Картинка кадра сглаживается четырьмя точками.
     pub is_smooth: bool,
+}
+
+impl TileGuest for Greenery {
+    fn settle(&mut self, scene: &mut Scene, tile: &TownTile) {
+        self.add_tile(scene, tile.index, tile.origin, &tile.plants);
+    }
+
+    fn leave(&mut self, tile: usize) {
+        self.remove_tile(tile);
+    }
 }
 
 /// Деревья, кусты, изгороди, плющ, клумбы и листопад.

@@ -17,7 +17,7 @@ use shared::motion::PlayerMode;
 use shared::random::Random;
 
 pub use art::{ATLAS_SIZE, SheetArt};
-pub use mesh::ClothMesh;
+pub use mesh::{ClothChanges, ClothMesh};
 pub use parts::{Installation, Mount, Sheet, Umbrella};
 
 use super::loose::{PlayerBody, PropTile, Street, TileKey};

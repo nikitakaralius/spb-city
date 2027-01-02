@@ -138,9 +138,10 @@ fn cell_hash(x: i32, y: i32) -> f64 {
     f64::from((mixed ^ ((mixed as u32) >> 16) as i32) as u32) / 4294967296.0
 }
 
-fn is_lawn(land: &dyn GrassLand, x: f64, y: f64) -> bool {
+/// Газон ли в точке карты. lawns: газоны плитки, как в [`GrassLand::lawns`].
+pub fn is_lawn<'a>(lawns: impl FnOnce(usize) -> Option<&'a [u8]>, x: f64, y: f64) -> bool {
     let Some(tile) = tile_index_at(x, y) else { return false };
-    let Some(mask) = land.lawns(tile) else { return false };
+    let Some(mask) = lawns(tile) else { return false };
     let left = CITY_MIN_X + (tile % TILE_COLUMNS) as f64 * TILE_SIZE;
     let bottom = CITY_MIN_Y + (tile / TILE_COLUMNS) as f64 * TILE_SIZE;
     let column = ((x - left) * MASK_SIDE / TILE_SIZE).floor();
@@ -264,7 +265,7 @@ impl GrassField {
             let x = (f64::from(grid_x) + 0.15 + 0.7 * jitter) * TUFT_STEP;
             let y = (f64::from(grid_y) + 0.15 + 0.7 * cell_hash(grid_x + 9, grid_y - 5)) * TUFT_STEP;
             let grows =
-                [(0.0, 0.0), (0.5, 0.0), (-0.5, 0.0), (0.0, 0.5), (0.0, -0.5)].iter().all(|(right, up)| is_lawn(land, x + right, y + up))
+                [(0.0, 0.0), (0.5, 0.0), (-0.5, 0.0), (0.0, 0.5), (0.0, -0.5)].iter().all(|(right, up)| is_lawn(|tile| land.lawns(tile), x + right, y + up))
                     && !roads.iter().any(|road| road.covers(x, y));
             let at = (slot * CELL_TUFTS + tuft) * 4;
             let (place, params) = (&mut self.places[at..at + 4], &mut self.params[at..at + 4]);

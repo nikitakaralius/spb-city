@@ -14,7 +14,7 @@ mod trellis;
 
 pub use foliage::PlantMesh;
 pub use garden::{GreenMoment, Greenery};
-pub use layout::GreenLand;
+pub use layout::{GreenLand, TownLand};
 pub use plants::PlantKind;
 pub use scatter::{PlantedTile, ScatteredPlant, scatter_plants};
 pub use trees::{TREE_SPECIES, TreeModel, build_tree, pick_tree_species};

@@ -27,7 +27,7 @@ use render::sky::{SkyLight, WeatherKind};
 use render::stage::Stage;
 use render::tiles::DrawnTile;
 use render::time_of_day::TimeOfDay;
-use shared::city::tile_index_at;
+use shared::city::{Buildings, tile_index_at};
 use shared::geometry::MeshBuilder;
 use shared::math::{Mat4, Vec3};
 use world::props::greenery::{GreenLand, GreenMoment, Greenery};
@@ -68,6 +68,23 @@ fn add_ground(scene: &mut Scene, [x, y]: [f64; 2]) {
     scene.add_mesh(geometry, (GENERIC_VERT, GENERIC_FRAG), &uniforms, &MaterialOptions::default());
 }
 
+/// Земля, где газон всюду.
+struct Land;
+
+impl GreenLand for Land {
+    fn buildings(&self) -> &Buildings {
+        &PLAN.city.buildings
+    }
+
+    fn vases(&self, tile: usize) -> Option<&[[f64; 5]]> {
+        TILES.iter().find(|tiles| tiles.1.tile == tile).map(|tiles| tiles.1.vases.as_slice())
+    }
+
+    fn is_lawn(&self, _: f64, _: f64) -> bool {
+        true
+    }
+}
+
 struct Garden {
     view: FrameView,
     greenery: Greenery,
@@ -86,9 +103,7 @@ impl FrameWorld for Garden {
     fn draw_underground(&mut self, _: &mut Stage, _: &mut PostPipeline, _: f64) {}
 
     fn update(&mut self, stage: &mut Stage, view: &FrameView, _: &Camera, _: f64) {
-        let vases = |tile: usize| TILES.iter().find(|tiles| tiles.1.tile == tile).map(|tiles| tiles.1.vases.as_slice());
-        let land = GreenLand { city: &PLAN.city, vases: &vases, is_lawn: &|_, _| true };
-        self.greenery.step(stage, &GreenMoment { view, land: &land, now: self.now, is_smooth: false });
+        self.greenery.step(stage, &GreenMoment { view, land: &Land, now: self.now, is_smooth: false });
     }
 }
 
