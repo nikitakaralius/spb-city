@@ -16,3 +16,8 @@ city.workspace = true
 sound.workspace = true
 canvas.workspace = true
 shared.workspace = true
+indexmap.workspace = true
+
+[dev-dependencies]
+pollster = "0.4"
+serde_json.workspace = true
