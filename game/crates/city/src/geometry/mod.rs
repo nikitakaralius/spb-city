@@ -1,4 +1,10 @@
 //! Полигоны, дома, крыши и дороги, сетки памятников до раскладки по клеткам.
 
+pub mod clip;
 pub mod mesh_processing;
+mod polygons;
+mod triangulation;
 pub mod wall_colors;
+
+pub use polygons::{add_upward_triangle, fill_polygon};
+pub use triangulation::triangulate;
