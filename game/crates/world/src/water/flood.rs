@@ -43,6 +43,11 @@ impl Default for Flood {
 }
 
 impl Flood {
+    /// Вода уже на улицах: так начинают по ссылке.
+    pub fn flooded() -> Self {
+        Self { water_level: FLOOD_WATER_LEVEL, is_flooding: true, ..Self::default() }
+    }
+
     pub fn water_level(&self) -> f64 {
         self.water_level
     }

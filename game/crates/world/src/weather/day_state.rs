@@ -29,6 +29,11 @@ impl DayState {
         &self.sky
     }
 
+    /// К какому небу всё идёт.
+    pub fn goal(&self) -> &Sky {
+        &self.goal
+    }
+
     pub fn is_raining(&self) -> bool {
         self.is_raining
     }

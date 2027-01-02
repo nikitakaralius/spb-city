@@ -1,0 +1,206 @@
+use crate::platform::{Clock, FileAnswer, Files, Job, Storage, Threads};
+use std::cell::RefCell;
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::{Arc, Mutex, PoisonError};
+use std::thread;
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
+
+/// Часы компьютера.
+#[derive(Debug)]
+pub struct SystemClock(Instant);
+
+impl Default for SystemClock {
+    fn default() -> Self {
+        Self(Instant::now())
+    }
+}
+
+impl Clock for SystemClock {
+    fn now(&self) -> f64 {
+        self.0.elapsed().as_secs_f64() * 1000.
+    }
+
+    fn date(&self) -> f64 {
+        SystemTime::now().duration_since(UNIX_EPOCH).map_or(0., |since| since.as_secs_f64() * 1000.)
+    }
+}
+
+/// Файлы игры в папке на диске.
+#[derive(Debug)]
+pub struct FolderFiles(PathBuf);
+
+impl FolderFiles {
+    /// Названная папка, иначе рядом с программой, иначе `client` в исходниках.
+    pub fn find(asked: Option<&str>) -> Result<Self, String> {
+        let beside = std::env::current_exe().ok().and_then(|program| Some(program.parent()?.to_owned()));
+        let places = match asked {
+            Some(folder) => vec![PathBuf::from(folder)],
+            None => beside
+                .into_iter()
+                .flat_map(|folder| [folder.join("../Resources"), folder.join("files")])
+                .chain([Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../client")])
+                .collect(),
+        };
+        let found = places.iter().find(|folder| folder.join("data/city.bin").is_file());
+        found.cloned().map(Self).ok_or_else(|| format!("Нет файла data/city.bin. Искал здесь: {places:?}"))
+    }
+
+    pub fn folder(&self) -> &Path {
+        &self.0
+    }
+}
+
+impl Files for FolderFiles {
+    fn read(&self, path: &str) -> FileAnswer {
+        match fs::read(self.0.join(path)) {
+            Ok(bytes) => FileAnswer::Ready(bytes.into()),
+            Err(error) => FileAnswer::Failed(error.to_string()),
+        }
+    }
+}
+
+/// Память игрока: один файл JSON в его папке программ.
+#[derive(Debug)]
+pub struct DiskStorage {
+    path: Option<PathBuf>,
+    values: RefCell<BTreeMap<String, String>>,
+}
+
+fn settings_folder() -> Option<PathBuf> {
+    let from = |name: &str| std::env::var_os(name).filter(|value| !value.is_empty()).map(PathBuf::from);
+    if cfg!(target_os = "macos") {
+        Some(from("HOME")?.join("Library/Application Support"))
+    } else if cfg!(windows) {
+        from("APPDATA")
+    } else {
+        from("XDG_DATA_HOME").or_else(|| Some(from("HOME")?.join(".local/share")))
+    }
+}
+
+impl DiskStorage {
+    pub fn open() -> Self {
+        Self::at(settings_folder().map(|folder| folder.join("spb-city/player.json")))
+    }
+
+    fn at(path: Option<PathBuf>) -> Self {
+        let text = path.as_ref().and_then(|path| fs::read_to_string(path).ok());
+        let values = text.and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default();
+        Self { path, values: RefCell::new(values) }
+    }
+
+    /// Пишет рядом и подменяет: оборванная запись не портит прежнюю.
+    fn save(&self) {
+        let Some(path) = &self.path else { return };
+        let write = || {
+            fs::create_dir_all(path.parent().unwrap_or(Path::new(".")))?;
+            let fresh = path.with_extension("new");
+            fs::write(&fresh, serde_json::to_string_pretty(&*self.values.borrow())?)?;
+            fs::rename(fresh, path)
+        };
+        if let Err(error) = write() {
+            eprintln!("Настройки не записались: {error}");
+        }
+    }
+}
+
+impl Storage for DiskStorage {
+    fn get(&self, key: &str) -> Option<String> {
+        self.values.borrow().get(key).cloned()
+    }
+
+    fn set(&self, key: &str, value: &str) {
+        let was = self.values.borrow_mut().insert(key.to_owned(), value.to_owned());
+        if was.as_deref() != Some(value) {
+            self.save();
+        }
+    }
+
+    fn remove(&self, key: &str) {
+        if self.values.borrow_mut().remove(key).is_some() {
+            self.save();
+        }
+    }
+}
+
+/// Потоки для плиток и памятников. Сами выходят, когда игра закрыта.
+#[derive(Debug)]
+pub struct ThreadPool {
+    jobs: Sender<Job>,
+    count: usize,
+}
+
+fn work(jobs: &Mutex<Receiver<Job>>) {
+    loop {
+        let job = jobs.lock().unwrap_or_else(PoisonError::into_inner).recv();
+        let Ok(job) = job else { return };
+        // сломанная работа не должна уносить с собой поток: ответа от неё просто не будет
+        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(job));
+    }
+}
+
+impl ThreadPool {
+    #[expect(clippy::new_without_default, reason = "запускает потоки: пусть это будет видно")]
+    pub fn new() -> Self {
+        let cores = thread::available_parallelism().map_or(4, usize::from);
+        // поток кадра и поток видеокарты остаются свободными
+        let count = cores.saturating_sub(2).clamp(1, 6);
+        let (jobs, queue) = channel();
+        let queue = Arc::new(Mutex::new(queue));
+        for number in 0..count {
+            let queue = Arc::clone(&queue);
+            thread::Builder::new().name(format!("город {number}")).spawn(move || work(&queue)).expect("потоки у системы есть");
+        }
+        Self { jobs, count }
+    }
+}
+
+impl Threads for ThreadPool {
+    fn count(&self) -> usize {
+        self.count
+    }
+
+    fn run(&self, job: Job) {
+        let _ = self.jobs.send(job);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn storage_reopened_remembers_choice() {
+        // Arrange
+        let path = std::env::temp_dir().join(format!("spb-city-{}/player.json", std::process::id()));
+        let storage = DiskStorage::at(Some(path.clone()));
+
+        // Act
+        storage.set("spbgr", "2");
+        storage.set("spbgs", "{}");
+        storage.remove("spbgs");
+
+        // Assert
+        let reopened = DiskStorage::at(Some(path.clone()));
+        fs::remove_dir_all(path.parent().expect("папка своя")).expect("папка только что создана");
+        assert_eq!((reopened.get("spbgr").as_deref(), reopened.get("spbgs")), (Some("2"), None));
+    }
+
+    #[test]
+    fn run_broken_job_keeps_pool_working() {
+        // Arrange
+        let pool = ThreadPool::new();
+        let (answers, received) = channel();
+
+        // Act
+        for _ in 0..pool.count() * 2 {
+            pool.run(Box::new(|| std::panic::resume_unwind(Box::new("так задумано"))));
+        }
+        pool.run(Box::new(move || answers.send(7).expect("ответа ждут")));
+
+        // Assert
+        assert_eq!(received.recv(), Ok(7));
+    }
+}

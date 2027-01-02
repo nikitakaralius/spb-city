@@ -1,0 +1,60 @@
+//! Вход для программы на компьютере: окно, снимок и замер.
+
+mod bench;
+mod capture;
+mod platform;
+mod shot;
+mod window;
+
+use crate::game::{Game, WindowSize, open_city};
+use crate::launch::{Command, HELP};
+use crate::platform::{Platform, ShortMemory};
+use gpu::draw::Renderer;
+use render::shared_uniforms::SharedUniforms;
+use std::process::ExitCode;
+use std::rc::Rc;
+
+pub use platform::{DiskStorage, FolderFiles, SystemClock, ThreadPool};
+
+/// Платформа этого компьютера. is_lasting: помнить выбор игрока между запусками.
+fn platform_of(command: &Command, is_lasting: bool) -> Result<Platform, String> {
+    Ok(Platform {
+        clock: Rc::new(SystemClock::default()),
+        files: Rc::new(FolderFiles::find(command.files.as_deref())?),
+        storage: if is_lasting { Rc::new(DiskStorage::open()) } else { Rc::new(ShortMemory::default()) },
+        threads: Rc::new(ThreadPool::new()),
+        is_mobile: false,
+    })
+}
+
+/// Игра без окна.
+fn hidden_game(command: &Command, size: (u32, u32)) -> Result<Game, String> {
+    let platform = platform_of(command, false)?;
+    let shared = SharedUniforms::default();
+    let renderer = pollster::block_on(Renderer::headless(size.0, size.1, shared.all())).map_err(|error| error.to_string())?;
+    let city = open_city(&*platform.files)?.ok_or("карта города не прочиталась")?;
+    let window = WindowSize { width: size.0.into(), height: size.1.into(), pixel_ratio: 1. };
+    Ok(Game::new(renderer, shared, city, platform, command.options.clone(), window))
+}
+
+fn run(command: &Command) -> Result<(), String> {
+    if command.is_help {
+        println!("{HELP}");
+        return Ok(());
+    }
+    match &command.shot {
+        Some(path) => shot::take(command, path),
+        None if command.options.is_bench && command.is_hidden => bench::run_hidden(command),
+        None => window::open(command),
+    }
+}
+
+pub fn main() -> ExitCode {
+    match Command::parse(std::env::args().skip(1)).and_then(|command| run(&command)) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(reason) => {
+            eprintln!("{reason}");
+            ExitCode::FAILURE
+        }
+    }
+}

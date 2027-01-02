@@ -109,11 +109,14 @@ dependencies = [
  "gpu",
  "indexmap",
  "play",
+ "png",
  "pollster",
  "render",
+ "serde",
  "serde_json",
  "shared",
  "sound",
+ "winit",
  "world",
 ]
 
