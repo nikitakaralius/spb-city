@@ -6,9 +6,7 @@ use shared::math::Vec3;
 use shared::motion::PlayerMode;
 use shared::random::SeededRandom;
 use world::physics::surroundings::Action;
-use world::player::{
-    Arrival, FlightStart, Input, Legs, Locomotion, Moment, Place, Player, PlayerEvent, RideSpot, TileShape,
-};
+use world::player::{Arrival, FlightStart, Input, Legs, Locomotion, Moment, Place, Player, PlayerEvent, RideSpot, TileShape};
 use world::traffic::trams::{StreetTrams, TramPlace, TramSection};
 
 use crate::street::{Built, Town, build_tiles, open_ground};
@@ -110,8 +108,7 @@ fn tram_place(plan: &Value, time: f64) -> TramPlace {
 
 fn ride_spot(plan: &Value, time: f64) -> RideSpot {
     let at = |name: &str| or(&plan[name], 0.0);
-    let place =
-        Place { x: at("x") + at("speed") * time, y: at("y") + sin(time) * 20.0, height: at("height") + at("climb") * time };
+    let place = Place { x: at("x") + at("speed") * time, y: at("y") + sin(time) * 20.0, height: at("height") + at("climb") * time };
     RideSpot {
         distance: plan["distance"].as_f64(),
         up: plan["up"].as_f64(),
@@ -220,10 +217,7 @@ impl Pass {
             "glide" => {
                 let start = &step["start"];
                 let part = |name: &str, other: f64| or(&start[name], other);
-                let usual = FlightStart::new(
-                    Place { x: part("x", 0.0), y: part("y", 0.0), height: part("height", 0.0) },
-                    part("yaw", 0.0),
-                );
+                let usual = FlightStart::new(Place { x: part("x", 0.0), y: part("y", 0.0), height: part("height", 0.0) }, part("yaw", 0.0));
                 let start = FlightStart {
                     speed: part("speed", usual.speed),
                     sink: part("sink", usual.sink),
@@ -388,10 +382,8 @@ fn step_same_input_follows_old_game() {
     let passes = reference["passes"].as_array().unwrap();
 
     // Act
-    let wrong: Vec<String> = passes
-        .iter()
-        .filter_map(|pass| walk_through(pass, &tiles).map(|text| format!("{}: {text}", pass["name"])))
-        .collect();
+    let wrong: Vec<String> =
+        passes.iter().filter_map(|pass| walk_through(pass, &tiles).map(|text| format!("{}: {text}", pass["name"]))).collect();
 
     // Assert
     assert!(wrong.is_empty(), "разошлись {} из {}:\n{}", wrong.len(), passes.len(), wrong.join("\n\n"));

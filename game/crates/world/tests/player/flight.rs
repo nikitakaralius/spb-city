@@ -184,8 +184,7 @@ fn fall_keys_held_carries_body_that_way() {
 #[test]
 fn fall_forward_looking_down_falls_faster_but_not_so_far() {
     // Act
-    let [level, down] =
-        [-0.2, -1.4].map(|gaze| end(&dive(&field(), -1.0, 320.0, FlightControls { gaze, ..keys(0.0, 1.0) })));
+    let [level, down] = [-0.2, -1.4].map(|gaze| end(&dive(&field(), -1.0, 320.0, FlightControls { gaze, ..keys(0.0, 1.0) })));
 
     // Assert
     assert!(down.time < level.time - 2.0 && down.flight.place.y < level.flight.place.y / 2.0);

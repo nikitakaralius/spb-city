@@ -2,8 +2,8 @@
 
 use city::tiles::Parapet;
 use world::player::{
-    Chase, ChaseView, Hull, OnParapet, Place, camera_behind, clear_share, drift, kept_after_landing, push_out_of_hulls,
-    resolve_parapets, run,
+    Chase, ChaseView, Hull, OnParapet, Place, camera_behind, clear_share, drift, kept_after_landing, push_out_of_hulls, resolve_parapets,
+    run,
 };
 
 const WALK: f64 = 4.2;
@@ -89,9 +89,7 @@ fn run_keys_released_stops_later_the_faster_he_ran() {
 
 #[test]
 fn run_turned_keeps_or_loses_speed_by_sharpness() {
-    for (wanted, slowest, time) in
-        [([0.0, -BATTLE_RUN], 0.0..=0.6, 0.65..=0.95), ([BATTLE_RUN, 0.0], 3.0..=6.0, 0.25..=0.55)]
-    {
+    for (wanted, slowest, time) in [([0.0, -BATTLE_RUN], 0.0..=0.6, 0.65..=0.95), ([BATTLE_RUN, 0.0], 3.0..=6.0, 0.25..=0.55)] {
         // Act
         let reached = reach([0.0, BATTLE_RUN], wanted, 1.0 / 60.0);
 
@@ -153,12 +151,8 @@ fn chase_wall_behind_then_open_sky_comes_close_at_once_and_draws_back_slowly() {
 #[test]
 fn camera_behind_looking_north_stands_south_and_above() {
     // Act
-    let level = camera_behind(
-        Place { x: 5.0, y: 5.0, height: 100.0 },
-        ChaseView { yaw: 0.0, pitch: 0.0, distance: 30.0, up: 4.0 },
-    );
-    let down =
-        camera_behind(Place { x: 0.0, y: 0.0, height: 0.0 }, ChaseView { yaw: 0.0, pitch: -0.5, distance: 10.0, up: 2.0 });
+    let level = camera_behind(Place { x: 5.0, y: 5.0, height: 100.0 }, ChaseView { yaw: 0.0, pitch: 0.0, distance: 30.0, up: 4.0 });
+    let down = camera_behind(Place { x: 0.0, y: 0.0, height: 0.0 }, ChaseView { yaw: 0.0, pitch: -0.5, distance: 10.0, up: 2.0 });
 
     // Assert
     assert_eq!(level, Place { x: 5.0, y: -25.0, height: 104.0 });
