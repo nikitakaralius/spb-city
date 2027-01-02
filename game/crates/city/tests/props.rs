@@ -4,16 +4,17 @@
 mod plan_kit;
 mod prop_space;
 
-use city::places::{YardPlot, furnish_yards};
+use canvas::Studio;
+use city::places::{FencedBuilding, YardPlot, build_railway_bridge, build_site_fences, draw_yards, find_yards, furnish_yards};
 use city::props::scatter::{
-    Playground, build_curb_snow, place_cafes, scatter_loose_props, scatter_playground_props, scatter_sidewalk_furniture,
+    Playground, StreetSpace, build_curb_snow, place_cafes, scatter_loose_props, scatter_playground_props, scatter_sidewalk_furniture,
     scatter_street_clutter,
 };
 use city::props::{Fences, KitSpots, LooseProp, Prop, SegmentGrid, StreetKit};
 use city::tiles::{TileMeshBuilder, road_segments, tile_origin};
 use plan_kit::{PLAN, assert_print};
-use prop_space::MadeUpSpace;
-use shared::city::{Road, TILE_COUNT};
+use prop_space::{MadeUpSpace, is_in_water};
+use shared::city::{Road, TILE_COUNT, tile_index_at};
 use shared::digest::{Dice, Digest};
 use shared::driving::obstacles::Corridor;
 
@@ -349,5 +350,62 @@ fn nearest_дорога_в_клетке_как_в_старой_игре() {
                 digest.numbers(&near.map_or(vec![], |near| vec![near.distance, f64::from(near.class)]));
             }
         }
+    });
+}
+
+fn yards_of_city() -> impl Iterator<Item = Vec<YardPlot>> {
+    (0..TILE_COUNT).map(|tile| find_yards(tile_origin(tile), &MadeUpSpace::new(tile)))
+}
+
+#[test]
+fn find_yards_по_всему_городу_как_в_старой_игре() {
+    check("yards.found", |digest| {
+        let numbers = |yard: &YardPlot| [yard.at[0], yard.at[1], yard.yaw, yard.half[0], yard.half[1], yard.seed];
+        yards_of_city().flatten().for_each(|yard| _ = digest.numbers(&numbers(&yard)));
+    });
+}
+
+#[test]
+fn draw_yards_холст_получает_те_же_вызовы() {
+    // Arrange
+    let mut canvas = Studio::fingerprint().canvas(8, 8);
+
+    // Act
+    let yards = yards_of_city().filter(|yards| !yards.is_empty());
+    yards.for_each(|yards| draw_yards(&mut canvas, &yards, "rgb(255,0,0)", "rgb(0,0,255)"));
+
+    // Assert
+    check("yards.drawn", |digest| _ = digest.numbers(&canvas.get_image_data(0, 0, 8, 8).data));
+}
+
+/// Сетки всех плиток, где что-то построено.
+fn check_city(name: &str, new_mesh: fn() -> TileMeshBuilder, build: impl Fn(usize, &mut TileMeshBuilder)) {
+    check(name, |digest| {
+        for tile in 0..TILE_COUNT {
+            let mut mesh = new_mesh();
+            build(tile, &mut mesh);
+            if let Some(mesh) = mesh.finish() {
+                digest.number(tile as f64);
+                plan_kit::print_mesh(digest, &mesh);
+            }
+        }
+    });
+}
+
+#[test]
+fn build_railway_bridge_по_всему_городу_как_в_старой_игре() {
+    let is_water = |x: f64, y: f64| tile_index_at(x, y).is_some_and(|tile| is_in_water(tile, [x, y]));
+    check_city("railwayBridge", TileMeshBuilder::for_tile, |tile, mesh| build_railway_bridge(mesh, tile_origin(tile), is_water));
+}
+
+#[test]
+fn build_site_fences_вокруг_домов_как_в_старой_игре() {
+    check_city("siteFences", TileMeshBuilder::for_street, |tile, mesh| {
+        let space = MadeUpSpace::new(tile);
+        let first = PLAN.buildings_in(tile).start;
+        let height = || f64::from(PLAN.city.buildings.height_quarters[first]) / 4.0;
+        let find = |_| Some(FencedBuilding { outline: PLAN.rings_of(first).swap_remove(0), height: height() });
+        let is_blocked = |at| space.is_near_road(at, 0.2) || space.is_obstructed(at, 0.3);
+        build_site_fences(mesh, tile_origin(tile), find, is_blocked);
     });
 }

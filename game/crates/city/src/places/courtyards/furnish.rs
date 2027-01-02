@@ -1,29 +1,11 @@
-//! Дворы: что стоит на площадках и у стен.
-
 use std::f64::consts::PI;
 
 use shared::city::{TILE_SIZE, hash01};
 use shared::js::{atan2, cos, max, sin};
 
+use super::YardPlot;
 use crate::props::scatter::StreetSpace;
 use crate::props::{Prop, StreetKit};
-
-/// Площадка двора.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct YardPlot {
-    pub at: [f64; 2],
-    pub yaw: f64,
-    /// Половины длины и ширины.
-    pub half: [f64; 2],
-    pub seed: f64,
-}
-
-impl YardPlot {
-    fn point(&self, along: f64, across: f64) -> [f64; 2] {
-        let (c, s) = (cos(self.yaw), sin(self.yaw));
-        [self.at[0] + c * along - s * across, self.at[1] + s * along + c * across]
-    }
-}
 
 /// Луч до стены и её поворот.
 struct NearWall {

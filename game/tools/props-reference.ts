@@ -1,6 +1,7 @@
 /** Снимает отпечатки предметов улиц и дворов. Кладёт в crates/city/tests/props.json. */
 import { writeFileSync } from 'node:fs';
-import { createYardKit, furnishYards } from '../../client/src/engine/worker/places/courtyards.ts';
+import { createYardFinder, createYardKit, drawYardsOnMap, furnishYards } from '../../client/src/engine/worker/places/courtyards.ts';
+import { buildRailwayBridge, buildSiteFences } from '../../client/src/engine/worker/places/construction-works.ts';
 import { createLooseKit, scatterLooseProps } from '../../client/src/engine/worker/props/loose-placement.ts';
 import { createStreetKit, scatterStreetClutter } from '../../client/src/engine/worker/props/street-clutter.ts';
 import { extendStreetKit } from '../../client/src/engine/worker/props/sidewalk-furniture/extend-street-kit.ts';
@@ -13,9 +14,11 @@ import { parkingSide } from '../../client/src/engine/shared/traffic/lanes.ts';
 import { vectorLength } from '../../client/src/engine/shared/math/vector-length.ts';
 import { addBox } from '../../client/src/engine/worker/geometry/facades.ts';
 import { collectObstacleCells } from '../../client/src/engine/worker/tiles/obstacle-cells.ts';
+import { isInPond } from '../../client/src/engine/worker/tiles/ground-mask.ts';
 import { roadClear } from '../../client/src/engine/worker/tiles/street.ts';
-import { roadSegmentsAt, SubTileMeshBuilder, TileMeshBuilder } from '../../client/src/engine/worker/tiles/tile-geometry.ts';
+import { buildingRings, roadSegmentsAt, SubTileMeshBuilder, TileMeshBuilder } from '../../client/src/engine/worker/tiles/tile-geometry.ts';
 import { createDice } from './lib/digest.ts';
+import { FakeCanvas } from './lib/fake-canvas.ts';
 import { createPrints } from './lib/prints.ts';
 import { openWorkerCity } from './lib/worker-city.ts';
 
@@ -189,5 +192,55 @@ record('roadGrid', (digest) => {
   }
 });
 
+const findYards = (tile: number) => {
+  const [originX, originY] = originOf(tile);
+  const space = openSpace(tile);
+  return createYardFinder({
+    hash: hash01,
+    tileSize: 500,
+    hits: { hitsSquare: (_, x, y, half) => space.obstructed(x, y, half / 8), ray: (_, x, y, dirX, dirY, reach, minHeight) => space.ray(x + minHeight, y, dirX, dirY, reach) },
+    inWat: (_, x, y) => isInPond(tile, x, y),
+    far: (x, y) => { const distance = vectorLength(x + 250, y + 250); return distance > 4600 || distance < 1500; },
+    free: () => (x, y, gap) => space.nearRoad(x, y, gap),
+    busy: () => (x, y, radius) => space.obstructed(x, y, radius / 30),
+  })(tile, originX, originY);
+};
+const YARD_TILES = Array.from({ length: 65 * 67 }, (_, tile) => tile).filter((tile) => findYards(tile).length);
+record('yards.found', (digest) => {
+  for (const tile of YARD_TILES) for (const yard of findYards(tile)) digest.numbers(yard);
+});
+record('yards.drawn', (digest) => {
+  const canvas = new FakeCanvas(8, 8);
+  const context = canvas.getContext('2d')!;
+  for (const tile of YARD_TILES) drawYardsOnMap(context, findYards(tile), 'rgb(255,0,0)', 'rgb(0,0,255)');
+  digest.numbers(context.getImageData(0, 0, 8, 8).data);
+});
+record('railwayBridge', (digest) => {
+  for (let tile = 0; tile < 65 * 67; tile++) {
+    const [originX, originY] = originOf(tile);
+    const mesh = new TileMeshBuilder();
+    buildRailwayBridge(mesh, addBox, { originX, originY, tileSize: 500, wet: (x, y) => isInPond(Math.floor((x + 15000) / 500) + Math.floor((y + 17000) / 500) * 65, x, y) });
+    const built = mesh.out([]);
+    if (built) digest.number(tile).numbers(built.positions).numbers(built.normals).numbers(built.colors).numbers(built.uvs).numbers(built.indices);
+  }
+});
+record('siteFences', (digest) => {
+  for (let tile = 0; tile < 65 * 67; tile++) {
+    const [originX, originY] = originOf(tile);
+    const space = openSpace(tile);
+    const mesh = new SubTileMeshBuilder();
+    const first = plan.workerCity.buildings.firstInTile[tile];
+    buildSiteFences(mesh, addBox, {
+      originX, originY, tileSize: 500,
+      road: (x, y) => space.nearRoad(x, y, 0.2),
+      busy: (x, y, radius) => space.obstructed(x, y, radius),
+      find: () => ({ outline: buildingRings(first)[0] as number[], height: plan.workerCity.buildings.heightQuarters[first] / 4 }),
+    });
+    const built = mesh.out([]);
+    if (built) digest.number(tile).numbers(built.positions).numbers(built.normals).numbers(built.colors).numbers(built.uvs).numbers(built.indices);
+  }
+});
+
 writeFileSync(new URL('../crates/city/tests/props.json', import.meta.url), JSON.stringify(prints, null, 2) + '\n');
-console.log(`отпечатков: ${Object.keys(prints).length}`);
+if (YARD_TILES.length < 20) throw new Error('дворов слишком мало для сверки');
+console.log(`отпечатков: ${Object.keys(prints).length}, плиток с дворами: ${YARD_TILES.length}`);
