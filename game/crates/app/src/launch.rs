@@ -166,6 +166,8 @@ pub struct Command {
     pub shot: Option<String>,
     /// `--frames`: сколько кадров нарисовать после загрузки перед снимком
     pub frames: Option<u32>,
+    /// `--press`: что нажать по очереди перед снимком, каждую секунду
+    pub keys: Vec<String>,
     /// размер картинки или окна
     pub size: Option<(u32, u32)>,
     /// `--hidden`: замер без окна
@@ -193,6 +195,7 @@ pub const HELP: &str = "Петербург
   --size ШxВ                   размер картинки или окна
   --shot файл.png              снять кадр без окна и выйти
   --frames число               сколько кадров нарисовать перед снимком
+  --press KeyF,Tab             что нажать по очереди перед снимком, раз в секунду
   --bench                      минутный проезд; в конце строка JSON
   --hidden                     замер без окна
   --files папка                где лежат data, models и sounds
@@ -270,6 +273,7 @@ impl Command {
                 }
                 "shot" => command.shot = Some(value()?),
                 "frames" => command.frames = Some(value()?.parse().map_err(|_| "--frames: нужно целое число".to_owned())?),
+                "press" => command.keys = value()?.split(',').map(str::to_owned).collect(),
                 "hidden" => command.is_hidden = true,
                 "files" => command.files = Some(value()?),
                 _ => return Err(format!("Не понимаю --{name}, есть --help")),

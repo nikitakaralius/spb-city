@@ -1,4 +1,5 @@
 mod look;
+mod panel;
 
 use crate::input::InputEvent;
 use crate::part::{Part, Setup};

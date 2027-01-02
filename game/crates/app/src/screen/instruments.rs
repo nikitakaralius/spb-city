@@ -131,9 +131,9 @@ impl Instruments {
         if is_clear {
             people::show_names(desk, &shown.names);
             shot::show_wounded(desk, &shown.wounded);
-        }
-        if let Some(offer) = &shown.car_offer {
-            car::show_offer(desk, offer);
+            if let Some(offer) = &shown.car_offer {
+                car::show_offer(desk, offer);
+            }
         }
     }
 

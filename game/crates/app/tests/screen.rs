@@ -1,0 +1,120 @@
+//! Экран внутри игры: что нажали, то и случилось.
+
+use app::game::Game;
+use app::input::{InputEvent, MouseButton};
+use app::launch::Command;
+use app::native::hidden_game;
+use app::screen::pages::Page;
+use play::net::nickname;
+use render::sky::WeatherKind;
+use render::time_of_day::TimeOfDay;
+use shared::motion::PlayerMode;
+
+const SIZE: (u32, u32) = (1280, 720);
+
+fn open(args: &str) -> Game {
+    let line = format!("--mute --seed 1 --time day --weather clear {args}");
+    let command = Command::parse(line.split_whitespace().map(str::to_owned)).expect("строка запуска верная");
+    hidden_game(&command, SIZE, false).expect("видеокарта и карта города на месте")
+}
+
+fn draw(game: &mut Game, frames: u32) {
+    for _ in 0..frames {
+        let now = game.world.moment.now + 1000. / 60.;
+        game.step(now, 1. / 60.);
+        game.stage.renderer.read_frame();
+    }
+}
+
+fn press(game: &mut Game, code: &str) {
+    game.handle(&InputEvent::KeyDown { code: code.into(), is_repeat: false });
+    game.handle(&InputEvent::KeyUp { code: code.into() });
+    draw(game, 1);
+}
+
+fn click(game: &mut Game, x: f64, y: f64) {
+    game.handle(&InputEvent::Point { x, y });
+    game.handle(&InputEvent::MouseDown(MouseButton::Left));
+    game.handle(&InputEvent::MouseUp(MouseButton::Left));
+    draw(game, 1);
+}
+
+#[test]
+fn press_tab_opens_menu_and_gives_mouse_back() {
+    // Arrange
+    let mut game = open("--screen game");
+    game.world.input.wants_capture = true;
+    draw(&mut game, 1);
+
+    // Act
+    press(&mut game, "Tab");
+    let in_menu = (game.world.screen.page(), game.world.input.wants_capture);
+    press(&mut game, "Tab");
+
+    // Assert
+    assert_eq!(in_menu, (Page::Menu, false));
+    assert_eq!((game.world.screen.page(), game.world.input.wants_capture), (Page::Game, true));
+}
+
+#[test]
+fn press_city_keys_change_time_weather_and_water() {
+    // Arrange
+    let mut game = open("--screen game");
+    draw(&mut game, 1);
+
+    // Act
+    press(&mut game, "KeyT");
+    press(&mut game, "KeyR");
+    press(&mut game, "KeyU");
+    press(&mut game, "KeyN");
+
+    // Assert
+    let outdoors = &game.world.outdoors;
+    assert_ne!(outdoors.day.time(), TimeOfDay::Day);
+    assert_ne!(outdoors.weather(), WeatherKind::Clear);
+    assert!(outdoors.flood.is_flooding());
+    assert!(game.world.ground.palace_bridge.is_raising());
+}
+
+#[test]
+fn click_open_map_moves_player_there() {
+    // Arrange
+    let mut game = open("--screen game");
+    draw(&mut game, 1);
+    let from = [game.world.player.x, game.world.player.y];
+    press(&mut game, "KeyM");
+    let was_open = game.world.is_map_open;
+
+    // Act
+    click(&mut game, 740., 360.);
+    draw(&mut game, 1);
+
+    // Assert
+    let player = &game.world.player;
+    assert!(was_open && !game.world.is_map_open);
+    assert!(player.x > from[0] + 20. && (player.y - from[1]).abs() < 1., "перенесли из {from:?} в {:?}", [player.x, player.y]);
+    assert_eq!(player.mode, PlayerMode::Walk);
+}
+
+#[test]
+fn press_play_while_loading_waits_and_then_remembers_name() {
+    // Arrange
+    let mut game = open("--screen start");
+    draw(&mut game, 1);
+
+    // Act
+    click(&mut game, 640., 564.);
+    press(&mut game, "Enter");
+    let too_early = game.world.screen.page();
+    game.world.left = 0;
+    draw(&mut game, 1);
+    click(&mut game, 640., 564.);
+    game.handle(&InputEvent::Text("Никита".into()));
+    press(&mut game, "Enter");
+
+    // Assert
+    assert_eq!(too_early, Page::Start);
+    assert_eq!(game.world.screen.page(), Page::Game);
+    assert!(!game.world.holds_veil);
+    assert_eq!(game.world.platform.storage.get(nickname::KEY).as_deref(), Some("Никита"));
+}

@@ -1,6 +1,7 @@
 use crate::input::{InputEvent, MouseButton};
 use crate::launch::{FirstPage, StartPlace};
 use crate::part::{Part, Setup};
+use crate::parts::car::Car;
 use crate::screen::command::Command;
 use crate::screen::desk::Desk;
 use crate::screen::draw::{Ink, WHITE};
@@ -31,8 +32,6 @@ use shared::view::CameraMatrices;
 const CREDIT: &str = "© участники OpenStreetMap";
 /// Кадры считают столько миллисекунд.
 const COUNT_TIME: f64 = 500.;
-/// Машина, пока часть машин не назвала свою.
-const FIRST_CAR: &str = "classic";
 /// Вода ниже этого: замёрзшая река, наводнения нет.
 const CALM_WATER: f64 = -1.;
 
@@ -110,6 +109,11 @@ impl Screen {
 
     pub fn page(&self) -> Page {
         self.pages.page()
+    }
+
+    /// Камера последнего кадра: по ней ставят метки.
+    pub const fn camera(&self) -> &CameraMatrices {
+        &self.camera
     }
 
     fn has_card(&self) -> bool {
@@ -258,7 +262,7 @@ fn lay_out(world: &mut World, stage: &mut Stage) {
         weather: outdoors.weather(),
         is_flooding: outdoors.flood.is_flooding(),
         is_frozen: matches!(outdoors.day.time(), TimeOfDay::Winter | TimeOfDay::Frost) && outdoors.flood.water_level() < CALM_WATER,
-        car: shown.car.unwrap_or(FIRST_CAR),
+        car: shown.car.unwrap_or_default(),
         volume: volume.level,
         is_sound_on: volume.is_on,
     };
@@ -348,6 +352,7 @@ impl Part for Screen {
     }
 
     fn step(world: &mut World, _: &mut Stage, _: f64) {
+        Car::report(world);
         let processor = world.pacer.cpu_time();
         world.screen.counter.count(world.moment.now, processor);
         for command in std::mem::take(&mut world.screen.asked) {
