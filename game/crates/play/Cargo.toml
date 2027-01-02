@@ -13,3 +13,7 @@ render.workspace = true
 gpu.workspace = true
 sound.workspace = true
 shared.workspace = true
+bytemuck.workspace = true
+indexmap.workspace = true
+serde.workspace = true
+serde_json.workspace = true
