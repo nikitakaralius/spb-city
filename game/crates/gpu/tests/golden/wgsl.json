@@ -1,0 +1,360 @@
+{
+ "shared": [
+  [
+   "uSun",
+   "vec3f",
+   0
+  ],
+  [
+   "uSunC",
+   "vec3f",
+   0
+  ],
+  [
+   "uAmbT",
+   "vec3f",
+   0
+  ],
+  [
+   "uAmbB",
+   "vec3f",
+   0
+  ],
+  [
+   "uZen",
+   "vec3f",
+   0
+  ],
+  [
+   "uHor",
+   "vec3f",
+   0
+  ],
+  [
+   "uGlow",
+   "vec3f",
+   0
+  ],
+  [
+   "uHr2",
+   "vec3f",
+   0
+  ],
+  [
+   "uCtO",
+   "vec4f",
+   0
+  ],
+  [
+   "uGi",
+   "f32",
+   0
+  ],
+  [
+   "uShm",
+   "f32",
+   0
+  ],
+  [
+   "uCam",
+   "vec3f",
+   0
+  ],
+  [
+   "uNight",
+   "f32",
+   0
+  ],
+  [
+   "uWinter",
+   "f32",
+   0
+  ],
+  [
+   "uAut",
+   "f32",
+   0
+  ],
+  [
+   "uWet",
+   "f32",
+   0
+  ],
+  [
+   "uPud",
+   "f32",
+   0
+  ],
+  [
+   "uCar",
+   "vec4f",
+   0
+  ],
+  [
+   "uSir",
+   "vec4f",
+   0
+  ],
+  [
+   "uTime",
+   "f32",
+   0
+  ],
+  [
+   "uWl",
+   "f32",
+   0
+  ],
+  [
+   "uCab",
+   "vec4f",
+   0
+  ],
+  [
+   "uClip",
+   "f32",
+   0
+  ],
+  [
+   "uLit",
+   "f32",
+   0
+  ],
+  [
+   "uM0",
+   "mat4x4f",
+   0
+  ],
+  [
+   "uM1",
+   "mat4x4f",
+   0
+  ],
+  [
+   "uM2",
+   "mat4x4f",
+   0
+  ],
+  [
+   "uTx",
+   "vec3f",
+   0
+  ],
+  [
+   "uLampO",
+   "vec3f",
+   0
+  ],
+  [
+   "uFwC",
+   "vec3f",
+   0
+  ],
+  [
+   "uFwP",
+   "vec3f",
+   0
+  ],
+  [
+   "uLampG",
+   "vec3f",
+   0
+  ],
+  [
+   "uMq",
+   "f32",
+   0
+  ],
+  [
+   "uVP",
+   "mat4x4f",
+   0
+  ],
+  [
+   "uIVP",
+   "mat4x4f",
+   0
+  ],
+  [
+   "uCloud",
+   "f32",
+   0
+  ],
+  [
+   "uFast",
+   "f32",
+   0
+  ],
+  [
+   "uFr",
+   "f32",
+   0
+  ],
+  [
+   "uRes",
+   "vec2f",
+   0
+  ],
+  [
+   "uRon",
+   "f32",
+   0
+  ],
+  [
+   "uSsr",
+   "f32",
+   0
+  ],
+  [
+   "uLs",
+   "vec4f",
+   10
+  ],
+  [
+   "uRasS",
+   "vec2f",
+   0
+  ],
+  [
+   "uHole",
+   "vec2f",
+   0
+  ],
+  [
+   "uPx",
+   "f32",
+   0
+  ],
+  [
+   "uSt",
+   "vec4f",
+   0
+  ],
+  [
+   "uCa",
+   "vec3f",
+   0
+  ],
+  [
+   "uCb",
+   "vec3f",
+   0
+  ],
+  [
+   "uCx",
+   "vec2f",
+   0
+  ],
+  [
+   "uWx",
+   "vec4f",
+   0
+  ],
+  [
+   "uWind",
+   "vec3f",
+   0
+  ],
+  [
+   "uWsh",
+   "vec2f",
+   0
+  ],
+  [
+   "uPour",
+   "f32",
+   0
+  ],
+  [
+   "uSnow",
+   "f32",
+   0
+  ],
+  [
+   "uGy",
+   "f32",
+   0
+  ],
+  [
+   "uBolt",
+   "vec4f",
+   0
+  ],
+  [
+   "uClP",
+   "vec4f",
+   0
+  ],
+  [
+   "uDrop",
+   "f32",
+   0
+  ]
+ ],
+ "pairs": {
+  "battle/air/shaders/canopy.vert.wgsl": "b1e7c7575dfc7ad19ffba85ebefe94ee5faa39ab",
+  "battle/air/shaders/plane.vert.wgsl": "909ba20d87f19dcc7827ee95929334c4ae465212",
+  "battle/air/shaders/propeller-disc.vert.wgsl": "3b154d57d0c4f183b529ce8f455e64cdc0d29d6d",
+  "battle/scooters/shaders/scooter.vert.wgsl": "e06e839050d9c562242fb7343541cd668744624e",
+  "battle/zone/shaders/wall.vert.wgsl": "be84e9f0a0c59916dd5a8f9e02f64ee8fb3f57fc",
+  "car/shaders/skid.vert.wgsl": "e7cbd055bf01506759f8c887da517d15f9b39d09",
+  "engine/page/boot/startup/shaders/lamp-glow.vert.wgsl": "c75e821fdcc6864ceac38c7e4db299ffc196ccce",
+  "engine/page/driving/shaders/physical-vehicle.vert.wgsl": "f66b62c031a86c79a549577c3c2a33ec8e9371f9",
+  "engine/page/people/crowd/create-crowd/shaders/breath.vert.wgsl": "35c39c7d8091ad15bac50dd1abec1db14225b302",
+  "engine/page/people/crowd/create-crowd/shaders/crowd.vert.wgsl": "7d9a45e6225693f180dcde6450bf1a4070adf6f0",
+  "engine/page/people/shaders/person.vert.wgsl": "58f457672b2853765f5b1e6d3a988e3666ca6b55",
+  "engine/page/places/park-animals/shaders/animal.vert.wgsl": "a7d7a37e595935ecde2103b2524faad58c080f73",
+  "engine/page/player/shaders/cabin.vert.wgsl": "7278b4ef0c5f618309910271ec5381d4009bba6f",
+  "engine/page/player/shaders/windshield.vert.wgsl": "68072e906941357203dcc9541b8c7750af2d49a7",
+  "engine/page/props/shaders/falling-leaf.vert.wgsl": "51941ebe07715b3c4b29e5c820aec1c77abc882a",
+  "engine/page/props/shaders/grass.vert.wgsl": "d4f9943583df960631c6e6e747174a0e4a25c37b",
+  "engine/page/props/shaders/tree-impostor.vert.wgsl": "ac213b15929e61d0df93eb00935d0eb088293b7e",
+  "engine/page/props/shaders/tree.vert.wgsl": "b5df82b014d5feb3362b92871406d698bb5e7b27",
+  "engine/page/render/new-year-lights/shaders/tree-garland.vert.wgsl": "58d92d654c4f68766646d1546ad5993d06217d85",
+  "engine/page/render/night-lights/create-night-lights/shaders/far-car-lights.vert.wgsl": "86156f7bd1d306950c899f75b51473b589b543d1",
+  "engine/page/render/night-lights/create-night-lights/shaders/lamp-beam.vert.wgsl": "5e8d599ddae23ce8cf16225c4527d537645f4ffd",
+  "engine/page/render/night-lights/create-night-lights/shaders/lamp-map.vert.wgsl": "f956b75a0cfcb3c0ae62f85c32b08a7293b143dd",
+  "engine/page/render/night-lights/create-night-lights/shaders/searchlight.vert.wgsl": "401bc91a5f6c8e72fef7df4fbc4306df76251256",
+  "engine/page/render/night-lights/create-night-lights/shaders/street-lamp.vert.wgsl": "e66ef8fd5825bdc1671ae7d5ebc175cf828d5ff8",
+  "engine/page/render/night-lights/create-night-lights/shaders/tower-light.vert.wgsl": "992a76310a7d82c21122c5b9a5f17d6061f90c99",
+  "engine/page/render/night-lights/create-night-lights/shaders/wall-sign.vert.wgsl": "699f64e922aab500f1c3a24f8928ba25fa30baff",
+  "engine/page/render/night-lights/create-night-lights/shaders/water-glint.vert.wgsl": "36a8ec83dc24a7fafe69556fbefd15ae35dc67d9",
+  "engine/page/render/shaders/bake-triangle.vert.wgsl": "16b61fa3ceb989a7956000cf425c520f38e55b05",
+  "engine/page/render/shaders/exposure.vert.wgsl": "249b499115f2093a32706d8c3af22a96e0ddbdfc",
+  "engine/page/render/shaders/particle.vert.wgsl": "f0f737c88f9b530c10f0c6a50bde973df66ede43",
+  "engine/page/render/shaders/top-down-quad.vert.wgsl": "249b499115f2093a32706d8c3af22a96e0ddbdfc",
+  "engine/page/shaders/clouds/aerial-cloud.vert.wgsl": "f692cead05c9e7362bdc61782d39d065b71a53a6",
+  "engine/page/shaders/far-city.vert.wgsl": "40ea37997f06e840945d8c0d45c12933824ccbc6",
+  "engine/page/shaders/far-lite/far-detail.vert.wgsl": "982f85c2a25d8ead5c09eda5da8b14297779a9fc",
+  "engine/page/shaders/far-lite/far-facade.vert.wgsl": "e650375a01d7979aff125ef43a1daf2683041658",
+  "engine/page/shaders/firework.vert.wgsl": "64791aca07a15f11cb66bcbaa1662dfad586f1e1",
+  "engine/page/shaders/post-effects/composite.vert.wgsl": "ca7bcb4f1c340e5f615157854bb36791e6f50320",
+  "engine/page/shaders/postprocess/screen.vert.wgsl": "249b499115f2093a32706d8c3af22a96e0ddbdfc",
+  "engine/page/shaders/precipitation/lightning.vert.wgsl": "101f1a4c5d7b83655410cedeed037799fe82fb29",
+  "engine/page/shaders/precipitation/rain-splash.vert.wgsl": "15b4970174ef6f3b61eb1d74085219909563f2b8",
+  "engine/page/shaders/precipitation/rain.vert.wgsl": "6b07b2f0a70d29a21a2ad7018c9127a52ee4a45b",
+  "engine/page/shaders/precipitation/snow.vert.wgsl": "6a9dca68c2bdcfd004e923a0f464397c109efadc",
+  "engine/page/shaders/sky.vert.wgsl": "b6a63e6928a74a8f35675508d596e5230d980d9e",
+  "engine/page/shaders/surface/generic.vert.wgsl": "b82b2c6ef869298e15868aaa074e1aa4fc7ed524",
+  "engine/page/shaders/surface/instanced.vert.wgsl": "a44291721225e463ca2e89c8db809468fca2811b",
+  "engine/page/shaders/wall.vert.wgsl": "4011319753ded0115c2db35106ecbfcf31e2356d",
+  "engine/page/traffic/shaders/car-lights.vert.wgsl": "0e0f2449bbb1e10c562f921eb05d83dfc8bc2ec9",
+  "engine/page/traffic/shaders/car.vert.wgsl": "1003cd006c13bcf8dfbadc3390e07ecb28f7f285",
+  "engine/page/traffic/shaders/metro.vert.wgsl": "f61aea026bfa25e1e5e0d4aee90f9a35f6235a71",
+  "engine/page/water/shaders/shore-map.vert.wgsl": "c69508d6674cee78dfd3c2e939676adba9493509",
+  "engine/page/water/shaders/wake-field.vert.wgsl": "5992e9144aa4330896d8d45d9cf4f08c41994a19",
+  "engine/page/water/shaders/water.vert.wgsl": "ed96c678be51da63bc01d52763f671719a32d715",
+  "engine/page/water/spray/shaders/bow-wave.vert.wgsl": "55f07f74170fc8c08544f945540c22be8c14d94f",
+  "engine/page/water/spray/shaders/fountain-pool.vert.wgsl": "d1588057442c289b641c4fcf085f3fd1dcf6e244",
+  "engine/page/water/spray/shaders/fountain.vert.wgsl": "b92bff5ed574f6d72d98c69e24a45d95996a1b89",
+  "engine/page/water/spray/shaders/spray.vert.wgsl": "b334efe019565b0ad8f5c6bc7d1273703c455d2b",
+  "jet/burst.vert.wgsl": "da0ae0dfc423c0eac8a994a7d9f07094446752ae",
+  "weapon/crates/shaders/crate.vert.wgsl": "f2480d22ce7533284dbbc712bf44d28c09c65ab1",
+  "weapon/crates/shaders/find-glow.vert.wgsl": "f4e06881a5496895acd5de9a3a9ec519cfb8cc7a",
+  "weapon/shaders/shell.vert.wgsl": "afe2b8bb46d7575ecf2c5216d9782929e9a21ce8",
+  "weapon/shaders/sprite.vert.wgsl": "1aa2aed9eeb3f4f1c252bfd35593edadfc528f32",
+  "weapon/shaders/weapon.vert.wgsl": "0719f5e86cb8f4bcd1bab813fedd120ac5ec40aa",
+  "world/shaders/blood-pool.vert.wgsl": "c5b57077670fa9289af0285232620dd3925969cf",
+  "world/shaders/rope.vert.wgsl": "35de1c77505cc228e2306ec94460dd4e4e5c0f96"
+ }
+}

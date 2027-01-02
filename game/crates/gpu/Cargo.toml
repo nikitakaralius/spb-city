@@ -10,6 +10,24 @@ workspace = true
 [dependencies]
 shared.workspace = true
 bytemuck.workspace = true
-serde.workspace = true
-serde_json.workspace = true
 indexmap.workspace = true
+slotmap = "1.1"
+wgpu = { version = "31.0.1", default-features = false, features = ["wgsl", "std"] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+wgpu = { version = "31.0.1", default-features = false, features = ["metal", "vulkan", "dx12"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = "0.3.109"
+wasm-bindgen = "0.2.132"
+wgpu = { version = "31.0.1", default-features = false, features = ["webgpu"] }
+web-sys = { version = "0.3.109", features = ["OffscreenCanvas", "WebGl2RenderingContext", "console"] }
+
+[dev-dependencies]
+serde_json.workspace = true
+sha1 = "0.10"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+png = "0.18"
+pollster = "0.4"
+winit = "0.30"
