@@ -6,6 +6,7 @@ mod dodging;
 #[allow(dead_code)]
 mod golden;
 mod panic;
+mod screen;
 mod shooting;
 mod stage;
 mod street;
