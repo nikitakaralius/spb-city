@@ -16,9 +16,7 @@ const TOUCHING: f64 = 1.5;
 const AROUND: f64 = 14.0;
 const HORIZON: f64 = 220.0;
 
-/// Номер полицейской машины у того, кто её двигает.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct CarId(pub u64);
+pub use world::physics::standing::CarId;
 
 /// Тело полицейской машины.
 #[derive(Clone, Copy, Debug, PartialEq)]

@@ -3360,6 +3360,7 @@ version = "0.1.0"
 dependencies = [
  "city",
  "gpu",
+ "indexmap",
  "md5",
  "render",
  "serde_json",

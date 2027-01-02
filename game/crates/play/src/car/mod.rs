@@ -1,0 +1,27 @@
+//! Машина игрока и аварии: езда, камера, следы шин, разлёт от ударов.
+
+mod body_motion;
+mod camera;
+mod collision;
+mod crash;
+mod crash_effects;
+mod dash;
+mod finder;
+mod run_over;
+mod skid_marks;
+mod street;
+mod tire_traces;
+mod wheel;
+mod wrecks;
+
+pub use body_motion::{RoadGrip, rock, slide_on_road, sway};
+pub use camera::{CameraMode, CarCamera};
+pub use collision::{CIRCLE_RADIUS, CIRCLES, Solid, collide, step_outside};
+pub use crash::{Crash, CrashEvent, CrashMoment};
+pub use dash::Dash;
+pub use finder::{Advice, CarFinder, FoundCar, Offer, draw_found, draw_shared};
+pub use run_over::{Ahead, Bumper, Moving, People, run_over};
+pub use skid_marks::{SkidLayer, SkidMarks};
+pub use street::{CrashStreet, ParkedPlace, TrafficCar};
+pub use tire_traces::{Slips, TireTraces};
+pub use wheel::{Car, CarStep, shove_car};
