@@ -1,6 +1,7 @@
 use shared::js::{cos, hypot, sin};
 use shared::math::Vec3;
 use shared::random::Random;
+use world::traffic::models::VehicleKind;
 
 use super::patrol::{Cop, PoliceShot};
 use super::suspect::Fugitive;
@@ -24,7 +25,7 @@ pub struct PoliceCar {
     pub motion: Driven,
     pub height: f64,
     /// Модель машины и зерно её цвета.
-    pub kind: u32,
+    pub kind: VehicleKind,
     pub color_seed: f64,
     /// Мигалки и фары горят.
     pub is_lit: bool,

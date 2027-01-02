@@ -10,12 +10,20 @@ import { walk } from '../../client/src/net/gait.ts';
 import { createPeers } from '../../client/src/net/peers.ts';
 import { createTrack } from '../../client/src/net/track.ts';
 import { createBody } from '../../client/src/net/body/motion.ts';
+import { createGame } from '../../client/tests/support/game.ts';
 import { createDice, createDigest } from './lib/digest.ts';
+import type { PersonSpec } from '../../client/src/engine/page/places/scene-engine/stage.ts';
+import type { GuestTarget } from '../../client/src/people/targets.ts';
 import type { Body } from '../../client/src/net/body/motion.ts';
 import type { Held } from '../../client/src/net/body/arms.ts';
 import type { Walking } from '../../client/src/net/gait.ts';
 import type { Mode, Motion, ServerMessage, Stance, Weapon } from '../../client/src/net/protocol.ts';
 import type { Pose } from '../../client/src/engine/page/people/pose-library.ts';
+
+// Часть модулей старой игры при загрузке смотрит на страницу.
+Object.assign(globalThis, { location: new URL('https://example.invalid/') });
+const { PosedPerson } = await import('../../client/src/engine/page/people/skeleton.ts');
+const { createOfficers } = await import('../../client/src/net/officers.ts');
 
 type Dice = ReturnType<typeof createDice>;
 type Digest = ReturnType<typeof createDigest>;
@@ -160,6 +168,61 @@ const neighbors = group(['peers'], (_, digest, dice) => {
   }
 });
 
+/** Площадка без рисования в начале координат, повёрнута к зрителю, как в игре. Кости людей настоящие. */
+const buildPlace = (place: { build: (stage: object) => unknown }) => {
+  const [cos, sin] = [Math.cos(Math.PI), Math.sin(Math.PI)];
+  const people: InstanceType<typeof PosedPerson>[] = [];
+  const stage = {
+    people,
+    man(look: PersonSpec) {
+      people.push(new PosedPerson({ set() {} }, look));
+      return people.at(-1);
+    },
+    mesh() {},
+    panel() {},
+    paintTexture() {},
+    at: (x: number, y: number) => [x * cos + y * sin, x * sin - y * cos],
+    world: (x: number, z: number) => [x * cos + z * sin, x * sin - z * cos],
+  };
+  place.build(stage);
+  return stage;
+};
+
+/** Ниже этого фигуры ждут под землёй. */
+const DOWN = -10;
+
+const putTargets = (digest: Digest, targets: GuestTarget[]) => {
+  for (const { id, x, z, bottom, height, radius } of targets) digest.numbers([id as number, x, z, bottom, height, radius]);
+};
+
+/** Полицейские чужой погони: кости стоящих, целящихся и лежащих. */
+const officers = group(['officers'], (_, digest, dice) => {
+  const game = createGame({ sceneManager: { entries: [] }, still: [] });
+  let [now, falls] = [1000, 0];
+  const officers = createOfficers(game, { onFall: () => falls++, local: () => now } as Parameters<typeof createOfficers>[1]);
+  const cops = [1, 2, 3, 17].map((number) => ({ number, go: wanderer(dice, ['walk']) }));
+  for (let i = 0; i < 400; i++) {
+    if (i === 0 || dice.below(3) === 0)
+      officers.receive({ id: 7, officers: cops.map(({ number, go }) => ({ number, health: i % 90 < 60 || number > 2 ? 80 : 0, motion: packed(go()) })) } as Parameters<typeof officers.receive>[0]);
+    if (dice.below(15) === 0) officers.recoil(7, 1);
+    const dt = dice.between(0, 0.05);
+    now += dt * 1000;
+    if (i === 0) {
+      officers.step(now, 0);
+      game.sceneManager.entries[0].stage = buildPlace(game.sceneManager.entries[0].description as never) as never;
+    }
+    officers.step(now, dt);
+    (game.sceneManager.entries[0].stage as unknown as ReturnType<typeof buildPlace>).people.forEach((man, slot) => {
+      if (man.y < DOWN) return;
+      digest.numbers([slot]);
+      for (const bone of man.boneMatrices) digest.numbers(bone.elements);
+    });
+    putTargets(digest, officers.targets());
+    for (const { number } of cops) digest.numbers((officers.muzzle(7, number) as number[] | null) ?? []);
+    digest.numbers([falls]);
+  }
+});
+
 const path = new URL('../crates/play/tests/net/reference.json', import.meta.url);
-writeFileSync(path, `${JSON.stringify({ clocks, tracks, walks, deaths, neighbors }, null, 2)}\n`);
+writeFileSync(path, `${JSON.stringify({ clocks, tracks, walks, deaths, neighbors, officers }, null, 2)}\n`);
 console.log('готово');

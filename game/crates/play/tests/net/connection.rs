@@ -12,15 +12,15 @@ use play::net::protocol::*;
 use crate::support::welcome;
 
 #[derive(Default)]
-struct Wire {
-    sent: Vec<ClientMessage>,
+pub struct Wire {
+    pub sent: Vec<ClientMessage>,
     incoming: VecDeque<SocketEvent>,
     buffered: usize,
     closed: Option<Option<u16>>,
 }
 
 #[derive(Clone, Default)]
-struct Sockets {
+pub struct Sockets {
     opened: Rc<RefCell<Vec<Rc<RefCell<Wire>>>>>,
     tickets: Rc<RefCell<u32>>,
 }
@@ -64,15 +64,15 @@ impl Sockets {
         self.opened.borrow().len()
     }
 
-    fn last(&self) -> Rc<RefCell<Wire>> {
+    pub fn last(&self) -> Rc<RefCell<Wire>> {
         Rc::clone(self.opened.borrow().last().unwrap())
     }
 
-    fn say(&self, message: &ServerMessage) {
+    pub fn say(&self, message: &ServerMessage) {
         self.last().borrow_mut().incoming.push_back(SocketEvent::Message(message.encode()));
     }
 
-    fn lose(&self) {
+    pub fn lose(&self) {
         self.last().borrow_mut().incoming.push_back(SocketEvent::Closed);
     }
 

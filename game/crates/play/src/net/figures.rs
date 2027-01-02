@@ -102,7 +102,7 @@ impl Figure<'_> {
     }
 
     /// В полёте и на самокате без оружия смотрит туда, куда движется. На самокате стоит выше земли.
-    fn actor(&self) -> Actor {
+    pub(super) fn actor(&self) -> Actor {
         let &Self { id, place, dead, lowered, .. } = self;
         let Movement { x, y, height, yaw, pitch, .. } = place;
         let turn = self.body.map_or(0.0, |body| body.turn);

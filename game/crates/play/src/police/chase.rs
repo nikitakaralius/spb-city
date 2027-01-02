@@ -14,13 +14,20 @@ use super::wanted::Wanted;
 use fleet::Fleet;
 use navigator::Navigator;
 use reinforcements::Reinforcements;
-use siren::Siren;
 
-pub use fleet::{Role, Unit};
+pub use fleet::{MODELS, Role, Unit};
 pub use obstacles::{is_free, obstacles_around};
-pub use siren::SirenSound;
+pub use siren::{Ear, Siren, SirenSound, lights_of, nearest_first};
 
 use crate::road::Roads;
+
+fn ear_of(beat: &Beat) -> Ear {
+    Ear { x: beat.player.x, y: beat.player.y, yaw: beat.player.yaw }
+}
+
+fn places_of(beat: &Beat, units: &[Unit]) -> impl Iterator<Item = [f64; 2]> {
+    units.iter().filter_map(|unit| Some(beat.world.car(unit.car)?.place()))
+}
 
 #[derive(Clone, Debug, Default)]
 pub struct Chase {
@@ -72,7 +79,8 @@ impl Chase {
             self.act(beat, wanted, number, dt);
         }
         let is_alarmed = self.is_alarmed(wanted);
-        self.siren.step(beat, is_alarmed, &self.fleet.units, dt)
+        let Self { siren, fleet, .. } = self;
+        siren.step(ear_of(beat), is_alarmed, places_of(beat, &fleet.units), dt)
     }
 
     fn is_alarmed(&self, wanted: &Wanted) -> bool {
@@ -81,9 +89,6 @@ impl Chase {
 
     /// Откуда светят две ближайшие машины, в осях сцены.
     pub fn lights(&self, beat: &Beat, wanted: &Wanted) -> Option<[[f64; 2]; 2]> {
-        let nearest = siren::nearest_first(beat, &self.fleet.units);
-        let (one, _) = *nearest.first().filter(|_| self.is_alarmed(wanted))?;
-        let (two, _) = *nearest.get(1).unwrap_or(&nearest[0]);
-        Some([one, two].map(|[x, y]| [x, -y]))
+        lights_of(ear_of(beat), places_of(beat, &self.fleet.units)).filter(|_| self.is_alarmed(wanted))
     }
 }

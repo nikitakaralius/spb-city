@@ -1,12 +1,15 @@
 use shared::js::{cos, sin};
 
+use world::traffic::models::VehicleKind;
+
 use crate::net::protocol::PlayerId;
 use crate::police::Beat;
 use crate::police::world::{CarId, PoliceCar, PoliceWorld};
 use crate::road::driver::Driven;
 
 /// Полицейские среди моделей машин: модель и зерно цвета.
-const MODELS: [(u32, f64); 2] = [(5, 0.9), (7, 0.8)];
+/// Полицейские машины среди моделей потока: модель и зерно цвета.
+pub const MODELS: [(VehicleKind, f64); 2] = [(VehicleKind::PoliceSedan, 0.9), (VehicleKind::PoliceCrossover, 0.8)];
 const SPEED: f64 = 15.0;
 /// Номера до него заняты пешими.
 const FIRST_NUMBER: u8 = 20;
