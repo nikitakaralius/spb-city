@@ -40,15 +40,18 @@ export const createDigest = () => {
       view.setFloat64(0, Number.isNaN(value) ? NaN : value);
       word(view.getUint32(0) & (Number.isNaN(value) ? 0xfff80000 : 0xffffffff));
       word(view.getUint32(4));
+      return digest;
     },
     numbers: (values: ArrayLike<number>) => {
       word(values.length);
       for (let i = 0; i < values.length; i++) digest.number(values[i]);
+      return digest;
     },
     text: (value: string) => {
       const bytes = new TextEncoder().encode(value);
       word(bytes.length);
       for (const byte of bytes) word(byte);
+      return digest;
     },
     get hex() {
       return a.toString(16).padStart(8, '0') + b.toString(16).padStart(8, '0');

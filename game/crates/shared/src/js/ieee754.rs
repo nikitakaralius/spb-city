@@ -632,7 +632,7 @@ pub fn tanh(x: f64) -> f64 {
 
 pub fn asinh(x: f64) -> f64 {
     let ix = magnitude(x);
-    if ix >= 0x7ff0_0000 || ix < 0x3e30_0000 {
+    if !(0x3e30_0000..0x7ff0_0000).contains(&ix) {
         return x;
     }
     let size = N(x.abs());
