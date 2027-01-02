@@ -144,11 +144,11 @@ pub fn tiles_around(x: f64, y: f64, far: f64, near: f64) -> Vec<TileJob> {
 }
 
 /// Все ли плитки вокруг точки собраны.
-pub fn are_tiles_ready(shelf: &impl TileShelf, x: f64, y: f64, far: f64, near: f64) -> bool {
+pub fn are_tiles_ready(has_tile: &dyn Fn(TileJob) -> bool, x: f64, y: f64, far: f64, near: f64) -> bool {
     tiles_in_square(x, y, far).all(|tile| {
         let [tile_x, tile_y] = tile_center(tile);
         let (dx, dy) = (tile_x - x, tile_y - y);
-        let has = |layer| shelf.has(TileJob { layer, tile });
+        let has = |layer| has_tile(TileJob { layer, tile });
         (length2(dx, dy) >= far || has(TileLayer::City)) && (square_distance(dx, dy) >= near || has(TileLayer::Detail))
     })
 }
@@ -400,28 +400,28 @@ impl Streaming {
             }
         }
     }
+}
 
-    /// На какое расстояние вокруг игрока город уже без дыр.
-    #[expect(clippy::approx_constant, reason = "в старой игре шаг угла записан четырьмя знаками")]
-    pub fn loaded_distance(&self, scene: &StreamScene<'_>, shelf: &impl TileShelf) -> f64 {
-        const STEP: f64 = 400.0;
-        const MARGIN: f64 = 420.0;
-        let view = scene.view;
-        let limit = scene.view_distance(view.eye_height);
-        let mut nearest_gap = 1e9;
-        for direction in 0..16 {
-            let angle = f64::from(direction) * 0.3927;
-            let mut distance = STEP;
-            while distance <= limit {
-                let (x, y) = (view.x + js::cos(angle) * distance, view.y + js::sin(angle) * distance);
-                let has = |tile| shelf.has(TileJob { layer: TileLayer::City, tile });
-                if tile_index_at(x, y).is_some_and(|tile| !has(tile)) {
-                    nearest_gap = js::min(nearest_gap, distance - MARGIN);
-                    break;
-                }
-                distance += STEP;
+/// На какое расстояние вокруг игрока город уже без дыр.
+#[expect(clippy::approx_constant, reason = "в старой игре шаг угла записан четырьмя знаками")]
+pub fn loaded_distance(scene: &StreamScene<'_>, has_tile: &dyn Fn(TileJob) -> bool) -> f64 {
+    const STEP: f64 = 400.0;
+    const MARGIN: f64 = 420.0;
+    let view = scene.view;
+    let limit = scene.view_distance(view.eye_height);
+    let mut nearest_gap = 1e9;
+    for direction in 0..16 {
+        let angle = f64::from(direction) * 0.3927;
+        let mut distance = STEP;
+        while distance <= limit {
+            let (x, y) = (view.x + js::cos(angle) * distance, view.y + js::sin(angle) * distance);
+            let has = |tile| has_tile(TileJob { layer: TileLayer::City, tile });
+            if tile_index_at(x, y).is_some_and(|tile| !has(tile)) {
+                nearest_gap = js::min(nearest_gap, distance - MARGIN);
+                break;
             }
+            distance += STEP;
         }
-        js::max(0.0, js::min(nearest_gap, limit - MARGIN))
     }
+    js::max(0.0, js::min(nearest_gap, limit - MARGIN))
 }

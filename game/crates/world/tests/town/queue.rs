@@ -4,7 +4,8 @@ use indexmap::IndexSet;
 use render::tiles::TileLayer;
 use shared::digest::{Dice, Digest};
 use world::town::{
-    BuiltTile, KeptPlace, StreamCenter, StreamScene, Streaming, TileBuilder, TileJob, TileShelf, are_tiles_ready, tiles_around,
+    BuiltTile, KeptPlace, StreamCenter, StreamScene, Streaming, TileBuilder, TileJob, TileShelf, are_tiles_ready, loaded_distance,
+    tiles_around,
 };
 
 use crate::kit::{Clock, Walker, print_of};
@@ -137,8 +138,9 @@ fn step_long_walk_orders_and_drops_same_tiles_as_old_game() {
         digest.numbers(&jobs).numbers(&std::mem::take(&mut shelf.dropped));
         digest.numbers(&[streaming.missing(), shelf.city.len(), shelf.detail.len()].map(|count| count as f64));
         if step % 20 == 0 {
-            let ready = [(520.0, 250.0), (1100.0, 400.0)].map(|(far, near)| f64::from(u8::from(are_tiles_ready(&shelf, x, y, far, near))));
-            digest.numbers(&[streaming.loaded_distance(&scene, &shelf), ready[0], ready[1]]);
+            let ready = [(520.0, 250.0), (1100.0, 400.0)]
+                .map(|(far, near)| f64::from(u8::from(are_tiles_ready(&|job| shelf.has(job), x, y, far, near))));
+            digest.numbers(&[loaded_distance(&scene, &|job| shelf.has(job)), ready[0], ready[1]]);
         }
     }
     for [x, y, far, near] in [[0.0, 0.0, 900.0, 500.0], [-14800.0, 16200.0, 520.0, 250.0], [3000.5, -700.0, 380.0, 130.0]] {

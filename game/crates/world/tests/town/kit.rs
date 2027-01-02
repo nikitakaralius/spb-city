@@ -20,6 +20,9 @@ const MODES: [PlayerMode; 11] = [
     PlayerMode::Glide,
 ];
 
+#[expect(clippy::approx_constant, reason = "в сценарии эталона угол записан двумя знаками")]
+const FULL_TURN: f64 = 6.28;
+
 /// Число из эталона.
 pub fn print_of(name: &str) -> Value {
     let prints: Value = serde_json::from_str(include_str!("../town.json")).unwrap();
@@ -73,7 +76,7 @@ impl Walker {
     pub fn walk(&mut self, dice: &mut Dice, clock: &mut Clock) {
         let Self { view, angle, speed, .. } = self;
         if dice.below(60) == 0 {
-            *angle = dice.between(0.0, 6.28);
+            *angle = dice.between(0.0, FULL_TURN);
             *speed = [0.0, 1.5, 15.0, 60.0, 200.0][dice.below(5) as usize];
             view.mode = MODES[dice.below(11) as usize];
             view.eye_height = [1.7, 20.0, 90.0, 200.0, 400.0][dice.below(5) as usize];
