@@ -3,6 +3,7 @@
 mod gallery;
 mod hud;
 mod map;
+mod menu;
 
 use gallery::Gallery;
 
@@ -13,4 +14,5 @@ fn main() {
     let mut gallery = Gallery::open(folder.into());
     hud::shoot(&mut gallery, &wanted);
     map::shoot(&mut gallery, &wanted);
+    menu::shoot(&mut gallery, &wanted);
 }
