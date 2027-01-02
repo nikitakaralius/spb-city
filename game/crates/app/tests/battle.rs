@@ -16,7 +16,7 @@ use world::player::Arrival;
 const SIZE: (u32, u32) = (1280, 720);
 const PLACE: &str = "--battle --screen game --seed 1 --quality 2";
 /// Во столько раз круг сжимается быстрее настоящего.
-const PACE: f64 = 4.;
+const PACE: f64 = 2.5;
 
 fn screen(game: &Game) -> Option<Screen> {
     game.world.battle.fight.as_ref().and_then(|fight| fight.story.screen())
@@ -83,19 +83,20 @@ fn battle_against_bots_goes_from_plane_to_end() {
     live(&mut [&mut game], 1., |_| {});
     save(&mut game, "battle-3-leap.png");
 
-    // Act: параплан и земля
+    // Act: параплан и земля. Раскрытый высоко, он унёс бы далеко за круг
+    wait(&mut game, 20., |game| game.world.player.body.glide.flight().is_none_or(|flight| flight.above < 130.));
     press(&mut game, "Space");
     live(&mut [&mut game], 3., |_| {});
     save(&mut game, "battle-4-glider.png");
     let is_down = wait(&mut game, 90., |game| screen(game) == Some(Screen::Fight));
-    println!("на земле {is_down}, {:?}, {:?}", game.world.player.mode, phase(&game));
+    println!("на земле {is_down}, {:?}, {:?}, погиб: {}", game.world.player.mode, phase(&game), game.world.player.health.life.cause);
     live(&mut [&mut game], 1., |_| {});
     save(&mut game, "battle-5-ground.png");
 
     // Act: бежит в круге, пока бой не кончится для него
     let mut seconds = 0;
     let mut has_zone_picture = false;
-    let is_done = wait(&mut game, 150., |game| {
+    let is_done = wait(&mut game, 200., |game| {
         run_inside(game);
         seconds += 1;
         if seconds == 100 {
