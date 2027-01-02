@@ -340,3 +340,62 @@ fn render_unsorted_builds_in_background_then_draws() {
     // Assert
     assert_eq!((ready.len(), stage.renderer.stats().pipelines), (1, 1));
 }
+
+#[test]
+fn send_mesh_small_budget_arrives_in_parts_and_draws_whole() {
+    // Arrange: строка из трёх байт дополняется до четырёх, частей должно выйти несколько
+    let mut stage = create_stage();
+    let count = 200_000;
+    let colors: Vec<u8> = (0..count * 3).map(|i| (i % 251) as u8).collect();
+    let wide: Vec<u8> = colors.chunks(3).flat_map(|row| [row[0], row[1], row[2], 255]).collect();
+    stage.store[stage.geometry].set("color", Attribute::vertices(colors, 3).normalized());
+
+    // Act
+    let mut parts = 0;
+    while !stage.renderer.send_mesh(&mut stage.store, stage.geometry, stage.material, &mut 1) {
+        parts += 1;
+    }
+    let (draws, uploads) = stage.draw();
+    let stored = {
+        let color = stage.store[stage.geometry].get("color").expect("цвет есть").buffer.clone();
+        let data = color.data();
+        data.stored.as_ref().expect("буфер загружен").raw.clone()
+    };
+
+    // Assert
+    assert!(stage.renderer.recorder.gpu.read_buffer(&stored) == wide);
+    assert_eq!((parts > 3, draws.len(), uploads), (true, 1, 0));
+}
+
+#[test]
+fn render_mesh_sent_partly_finishes_at_once() {
+    // Arrange
+    let mut stage = create_stage();
+    let position = Buffer::vertices((0..600_000).map(|i| i as f32).collect::<Vec<_>>(), 3);
+    stage.store[stage.geometry].set("position", Attribute::new(position.clone()));
+    stage.renderer.send_mesh(&mut stage.store, stage.geometry, stage.material, &mut 1);
+
+    // Act
+    stage.draw();
+
+    // Assert
+    let stored = position.data().stored.as_ref().expect("буфер загружен").raw.clone();
+    assert!(stage.renderer.recorder.gpu.read_buffer(&stored) == position.numbers().bytes());
+}
+
+#[test]
+fn render_sent_partly_then_changed_keeps_last_numbers() {
+    // Arrange
+    let mut stage = create_stage();
+    let position = Buffer::vertices(vec![1f32; 300_000], 3);
+    stage.store[stage.geometry].set("position", Attribute::new(position.clone()));
+    stage.renderer.send_mesh(&mut stage.store, stage.geometry, stage.material, &mut 1);
+
+    // Act
+    position.write(0, &[5f32; 3]);
+    stage.draw();
+
+    // Assert
+    let stored = position.data().stored.as_ref().expect("буфер загружен").raw.clone();
+    assert!(stage.renderer.recorder.gpu.read_buffer(&stored) == position.numbers().bytes());
+}

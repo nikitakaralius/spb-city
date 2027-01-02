@@ -14,6 +14,7 @@ use gpu::shaders::engine::page::shaders::{WALL_FRAG, WALL_VERT};
 use shared::city::{City, TILE_SIZE};
 use shared::js;
 use shared::math::length3;
+use std::collections::VecDeque;
 use std::f64::consts::PI;
 use std::sync::Arc;
 
@@ -46,6 +47,17 @@ pub struct Scene {
     /// размер картинки
     pub size: (u32, u32),
     prepass_material: Option<MaterialKey>,
+    /// сетки, которые ещё никто не показывает: их заменят на месте, когда они будут в видеокарте
+    ahead: VecDeque<Sending>,
+    /// место уже ждут: показывать сетки, не дожидаясь загрузки
+    pub(crate) is_hurried: bool,
+}
+
+/// Сетка на загрузку и чем её будут рисовать.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Sending {
+    pub geometry: GeometryKey,
+    pub material: MaterialKey,
 }
 
 /// Что решает отбор одного прохода.
@@ -84,6 +96,8 @@ impl Scene {
             prepass_distance: PREPASS_DISTANCE,
             size: (1, 1),
             prepass_material: None,
+            ahead: VecDeque::new(),
+            is_hurried: true,
         }
     }
 
@@ -100,6 +114,45 @@ impl Scene {
 
     pub fn drop_mesh(&mut self, mesh: MeshKey) {
         self.meshes.drop(&mut self.store, &mut self.materials, mesh);
+    }
+
+    /// Загрузить геометрию заранее: потом она заменит нынешнюю у этой сетки.
+    pub fn send_ahead(&mut self, geometry: GeometryKey, mesh: MeshKey) {
+        self.ahead.push_back(Sending { geometry, material: self.meshes[mesh].main });
+    }
+
+    /// Можно показывать: геометрия в видеокарте или её ждут так срочно, что догрузят при рисовании.
+    pub fn is_sent(&self, geometry: GeometryKey) -> bool {
+        self.is_hurried || self.store.geometry(geometry).is_none_or(Geometry::is_uploaded)
+    }
+
+    /// Сколько сеток ещё не в видеокарте.
+    pub fn unsent(&self) -> usize {
+        self.ahead.len() + self.meshes.queued()
+    }
+
+    pub(crate) fn next_to_send(&mut self) -> Option<Sending> {
+        while let Some(&next) = self.ahead.front() {
+            if self.store.geometry(next.geometry).is_some() && self.store.material(next.material).is_some() {
+                return Some(next);
+            }
+            self.ahead.pop_front();
+        }
+        while let Some(key) = self.meshes.next_queued() {
+            let Mesh { node, main, .. } = self.meshes[key];
+            match self.store[node].geometry() {
+                Some(geometry) => return Some(Sending { geometry, material: main }),
+                None => self.meshes.finish_queued(),
+            }
+        }
+        None
+    }
+
+    /// То, что называл [`Self::next_to_send`], уже в видеокарте.
+    pub(crate) fn finish_sending(&mut self) {
+        if self.ahead.pop_front().is_none() {
+            self.meshes.finish_queued();
+        }
     }
 
     pub fn create_material(&mut self, shaders: (ShaderText, ShaderText), uniforms: &Uniforms, options: &MaterialOptions) -> MaterialKey {

@@ -61,8 +61,10 @@ enum Weak {
 pub struct Mesh {
     pub node: NodeKey,
     pub is_on: bool,
-    /// доехала до видеокарты; сетки с экземплярами не ждут очереди
+    /// доехала до видеокарты, можно рисовать; сетки с экземплярами не ждут очереди
     pub is_uploaded: bool,
+    /// стоит в очереди на загрузку
+    pub(crate) is_queued: bool,
     pub main: MaterialKey,
     /// None: тени не отбрасывает
     pub depth: Option<MaterialKey>,
@@ -122,17 +124,13 @@ impl Mesh {
     }
 }
 
-/// Сколько байт отправлять за кадр.
-const UPLOAD_BYTES: f64 = 1_200_000.;
-
 /// Все сетки города. Сетки плиток из общего списка забирают: их обходят вместе с плиткой.
 #[derive(Default)]
 pub struct Meshes {
     all: SlotMap<MeshKey, Mesh>,
     loose: Vec<MeshKey>,
-    uploads: VecDeque<MeshKey>,
-    /// доехали, но в видеокарте их ещё нет
-    pub(crate) preloads: VecDeque<MeshKey>,
+    /// ждут загрузки в видеокарту
+    queue: VecDeque<MeshKey>,
 }
 
 impl Index<MeshKey> for Meshes {
@@ -165,13 +163,6 @@ fn material_rank(materials: &mut Materials, vertex: ShaderText, defines: &str) -
     } else {
         18.
     }
-}
-
-fn byte_size(store: &Store, geometry: GeometryKey) -> usize {
-    store.geometry(geometry).map_or(0, |geometry| {
-        let index = geometry.index().map_or(0, |index| index.byte_length());
-        geometry.attributes().fold(index, |sum, (_, attribute)| sum + attribute.buffer.byte_length())
-    })
 }
 
 impl Meshes {
@@ -216,6 +207,7 @@ impl Meshes {
             node: store.add_node(node),
             is_on: true,
             is_uploaded: has_instance_data,
+            is_queued: true,
             main,
             depth,
             lite,
@@ -246,9 +238,7 @@ impl Meshes {
             prepass: None,
         });
         self.loose.push(key);
-        if !has_instance_data {
-            self.uploads.push_back(key);
-        }
+        self.queue.push_back(key);
         key
     }
 
@@ -294,15 +284,35 @@ impl Meshes {
         store.remove_node(mesh.node)?.geometry()
     }
 
-    /// Порциями разрешает загрузку сеток. is_urgent: ждут новое место, загружаем всё сразу.
-    pub fn schedule_uploads(&mut self, store: &Store, is_urgent: bool) {
-        let mut budget = if is_urgent { 1e9 } else { UPLOAD_BYTES };
-        while budget > 0. {
-            let Some(key) = self.uploads.pop_front() else { return };
-            let Some(mesh) = self.all.get_mut(key) else { continue };
-            mesh.is_uploaded = true;
-            budget -= store[mesh.node].geometry().map_or(0, |geometry| byte_size(store, geometry)) as f64;
-            self.preloads.push_back(key);
+    /// Сколько сеток ещё не в видеокарте.
+    pub(crate) fn queued(&self) -> usize {
+        self.queue.len()
+    }
+
+    /// Чья очередь грузиться. Убранные сетки из очереди выпадают.
+    pub(crate) fn next_queued(&mut self) -> Option<MeshKey> {
+        while let Some(&key) = self.queue.front() {
+            if self.all.contains_key(key) {
+                return Some(key);
+            }
+            self.queue.pop_front();
+        }
+        None
+    }
+
+    /// Первая в очереди доехала.
+    pub(crate) fn finish_queued(&mut self) {
+        if let Some(mesh) = self.queue.pop_front().and_then(|key| self.all.get_mut(key)) {
+            (mesh.is_uploaded, mesh.is_queued) = (true, false);
+        }
+    }
+
+    /// Место ждут прямо сейчас: рисовать можно всё, недостающее загрузится во время рисования.
+    pub(crate) fn hurry(&mut self) {
+        for &key in &self.queue {
+            if let Some(mesh) = self.all.get_mut(key) {
+                mesh.is_uploaded = true;
+            }
         }
     }
 

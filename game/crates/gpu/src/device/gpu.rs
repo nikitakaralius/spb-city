@@ -1,5 +1,6 @@
 //! Видеокарта целиком: создаёт вещи и выполняет накопленные команды.
 
+use super::carrier::Carrier;
 use super::pipelines::{Layouts, Pipelines};
 use super::resources::Trash;
 use super::tools::Tools;
@@ -62,6 +63,7 @@ pub type Picture = (u32, Sampling, Class);
 pub struct Gpu {
     pub device: Device,
     queue: Queue,
+    carrier: Carrier,
     pub window: Window,
     pub name: String,
     pub complaints: Arc<Complaints>,
@@ -97,6 +99,7 @@ impl Gpu {
         let numbers = numbers_buffer(&device, NUMBERS);
         let shared = shared as u64 * 4;
         Self {
+            carrier: Carrier::new(),
             tools: Tools::new(&device),
             questions: Questions::new(&device, &queue),
             shared_group: numbers_group(&device, &layouts.shared, &numbers, shared),
@@ -130,6 +133,8 @@ impl Gpu {
     /// Размер в байтах дополняется до четырёх.
     pub fn buffer(&mut self, size: usize, is_index: bool) -> (u32, Buffer, Trash) {
         let usage = if is_index { BufferUsages::INDEX } else { BufferUsages::VERTEX } | BufferUsages::COPY_DST;
+        #[cfg(test)]
+        let usage = usage | BufferUsages::COPY_SRC;
         let size = (size.max(4) as u64).next_multiple_of(4);
         let raw = self.device.create_buffer(&BufferDescriptor { label: None, size, usage, mapped_at_creation: false });
         (self.next(), raw, self.trash.clone())
@@ -139,11 +144,11 @@ impl Gpu {
     pub fn write_buffer(&mut self, buffer: &Buffer, offset: usize, data: &[u8]) {
         self.uploads += 1;
         let whole = data.len() & !3;
-        self.queue.write_buffer(buffer, offset as u64, &data[..whole]);
+        self.carrier.write(&self.device, &self.queue, buffer, offset as u64, &data[..whole]);
         if whole < data.len() {
             let mut tail = [0; 4];
             tail[..data.len() - whole].copy_from_slice(&data[whole..]);
-            self.queue.write_buffer(buffer, (offset + whole) as u64, &tail);
+            self.carrier.write(&self.device, &self.queue, buffer, (offset + whole) as u64, &tail);
         }
     }
 
@@ -206,7 +211,7 @@ impl Gpu {
             self.shared_group = numbers_group(&self.device, &self.layouts.shared, &self.numbers, self.shared);
             self.own_groups.clear();
         }
-        self.queue.write_buffer(&self.numbers, 0, bytes);
+        self.carrier.write(&self.device, &self.queue, &self.numbers, 0, bytes);
     }
 
     /// Просит у видеокарты время законченных отправок.
@@ -264,7 +269,7 @@ impl Gpu {
             }
         }
         let seen = is_probed.then(|| self.questions.gather_seen(&self.device, &mut encoder));
-        self.queue.submit([encoder.finish()]);
+        self.carrier.send(&self.queue, Some(encoder.finish()));
         match timer {
             Some(timer) => self.questions.clock_sent(&self.queue, timer),
             None if is_timed => self.questions.leave_untimed(turn),
@@ -405,6 +410,21 @@ impl Gpu {
         self.device.poll(PollType::wait_indefinitely()).expect("видеокарта отвечает");
         let view = copy.slice(..).get_mapped_range().expect("буфер открыт на чтение");
         view.chunks(stride as usize).flat_map(|line| &line[..row as usize]).copied().collect()
+    }
+}
+
+#[cfg(test)]
+impl Gpu {
+    /// Ждёт видеокарту и читает буфер сетки.
+    pub fn read_buffer(&self, buffer: &Buffer) -> Vec<u8> {
+        let usage = BufferUsages::COPY_DST | BufferUsages::MAP_READ;
+        let copy = self.device.create_buffer(&BufferDescriptor { label: None, size: buffer.size(), usage, mapped_at_creation: false });
+        let mut encoder = self.device.create_command_encoder(&CommandEncoderDescriptor::default());
+        encoder.copy_buffer_to_buffer(buffer, 0, &copy, 0, buffer.size());
+        self.queue.submit([encoder.finish()]);
+        copy.slice(..).map_async(MapMode::Read, |_| {});
+        self.device.poll(PollType::wait_indefinitely()).expect("видеокарта отвечает");
+        copy.slice(..).get_mapped_range().expect("буфер открыт на чтение").to_vec()
     }
 }
 

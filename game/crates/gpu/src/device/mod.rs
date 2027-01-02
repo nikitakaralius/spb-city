@@ -1,5 +1,6 @@
 //! Видеокарта: буферы, картинки, конвейеры и выполнение накопленных команд.
 
+mod carrier;
 mod commands;
 mod gpu;
 #[cfg(target_arch = "wasm32")]

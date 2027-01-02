@@ -117,6 +117,9 @@ pub struct Renderer {
     pub opaque_sort: Option<OpaqueSort>,
 }
 
+/// Во сколько байт запаса обходится картинка: её делят только целиком.
+const TEXTURE_BYTES: usize = 1 << 19;
+
 /// Один непрозрачный треугольник во весь экран: так рисуются все проходы обработки.
 fn is_cover(geometry: &Geometry, material: &Material) -> bool {
     !material.depth_test
@@ -707,22 +710,37 @@ impl Renderer {
 
     /// Режет и загружает сетку с картинками материала заранее, чтобы кадр, где она появится, её не ждал.
     pub fn prepare_mesh(&mut self, store: &mut Store, geometry: GeometryKey, material: MaterialKey) {
+        let mut everything = usize::MAX;
+        self.send_mesh(store, geometry, material, &mut everything);
+    }
+
+    /// То же по частям: отправляет, пока есть запас байт. true: всё уже в видеокарте.
+    pub fn send_mesh(&mut self, store: &mut Store, geometry: GeometryKey, material: MaterialKey, budget: &mut usize) -> bool {
         let kind = self.slicing.kind_of(store[material].vertex());
         let shape = &mut store[geometry];
         let mut known = self.known_of(shape);
         if let Some(kind) = kind {
             Slicing::slice(kind, shape, &mut known.sliced, self.pass);
         }
-        buffers::store_all(&mut self.recorder, shape);
+        let is_sent = buffers::send_all(&mut self.recorder, shape, budget);
         shape.known = Some(known);
+        if !is_sent {
+            return false;
+        }
         let texture = |(_, uniform): (&str, &Uniform)| match &*uniform.read() {
             UniformValue::Texture(key) => *key,
             _ => None,
         };
-        let textures: Vec<TextureKey> = store[material].uniforms.iter().filter_map(texture).collect();
+        let is_waiting = |key: &TextureKey| store.texture(*key).is_some_and(|texture| texture.pixels().is_some() && !texture.is_uploaded());
+        let textures: Vec<TextureKey> = store[material].uniforms.iter().filter_map(texture).filter(is_waiting).collect();
         for key in textures {
+            if *budget == 0 {
+                return false;
+            }
             self.prepare_texture(store, key);
+            *budget = budget.saturating_sub(TEXTURE_BYTES);
         }
+        true
     }
 
     pub fn prepare_texture(&mut self, store: &mut Store, texture: TextureKey) {

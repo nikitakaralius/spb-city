@@ -122,6 +122,7 @@ impl Sights {
         while let Some(unpacked) = self.workshop.take_unpacked() {
             self.streamer.finish_unpacking(scene, unpacked.entry, unpacked.level, unpacked.mesh);
         }
+        self.streamer.install_sent(scene);
     }
 
     fn fail(&mut self) {

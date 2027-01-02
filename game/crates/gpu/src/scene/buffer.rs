@@ -107,6 +107,16 @@ pub(crate) struct BufferData {
     pub changes: Vec<Range<usize>>,
     frees: bool,
     pub stored: Option<Rc<GpuBuffer>>,
+    /// новый буфер, в который доехала только часть чисел
+    pub arriving: Option<Arriving>,
+}
+
+/// Буфер, который загружают по частям.
+#[derive(Debug)]
+pub(crate) struct Arriving {
+    pub buffer: Rc<GpuBuffer>,
+    /// байт чисел игры уже отправлено
+    pub sent: usize,
 }
 
 impl BufferData {
@@ -141,6 +151,7 @@ impl Buffer {
             changes: Vec::new(),
             frees: false,
             stored: None,
+            arriving: None,
         })))
     }
 

@@ -199,10 +199,10 @@ impl Frame {
         let pose = self.aim_camera(stage, world, &view, dt);
         world.update(stage, &view, &self.camera, dt);
         world.show_figures(stage, &mut |track, place| post.track_walker(track, place));
-        let Scene { store, meshes, tiles, .. } = &mut stage.scene;
-        meshes.schedule_uploads(store, view.is_jumping || view.is_veiled);
-        tiles.settle(|mesh| meshes.get(mesh).map(|mesh| mesh.is_uploaded));
-        stage.preload_meshes(now);
+        let is_urgent = view.is_jumping || view.is_veiled;
+        stage.send_meshes(is_urgent, now);
+        let Scene { meshes, tiles, .. } = &mut stage.scene;
+        tiles.settle(|mesh| meshes.get(mesh).map(|mesh| mesh.is_uploaded && (is_urgent || !mesh.is_queued)));
         world.step_water(stage, &view, &self.camera, dt);
         world.step_weather(stage, pose.position, dt);
         {

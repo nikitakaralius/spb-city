@@ -33,6 +33,12 @@ impl Clock for SystemClock {
         self.0.elapsed().as_secs_f64() * 1000.
     }
 
+    #[cfg(unix)]
+    fn worked(&self) -> Option<f64> {
+        let time = rustix::time::clock_gettime(rustix::time::ClockId::ThreadCPUTime);
+        Some(time.tv_sec as f64 * 1000. + time.tv_nsec as f64 / 1e6)
+    }
+
     fn date(&self) -> f64 {
         SystemTime::now().duration_since(UNIX_EPOCH).map_or(0., |since| since.as_secs_f64() * 1000.)
     }

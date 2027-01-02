@@ -2,10 +2,11 @@
 
 use super::recorder::Recorder;
 use crate::device::{Gpu, GpuBuffer};
-use crate::scene::{Attribute, Buffer, BufferData, Geometry, Numbers};
+use crate::scene::{Arriving, Attribute, Buffer, BufferData, Geometry, Numbers};
 use crate::wgsl::Integer;
 use std::cell::Cell;
 use std::collections::HashMap;
+use std::ops::Range;
 use std::rc::Rc;
 use wgpu::VertexFormat;
 
@@ -40,13 +41,13 @@ fn vertex_format(numbers: &Numbers, size: usize, is_normalized: bool) -> (Vertex
     (format, places)
 }
 
-/// Дополняет строки до нужного числа мест: недостающее ноль, четвёртое единица.
-fn widen(numbers: &Numbers, size: usize, places: usize, is_normalized: bool) -> Vec<u8> {
+/// Дополняет строки до нужного числа мест: недостающее ноль, четвёртое единица. part: какие байты чисел.
+fn widen(numbers: &Numbers, part: Range<usize>, size: usize, places: usize, is_normalized: bool) -> Vec<u8> {
     let width = numbers.width();
     let bits = width * 8 - usize::from(numbers.is_signed());
     let one = if is_normalized { (1u64 << bits) - 1 } else { 1 };
-    let mut wide = Vec::with_capacity(numbers.len() / size * places * width);
-    for row in numbers.bytes().chunks_exact(size * width) {
+    let mut wide = Vec::with_capacity(part.len() / size * places);
+    for row in numbers.bytes()[part].chunks_exact(size * width) {
         let start = wide.len();
         wide.extend_from_slice(row);
         wide.resize(start + places * width, 0);
@@ -126,14 +127,20 @@ impl LayoutBook {
     }
 }
 
-fn upload(gpu: &mut Gpu, data: &mut BufferData, stored: &GpuBuffer, is_new: bool) {
+/// Сколько байт отправлять за раз, чтобы между частями можно было посмотреть на часы. Строка любой ширины укладывается в них целиком.
+const PART: usize = 3 << 16;
+
+/// Отправляет числа, которым в видеокарте уже есть место.
+fn refresh(gpu: &mut Gpu, data: &mut BufferData, stored: &GpuBuffer) {
     let BufferData { numbers, changes, .. } = data;
+    let bytes = numbers.bytes();
     if stored.places != stored.size {
-        gpu.write_buffer(&stored.raw, 0, &widen(numbers, stored.size, stored.places, stored.is_normalized));
-    } else if changes.is_empty() || is_new {
-        gpu.write_buffer(&stored.raw, 0, numbers.bytes());
+        let wide = widen(numbers, 0..bytes.len(), stored.size, stored.places, stored.is_normalized);
+        gpu.write_buffer(&stored.raw, 0, &wide);
+    } else if changes.is_empty() {
+        gpu.write_buffer(&stored.raw, 0, bytes);
     } else {
-        let (width, bytes) = (numbers.width(), numbers.bytes());
+        let width = numbers.width();
         for change in changes.iter() {
             let from = (change.start * width) & !3;
             let to = bytes.len().min((change.end * width).next_multiple_of(4));
@@ -146,41 +153,97 @@ fn upload(gpu: &mut Gpu, data: &mut BufferData, stored: &GpuBuffer, is_new: bool
     data.finish_upload();
 }
 
-/// Буфер в видеокарте, свежий.
-pub fn store(recorder: &mut Recorder, buffer: &Buffer, is_index: bool, size: usize, is_normalized: bool) -> Rc<GpuBuffer> {
-    let mut data = buffer.data_mut();
-    let data = &mut *data;
-    let bytes = data.numbers.bytes().len();
-    if let Some(stored) = &data.stored {
-        if stored.version.get() == data.version {
-            return Rc::clone(stored);
-        }
-        if bytes == 0 || stored.bytes == bytes {
-            let stored = Rc::clone(stored);
-            if stored.used_in.get() == recorder.turn {
-                recorder.flush_partway();
-            }
-            upload(&mut recorder.gpu, data, &stored, false);
-            return stored;
-        }
+/// Отправляет следующую часть нового буфера. Ответ: сколько байт; ноль, когда отправлять больше нечего.
+fn send_part(gpu: &mut Gpu, numbers: &Numbers, Arriving { buffer, sent }: &mut Arriving) -> usize {
+    let bytes = numbers.bytes();
+    let part = *sent..bytes.len().min(*sent + PART);
+    if part.is_empty() {
+        return 0;
     }
-    let places = if is_index || size != data.stride { size } else { vertex_format(&data.numbers, size, is_normalized).1 };
-    let (id, raw, trash) = recorder.gpu.buffer(bytes / size * places, is_index);
-    let (version, used_in) = (Cell::new(0), Cell::new(u32::MAX));
-    let stored = Rc::new(GpuBuffer { id, raw, version, bytes, used_in, size, places, is_normalized, trash });
-    upload(&mut recorder.gpu, data, &stored, true);
-    data.stored = Some(Rc::clone(&stored));
-    stored
+    if buffer.places == buffer.size {
+        gpu.write_buffer(&buffer.raw, part.start, &bytes[part.clone()]);
+    } else {
+        let wide = widen(numbers, part.clone(), buffer.size, buffer.places, buffer.is_normalized);
+        gpu.write_buffer(&buffer.raw, part.start / buffer.size * buffer.places, &wide);
+    }
+    *sent = part.end;
+    part.len()
 }
 
-/// Загружает сетку целиком.
-pub fn store_all(recorder: &mut Recorder, geometry: &Geometry) {
-    for (_, attribute) in geometry.attributes() {
-        store(recorder, &attribute.buffer, false, attribute.size, attribute.is_normalized);
+fn create(recorder: &mut Recorder, data: &BufferData, is_index: bool, size: usize, is_normalized: bool) -> Rc<GpuBuffer> {
+    let bytes = data.numbers.bytes().len();
+    let places = if is_index || size != data.stride { size } else { vertex_format(&data.numbers, size, is_normalized).1 };
+    let (id, raw, trash) = recorder.gpu.buffer(bytes / size * places, is_index);
+    let (version, used_in) = (Cell::new(data.version), Cell::new(u32::MAX));
+    Rc::new(GpuBuffer { id, raw, version, bytes, used_in, size, places, is_normalized, trash })
+}
+
+/// Как сетка читает буфер.
+#[derive(Clone, Copy)]
+struct Reading {
+    is_index: bool,
+    size: usize,
+    is_normalized: bool,
+}
+
+/// Отправляет новый буфер, пока есть запас байт. true: он в видеокарте целиком.
+fn send(recorder: &mut Recorder, buffer: &Buffer, reading: Reading, budget: &mut usize) -> bool {
+    let mut data = buffer.data_mut();
+    let data = &mut *data;
+    if data.stored.is_some() {
+        return true;
     }
-    if let Some(index) = geometry.index() {
-        store(recorder, index, true, 1, false);
+    let Reading { is_index, size, is_normalized } = reading;
+    let mut arriving = match data.arriving.take().filter(|arriving| arriving.buffer.version.get() == data.version) {
+        Some(arriving) => arriving,
+        None => Arriving { buffer: create(recorder, data, is_index, size, is_normalized), sent: 0 },
+    };
+    while arriving.sent < arriving.buffer.bytes {
+        if *budget == 0 {
+            data.arriving = Some(arriving);
+            return false;
+        }
+        *budget = budget.saturating_sub(send_part(&mut recorder.gpu, &data.numbers, &mut arriving));
     }
+    data.stored = Some(arriving.buffer);
+    data.finish_upload();
+    true
+}
+
+/// Буфер в видеокарте, свежий.
+pub fn store(recorder: &mut Recorder, buffer: &Buffer, is_index: bool, size: usize, is_normalized: bool) -> Rc<GpuBuffer> {
+    {
+        let mut data = buffer.data_mut();
+        let data = &mut *data;
+        let bytes = data.numbers.bytes().len();
+        if let Some(stored) = &data.stored {
+            if stored.version.get() == data.version {
+                return Rc::clone(stored);
+            }
+            if bytes == 0 || stored.bytes == bytes {
+                let stored = Rc::clone(stored);
+                if stored.used_in.get() == recorder.turn {
+                    recorder.flush_partway();
+                }
+                refresh(&mut recorder.gpu, data, &stored);
+                return stored;
+            }
+            data.stored = None;
+        }
+    }
+    let mut everything = usize::MAX;
+    send(recorder, buffer, Reading { is_index, size, is_normalized }, &mut everything);
+    Rc::clone(buffer.data().stored.as_ref().expect("без предела буфер уезжает целиком"))
+}
+
+/// Загружает сетку по частям, пока есть запас байт. true: она в видеокарте целиком.
+pub fn send_all(recorder: &mut Recorder, geometry: &Geometry, budget: &mut usize) -> bool {
+    let columns = geometry.attributes().map(|(_, attribute)| {
+        let Attribute { buffer, size, is_normalized, .. } = attribute;
+        (buffer, Reading { is_index: false, size: *size, is_normalized: *is_normalized })
+    });
+    let index = geometry.index().map(|index| (index, Reading { is_index: true, size: 1, is_normalized: false }));
+    columns.chain(index).all(|(buffer, reading)| send(recorder, buffer, reading, budget))
 }
 
 #[cfg(test)]
@@ -193,7 +256,7 @@ mod tests {
         let numbers = Numbers::U8(vec![1, 2, 3, 4, 5, 6]);
 
         // Act
-        let wide = [false, true].map(|is_normalized| widen(&numbers, 3, 4, is_normalized));
+        let wide = [false, true].map(|is_normalized| widen(&numbers, 0..6, 3, 4, is_normalized));
 
         // Assert
         assert_eq!(wide, [[1, 2, 3, 1, 4, 5, 6, 1], [1, 2, 3, 255, 4, 5, 6, 255]]);
@@ -205,7 +268,7 @@ mod tests {
         let numbers = Numbers::I16(vec![-1, 2, 3]);
 
         // Act
-        let wide = widen(&numbers, 3, 4, true);
+        let wide = widen(&numbers, 0..6, 3, 4, true);
 
         // Assert
         assert_eq!(bytemuck::pod_collect_to_vec::<u8, i16>(&wide), [-1, 2, 3, 32767]);

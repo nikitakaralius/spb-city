@@ -20,5 +20,5 @@ pub use texture::{MagFilter, MinFilter, PixelFormat, Pixels, Sampling, Shape, Te
 pub use uniform::{Uniform, UniformValue, Uniforms};
 pub use view::View;
 
-pub(crate) use buffer::BufferData;
+pub(crate) use buffer::{Arriving, BufferData};
 pub(crate) use texture::{Role, expand_shorts};

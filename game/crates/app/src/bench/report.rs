@@ -7,8 +7,10 @@ pub struct Gauge {
     pub leg: Leg,
     /// от прошлого кадра
     pub time: f64,
-    /// работал процессор
+    /// от начала кадра до его отправки
     pub work: f64,
+    /// из них процессор работал на игру; None: узнать негде
+    pub cpu: Option<f64>,
     /// работала видеокарта; None: она своё время не меряет или не ответила
     pub gpu: Option<f64>,
 }
@@ -65,6 +67,7 @@ pub struct Report {
     pub fps_sky: f64,
     pub frame: Spread,
     pub work: Spread,
+    pub cpu_time: Option<Spread>,
     pub gpu_time: Option<Spread>,
     /// кадров дольше 50 мс
     pub hitches: usize,
@@ -73,7 +76,7 @@ pub struct Report {
 
 impl Report {
     pub fn new(frames: Vec<Gauge>, machine: Machine) -> Self {
-        let gpu: Vec<f64> = frames.iter().filter_map(|frame| frame.gpu).collect();
+        let known = |times: Vec<f64>| (!times.is_empty()).then(|| Spread::of(times));
         let of_leg = |leg| rate(frames.iter().filter(move |frame| frame.leg == leg));
         Self {
             fps: rate(frames.iter()),
@@ -81,7 +84,8 @@ impl Report {
             fps_sky: of_leg(Leg::Sky),
             frame: Spread::of(frames.iter().map(|frame| frame.time).collect()),
             work: Spread::of(frames.iter().map(|frame| frame.work).collect()),
-            gpu_time: (!gpu.is_empty()).then(|| Spread::of(gpu)),
+            cpu_time: known(frames.iter().filter_map(|frame| frame.cpu).collect()),
+            gpu_time: known(frames.iter().filter_map(|frame| frame.gpu).collect()),
             hitches: frames.iter().filter(|frame| frame.time > HITCH).count(),
             machine,
             frames,

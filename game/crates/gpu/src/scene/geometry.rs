@@ -135,6 +135,11 @@ impl Geometry {
         self.attributes.iter().map(|(name, attribute)| (name.as_str(), attribute))
     }
 
+    /// Все числа сетки уже в видеокарте.
+    pub fn is_uploaded(&self) -> bool {
+        self.attributes.values().map(|attribute| &attribute.buffer).chain(&self.index).all(Buffer::is_uploaded)
+    }
+
     pub fn index(&self) -> Option<&Buffer> {
         self.index.as_ref()
     }

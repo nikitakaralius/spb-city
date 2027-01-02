@@ -53,14 +53,15 @@ impl Bench {
                 }
                 let leg = Self::lead(game, seconds);
                 let clock = Rc::clone(&game.world.platform.clock);
-                let started = clock.now();
+                let (started, worked) = (clock.now(), clock.worked());
                 if !game.frame(now) {
                     return true;
                 }
                 let work = clock.now() - started;
+                let cpu = clock.worked().zip(worked).map(|(now, before)| now - before);
                 if now > last {
                     self.drawn.insert(game.drawn(), self.frames.len());
-                    self.frames.push(Gauge { leg, time: now - last, work, gpu: None });
+                    self.frames.push(Gauge { leg, time: now - last, work, cpu, gpu: None });
                 }
                 self.stage = Stage::Fly { from, last: now };
             }

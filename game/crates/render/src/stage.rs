@@ -17,6 +17,18 @@ pub struct Stage {
 const NEAR_FIRST: OpaqueSort =
     |a, b| a.render_order.total_cmp(&b.render_order).then(a.distance.total_cmp(&b.distance)).then(a.material_id.cmp(&b.material_id));
 
+/// Сколько грузить за кадр: миллисекунды и байты.
+struct Load {
+    time: f64,
+    bytes: usize,
+}
+
+const LOAD: Load = Load { time: 1.5, bytes: 1_200_000 };
+/// Город закрыт заставкой или игрок ждёт переноса.
+const URGENT_LOAD: Load = Load { time: 12., bytes: 64_000_000 };
+/// После стольких байт смотрим на часы.
+const PART_BYTES: usize = 3 << 16;
+
 impl Stage {
     pub fn new(mut renderer: Renderer, scene: Scene) -> Self {
         renderer.opaque_sort = Some(NEAR_FIRST);
@@ -56,16 +68,26 @@ impl Stage {
         }
     }
 
-    /// Отправляет в видеокарту сетки, которых ещё не видно, пока не кончится время. now: миллисекунды.
-    /// Иначе при развороте или взлёте они загрузились бы все в одном кадре.
-    pub fn preload_meshes(&mut self, mut now: impl FnMut() -> f64) {
-        const BUDGET: f64 = 2.;
-        let deadline = now() + BUDGET;
-        while let Some(key) = self.scene.meshes.preloads.pop_front() {
-            let Some(mesh) = self.scene.meshes.get(key) else { continue };
-            let main = mesh.main;
-            if let Some(geometry) = self.scene.store[mesh.node].geometry() {
-                self.renderer.prepare_mesh(&mut self.scene.store, geometry, main);
+    /// Отправляет в видеокарту новые сетки, пока не кончится время. now: миллисекунды.
+    ///
+    /// До этого сетку не рисуют: иначе она целиком загрузилась бы в кадре, где впервые попалась на глаза.
+    /// is_urgent: место уже ждут, рисуем всё, что есть.
+    pub fn send_meshes(&mut self, is_urgent: bool, mut now: impl FnMut() -> f64) {
+        let Load { time, bytes } = if is_urgent { URGENT_LOAD } else { LOAD };
+        let deadline = now() + time;
+        let mut left = bytes;
+        self.scene.is_hurried = is_urgent;
+        if is_urgent {
+            self.scene.meshes.hurry();
+        }
+        while left > 0 {
+            let Some(next) = self.scene.next_to_send() else { return };
+            let mut part = left.min(PART_BYTES);
+            let whole = part;
+            let is_sent = self.renderer.send_mesh(&mut self.scene.store, next.geometry, next.material, &mut part);
+            left -= whole - part;
+            if is_sent {
+                self.scene.finish_sending();
             }
             if now() >= deadline {
                 return;

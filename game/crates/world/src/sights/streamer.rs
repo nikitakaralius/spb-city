@@ -1,5 +1,6 @@
 //! Какие памятники просить у строителя, какой вид у каждого загружен и какой показан.
 
+use std::collections::VecDeque;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -69,6 +70,19 @@ struct Entry {
     is_merged: bool,
 }
 
+/// Вид, который едет в видеокарту.
+struct Sending {
+    entry: usize,
+    level: usize,
+    shapes: [LandmarkShape; 2],
+    /// его распаковывали, и этого ждут
+    is_unpacked: bool,
+}
+
+fn ready(shape: &LandmarkShape) -> Option<GeometryKey> {
+    if let LandmarkShape::Ready(key) = shape { Some(*key) } else { None }
+}
+
 /// Вид по номеру: подробный даёт два списка вершин, средний один.
 fn slot_of(level: usize) -> usize {
     if level == 0 { 0 } else { 2 }
@@ -93,6 +107,7 @@ pub struct Streamer {
     requested_at: f64,
     may_drop_run: bool,
     unpacking: usize,
+    sending: VecDeque<Sending>,
     empty: GeometryKey,
     placeholder: GeometryKey,
     look: Rc<MergedLook>,
@@ -114,6 +129,7 @@ impl Streamer {
             requested_at: f64::NEG_INFINITY,
             may_drop_run: false,
             unpacking: 0,
+            sending: VecDeque::new(),
             empty: scene.store.add_geometry(empty_geometry()),
             placeholder: scene.store.add_geometry(empty_geometry()),
             look: Rc::default(),
@@ -212,7 +228,7 @@ impl Streamer {
 
     pub fn add_shape(&mut self, scene: &mut Scene, entry: usize, level: CellLevel, shape: BuiltShape) {
         match shape {
-            BuiltShape::Ready(mesh) => self.install(scene, entry, level as usize, mesh),
+            BuiltShape::Ready(mesh) => self.send(scene, entry, level as usize, mesh, false),
             BuiltShape::Packed(packed) => {
                 let level = level as usize;
                 if scene.landmarks[entry].shapes[slot_of(level)] != LandmarkShape::Loading {
@@ -224,12 +240,18 @@ impl Streamer {
     }
 
     pub fn finish_unpacking(&mut self, scene: &mut Scene, entry: usize, level: CellLevel, mesh: Option<PackedMesh>) {
+        match mesh {
+            Some(mesh) => self.send(scene, entry, level as usize, mesh, true),
+            None => {
+                self.entries[entry].packed[level as usize] = None;
+                self.count_unpacked(entry);
+            }
+        }
+    }
+
+    fn count_unpacked(&mut self, entry: usize) {
         self.unpacking -= 1;
         self.entries[entry].is_unpacking = false;
-        match mesh {
-            Some(mesh) => self.install(scene, entry, level as usize, mesh),
-            None => self.entries[entry].packed[level as usize] = None,
-        }
     }
 
     /// Меняет вид на новый, старый выбрасывает.
@@ -238,7 +260,6 @@ impl Streamer {
         let slots = if level == 0 { 0..2 } else { 2..3 };
         let old: Vec<LandmarkShape> = landmark.shapes[slots.clone()].to_vec();
         landmark.shapes[slots.clone()].copy_from_slice(&shapes[..slots.len()]);
-        let ready = |shape: &LandmarkShape| if let LandmarkShape::Ready(key) = shape { Some(*key) } else { None };
         let node = scene.meshes[landmark.mesh].node;
         let shown = scene.store[node].geometry();
         let coarsest = ready(&landmark.shapes[COARSEST]);
@@ -253,11 +274,27 @@ impl Streamer {
         }
     }
 
-    fn install(&mut self, scene: &mut Scene, entry: usize, level: usize, mesh: PackedMesh) {
+    /// Отправляет вид в видеокарту. Встанет он, когда доедет: до тех пор памятник показан прежним.
+    fn send(&mut self, scene: &mut Scene, entry: usize, level: usize, mesh: PackedMesh, is_unpacked: bool) {
         let sphere = self.entries[entry].sphere;
         let mut made = self.make_shapes(scene, mesh, sphere);
         let shapes = [made.next().unwrap_or_default(), made.next().unwrap_or_default()];
-        self.replace(scene, entry, level, shapes, false);
+        let mesh = scene.landmarks[entry].mesh;
+        shapes.iter().filter_map(ready).for_each(|geometry| scene.send_ahead(geometry, mesh));
+        self.sending.push_back(Sending { entry, level, shapes, is_unpacked });
+        self.install_sent(scene);
+    }
+
+    /// Ставит виды, которые уже в видеокарте.
+    pub fn install_sent(&mut self, scene: &mut Scene) {
+        let is_sent = |sending: &Sending| sending.shapes.iter().filter_map(ready).all(|geometry| scene.is_sent(geometry));
+        let count = self.sending.iter().take_while(|sending| is_sent(sending)).count();
+        for Sending { entry, level, shapes, is_unpacked } in self.sending.drain(..count).collect::<Vec<_>>() {
+            if is_unpacked {
+                self.count_unpacked(entry);
+            }
+            self.replace(scene, entry, level, shapes, false);
+        }
     }
 
     fn unload(&mut self, scene: &mut Scene, entry: usize, level: usize) {

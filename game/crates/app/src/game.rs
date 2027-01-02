@@ -161,7 +161,10 @@ impl Game {
 
     /// Сколько ещё догружать: плитки, памятники, узоры и шейдеры.
     pub fn left(&mut self) -> usize {
-        steps::left(&self.world, &self.stage) + self.patterns.left() + usize::from(self.stage.renderer.is_busy())
+        steps::left(&self.world, &self.stage)
+            + self.patterns.left()
+            + self.stage.scene.unsent()
+            + usize::from(self.stage.renderer.is_busy())
     }
 
     /// Шаг мира и кадр. now: миллисекунды на часах игры. false: рисовать рано, вернуться чуть позже.
