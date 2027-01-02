@@ -8,12 +8,14 @@ import { gardenPavedAreas } from '../../client/src/engine/shared/city/garden-pla
 import { flowerbeds, shrubBeds, treeRows } from '../../client/src/engine/shared/city/tree-rows.ts';
 import { hasEmbankmentStairs, railwayBridgeSpan } from '../../client/src/engine/shared/city/water-obstacles.ts';
 import { SUMMER_GARDEN_FOUNTAINS, SUMMER_GARDEN_TRELLIS_DATA, decodeDeltaPaths } from '../../client/src/engine/shared/places/summer-garden.ts';
+import { roadObstacles } from '../../client/src/engine/shared/driving/road-obstacles.ts';
+import { vehicles } from '../../client/src/engine/shared/driving/vehicles.ts';
 import { roadMidPoint, usageAround } from '../../client/src/engine/shared/traffic/density.ts';
 import { parkingSide } from '../../client/src/engine/shared/traffic/lanes.ts';
 import { buildTrafficSignals } from '../../client/src/engine/shared/traffic/signals.ts';
 import { packedMetroData } from '../../client/src/engine/page/traffic/metro.ts';
 import { decodeDistrictSync } from '../../client/src/engine/worker/tiles/district-helpers.ts';
-import { createDigest } from './lib/digest.ts';
+import { createDice, createDigest } from './lib/digest.ts';
 
 const client = new URL('../../client/', import.meta.url);
 const pack = new Uint8Array(Buffer.concat(['data/city.bin', 'data/roads/routes.json'].map((file) => readFileSync(new URL(file, client)))));
@@ -91,5 +93,47 @@ record('signals', (digest) => {
   for (const post of signals.list) digest.numbers(post);
 });
 console.log('стоп-линий у дорог:', signals.at.size, 'столбов:', signals.list.length);
+
+record('hulls', (digest) => {
+  for (const { hull } of vehicles) for (const circle of hull) digest.numbers(circle);
+});
+
+record('props', (digest) => {
+  const obstacles = roadObstacles();
+  const dice = createDice(900);
+  let dropped = 0;
+  for (let round = 0; round < 6000; round++) {
+    const road = city.roads[dice.below(city.roads.length)];
+    const point = dice.below(road.points.length / 2) * 2;
+    const [x, y] = [road.points[point] + dice.between(-9, 9), road.points[point + 1] + dice.between(-9, 9)];
+    const [east, north] = [Math.floor(x / 500) * 500, Math.floor(y / 500) * 500];
+    const { overlaps } = obstacles.corridor([road]);
+    const positions = Int16Array.from({ length: 16 }, (_, i) => [(x - east - 250) * 100 + dice.between(-400, 400), 0, (north + 250 - y) * 100 + dice.between(-400, 400), 0][i % 4]);
+    const cells = Array.from({ length: 5 }, () => {
+      const column = Math.floor((x + dice.between(-4, 4) - east + 10) / 0.2);
+      const row = Math.floor((north + 510 - y + dice.between(-4, 4)) / 0.2);
+      return (row * 2600 + column) * 2 + dice.below(2);
+    });
+    const mesh = { vertexCount: 0, positions, indices: { a: new Uint16Array(3), count: 0 } };
+    const draw = {
+      bins: () => {
+        mesh.vertexCount = 4;
+        mesh.indices.count = 3;
+      },
+    } as Record<string, () => void>;
+    for (const key of ['chain', 'bikes', 'roadworks', 'kiosk', 'cafe', 'wash', 'rug', 'tyres', 'bed', 'domino', 'shells', 'booth']) draw[key] = () => {};
+    obstacles.props(draw as never, mesh, () => cells, overlaps, east, north);
+    draw.bins();
+    const loose = [dice.below(14), x, y, 0, 0];
+    const height = dice.between(0, 1);
+    const angle = dice.between(-4, 4);
+    const place = [x - east, height, north - y, angle, 0, 0, 0, 0];
+    const inst = { stop: [...place], bench: [...place] };
+    obstacles.detail(inst, loose, overlaps, east, north);
+    dropped += +!mesh.vertexCount;
+    digest.numbers([mesh.vertexCount / 4, loose.length / 5, inst.stop.length / 8, inst.bench.length / 8]);
+  }
+  console.log('убрано предметов с полос:', dropped, 'из 6000');
+});
 
 writeFileSync(new URL('../crates/shared/tests/map_extras.json', import.meta.url), `${JSON.stringify(prints, null, 1)}\n`);

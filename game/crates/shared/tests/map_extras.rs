@@ -9,7 +9,9 @@ use shared::city::{
     District, RailwayBridgeSpan, Road, extra_jets, fountains, has_embankment_stairs, is_pier_excluded, is_troitsky_bridge,
     row_section_placements,
 };
-use shared::digest::Digest;
+use shared::digest::{Dice, Digest};
+use shared::driving::obstacles::{Corridor, Furniture};
+use shared::driving::vehicles::vehicles;
 use shared::places::summer_garden;
 use shared::traffic::{CityUsage, ParkingSides, TrafficSignals, parking_sides, road_mid_point};
 
@@ -163,6 +165,60 @@ fn traffic_signals_whole_city_match_old_game() {
         }
         for post in &signals.posts {
             digest.numbers(&[post.x, post.y, post.height, post.direction[0], post.direction[1], post.side, post.phase]);
+        }
+    });
+}
+
+#[test]
+fn vehicle_hulls_and_rule_count_match_old_game() {
+    assert_eq!(decoded_city().roads.iter().filter(|road| road.rules.is_some()).count(), 27035);
+    assert_print("hulls", |digest| {
+        for circle in vehicles().iter().flat_map(|vehicle| vehicle.hull()) {
+            digest.numbers(&[circle.along, circle.side, circle.radius]);
+        }
+    });
+}
+
+#[test]
+fn street_props_on_lanes_are_dropped_like_in_old_game() {
+    let city = decoded_city();
+    assert_print("props", |digest| {
+        let mut dice = Dice::new(900);
+        for _ in 0..6000 {
+            // Arrange
+            let road = &city.roads[dice.below(city.roads.len() as u32) as usize];
+            let [x, y] = road.point(dice.below(road.point_count() as u32) as usize);
+            let (x, y) = (x + dice.between(-9.0, 9.0), y + dice.between(-9.0, 9.0));
+            let tile @ [east, north] = [x, y].map(|v| (v / 500.0).floor() * 500.0);
+            let corridor = Corridor::new([road]);
+            let vertices: [[i16; 4]; 4] = std::array::from_fn(|_| {
+                // в старой записи случайные числа берутся по четыре на вершину, порядок тот же
+                let shifts: [[f64; 2]; 4] = std::array::from_fn(|_| [dice.between(-400.0, 400.0), dice.between(-400.0, 400.0)]);
+                let east_side = (x - east - 250.0) * 100.0 + shifts[0][0];
+                let south_side = (north + 250.0 - y) * 100.0 + shifts[2][1];
+                [east_side as i16, 0, south_side as i16, 0]
+            });
+            let cells: [u32; 5] = std::array::from_fn(|_| {
+                let column = ((x + dice.between(-4.0, 4.0) - east + 10.0) / 0.2).floor();
+                let row = ((north + 510.0 - y + dice.between(-4.0, 4.0)) / 0.2).floor();
+                (row * 2600.0 + column) as u32 * 2 + dice.below(2)
+            });
+            let kind = dice.below(14);
+            let height = dice.between(0.0, 1.0);
+            let angle = dice.between(-4.0, 4.0);
+
+            // Act
+            let is_prop_dropped = corridor.is_near(vertices.as_flattened(), tile) && corridor.covers_cell(cells.into_iter(), tile);
+            let local = [east + (x - east), north - (north - y)];
+            let blocked = [
+                is_prop_dropped,
+                corridor.blocks_loose(kind, x, y),
+                corridor.blocks_furniture(Furniture::Stop, local, height, angle),
+                corridor.blocks_furniture(Furniture::Bench, local, height, angle),
+            ];
+
+            // Assert
+            digest.numbers(&blocked.map(|is_blocked| flag(!is_blocked)));
         }
     });
 }
