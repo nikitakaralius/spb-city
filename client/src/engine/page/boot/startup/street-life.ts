@@ -8,6 +8,7 @@ import { makeWayForPlayer } from '../../people/walkers/step-walker.ts';
 import { createParkAnimals } from '../../places/park-animals/create-park-animals.ts';
 import { allPlaces } from '../../places/registry.ts';
 import { createSceneManager } from '../../places/scene-engine.ts';
+import { hasNoScenes } from '../../places/mode.ts';
 import { isInsideBuilding, isInsideLandmark } from '../../player/collision.ts';
 import { placementState, player } from '../../player/placement.ts';
 import { surroundingsState } from '../../player/surroundings.ts';
@@ -88,7 +89,7 @@ export function setUpPlaceScenes() {
     weak: isWeakAndLow,
     job: updateScheduler.job,
     fov: () => camera.fov,
-    list: hooks.battle ? [] : allPlaces,
+    list: hooks.battle || hasNoScenes(location) ? [] : allPlaces,
     add: addMesh,
     proto: buildPropGeometry,
     propGeometries,

@@ -1,6 +1,7 @@
 import { hooks } from '../../../../game.ts';
 import { tileIndexAt } from '../../../shared/city/grid.ts';
 import { stepPalaceBridge } from '../../city/ground-height.ts';
+import { hasNoScenes } from '../../places/mode.ts';
 import { stepFestival } from '../../places/river-festival.ts';
 import { renderTools } from '../../people/walkers.ts';
 import { prepareWallSegments } from '../../player/collision.ts';
@@ -63,7 +64,7 @@ export function stepVisibleCity(dt: number) {
   if (placementState.playerMode != 'intro' && !placementState.pendingJump) {
     const animalsDt = updateScheduler.go('animals', dt);
     const isWeak = isWeakAndLow();
-    if (animalsDt) {
+    if (animalsDt && !hasNoScenes(location)) {
       runGuarded('звери', () => hudState.parkAnimals!.step(animalsDt, isWeak));
     }
   }
