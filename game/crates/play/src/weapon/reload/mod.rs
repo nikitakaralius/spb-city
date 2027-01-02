@@ -12,6 +12,7 @@ use shared::motion::smooth;
 
 use super::catalog::v;
 use super::names::GunStep;
+use super::projection::Placing;
 use super::recoil::{LookNudge, Nudge};
 use curve::{Curve, Key};
 
@@ -23,12 +24,6 @@ pub enum MagazinePlace {
     Fitted,
     Held,
     Gone,
-}
-
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct Placing {
-    pub shift: Vec3,
-    pub turn: Vec3,
 }
 
 /// Как держат оружие и левую руку в этот миг.
@@ -179,7 +174,7 @@ impl Plan {
     }
 }
 
-const ZERO: Placing = Placing { shift: Vec3::ZERO, turn: Vec3::ZERO };
+const ZERO: Placing = Placing::REST;
 const FREE_FALL: Fling = Fling { velocity: v(-0.05, -0.55, 0.05), spin: v(0.8, 0.3, 0.6) };
 const FLUNG: Fling = Fling { velocity: v(-1.15, -0.15, -0.1), spin: v(1.5, 1.0, 7.0) };
 const SEAT: Nudge =
@@ -187,7 +182,7 @@ const SEAT: Nudge =
 const RELEASE: Nudge = Nudge { lift: -0.004, pitch: 0.012, roll: -0.03, ..Nudge::NONE };
 
 const fn place(shift: Vec3, turn: Vec3) -> Placing {
-    Placing { shift, turn }
+    Placing::new(shift, turn)
 }
 
 const fn look(pitch: f64, yaw: f64, roll: f64) -> LookNudge {

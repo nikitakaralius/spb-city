@@ -353,5 +353,49 @@
  },
  "spread": {
   "cones": "a02ff2f540da7dd5"
+ },
+ "trigger": {
+  "rifle": "9b8e4832fd71300e",
+  "pistol": "2b3fc9fe6b70f303",
+  "shotgun": "faf3f1ff5f7a215f",
+  "beretta": "3b11708c5562ce87",
+  "mp9": "6c3c017eee79f634",
+  "apc9": "e690d17c47e4468a",
+  "scar": "11c8379e605796d0",
+  "aa12": "19f5f602ca72a428",
+  "mrad": "edd859d5d13dc4f4",
+  "barrett": "0a939412d249e024",
+  "ak12": "cb8f823222329938",
+  "akm": "45e0025ddab2b0ab",
+  "vityaz": "6d89dae8ec39b6ca",
+  "pp2000": "1d7dc68f738adc0b",
+  "saiga": "0fc52bc9e39e5163",
+  "svch": "fb0ab234f1881340"
+ },
+ "arsenal": {
+  "deals": "0216cee9e5fe633f"
+ },
+ "hands": {
+  "rifle": "19858232970e736f",
+  "pistol": "3f5fa8e4949f8418",
+  "shotgun": "a2af5a1962e4956a",
+  "beretta": "abeaa531c41f5db5",
+  "mp9": "4e48f714bc6aa466",
+  "apc9": "e46bfe65d475b227",
+  "scar": "39f04256189201c5",
+  "aa12": "3f7f1a351cceb82f",
+  "mrad": "65d84358d4ae068f",
+  "barrett": "938e9f72fcab3bdb",
+  "ak12": "ba1f5ef3f1ded19f",
+  "akm": "f6bf30c559b412d4",
+  "vityaz": "01da8764fa8a484a",
+  "pp2000": "c648127170b43bb2",
+  "saiga": "e6c6014ed5e882f9",
+  "svch": "29292f125d03ccf0"
+ },
+ "air": {
+  "smoke": "334272d17a3dfdc2",
+  "shells": "45595fbf24570ccb",
+  "quads": "8ba89b5b2a934c99"
  }
 }

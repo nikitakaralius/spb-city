@@ -1,7 +1,8 @@
 use play::weapon::catalog::weapon;
 use play::weapon::names::{GunStep, WeaponName};
+use play::weapon::projection::Placing;
 use play::weapon::recoil::Nudge;
-use play::weapon::reload::{Fling, MagazinePlace, PUMP_TIME, Placing, Plan, Reload, ReloadKind, ReloadPose, ReloadStep};
+use play::weapon::reload::{Fling, MagazinePlace, PUMP_TIME, Plan, Reload, ReloadKind, ReloadPose, ReloadStep};
 use serde_json::{Map, Value, json};
 use shared::math::Vec3;
 

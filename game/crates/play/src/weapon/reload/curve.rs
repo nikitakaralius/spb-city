@@ -3,7 +3,7 @@
 use shared::js;
 use shared::math::Vec3;
 
-use super::Placing;
+use crate::weapon::projection::Placing;
 
 pub type Key = (f64, Placing);
 

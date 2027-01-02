@@ -2,7 +2,8 @@ use play::weapon::aim::AimView;
 use play::weapon::catalog::Weapon;
 use play::weapon::modules::{Assembled, ModulePart, Modules, Side, Stash, rack, standard_magazine, standard_parts};
 use play::weapon::names::{Find, Part, Slot, WeaponName};
-use play::weapon::reload::{MagazinePlace, Placing, Plan, Reload};
+use play::weapon::projection::Placing;
+use play::weapon::reload::{MagazinePlace, Plan, Reload};
 use shared::digest::{Dice, Digest};
 use shared::math::Vec3;
 
