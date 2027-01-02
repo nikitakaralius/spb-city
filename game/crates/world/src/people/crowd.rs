@@ -1,2 +1,14 @@
+pub mod appearance;
+pub mod breath;
 pub mod combined_person;
+pub mod companions;
+pub mod drawing;
+pub mod gait;
 pub mod pedestrians;
+pub mod person;
+pub mod person_geometry;
+pub mod plazas;
+pub mod reactions;
+pub mod screen;
+pub mod stance;
+pub mod water_edge;

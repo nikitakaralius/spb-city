@@ -38,6 +38,13 @@ pub enum Thing {
     Rod,
 }
 
+impl Thing {
+    /// Бит вещи в маске видимых частей.
+    pub const fn bit(self) -> u32 {
+        1 << self as u8
+    }
+}
+
 /// Высота одежды на груди: на неё ложатся ремни и камера.
 fn chest_z(person: &BodyOptions, x: f64, y: f64, margin: f64) -> f64 {
     let [half_width, half_depth, center] = torso_ellipse(person, y);

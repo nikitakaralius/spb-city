@@ -6,7 +6,7 @@ use crate::people::clips::Clip;
 use crate::people::mesh_builder::Material;
 
 /// Типаж прохожего.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum PedestrianKind {
     /// студентка
     Student,
