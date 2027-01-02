@@ -2,6 +2,8 @@
 
 pub mod kill;
 pub mod net;
+pub mod police;
+pub mod road;
 pub mod shots;
 pub mod weapon;
 
