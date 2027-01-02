@@ -42,8 +42,6 @@ const measure = () => {
 const WATCH = `
 globalThis.crew = 0;
 globalThis.Worker = class extends Worker { constructor(...words) { super(...words); crew++; } terminate() { crew--; super.terminate(); } };
-globalThis.crews = {};
-new BroadcastChannel('memory').onmessage = ({ data: [name, size] }) => (crews[name] = Math.round(size / 1e6));
 globalThis.grown = [];
 for (const name of ['instantiate', 'instantiateStreaming']) {
   const real = WebAssembly[name];
@@ -62,7 +60,7 @@ try {
   const tell = async (when: string) => {
     const wasm = await browser.run<number[]>('grown.map(({ buffer }) => Math.round(buffer.byteLength / 1e6))');
     const heap = await browser.run<number>('Math.round(performance.memory.usedJSHeapSize / 1e6)');
-    console.log(when, JSON.stringify({ ...measure(), wasm, heap, workers: await browser.run('crew'), crews: await browser.run('crews') }));
+    console.log(when, JSON.stringify({ ...measure(), wasm, heap, workers: await browser.run('crew') }));
   };
   const key = async (code: string, name: string, time: number) => {
     await browser.send('Input.dispatchKeyEvent', { type: 'keyDown', code, key: name });
