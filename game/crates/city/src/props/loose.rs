@@ -9,6 +9,20 @@ pub enum LooseKind {
     Cone = 2,
     Chair = 3,
     Table = 4,
+    Ball = 5,
+    Cardboard = 6,
+    Bottle = 7,
+    Mannequin = 8,
+    Snowman = 9,
+    /// Верёвка с бельём, ткань на ветру.
+    ClothesLine = 11,
+    /// Растяжка над улицей.
+    Banner = 12,
+    /// Ком снега.
+    Clod = 13,
+    Goal = 15,
+    BowlingBall = 16,
+    Pin = 17,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -18,6 +32,12 @@ pub struct LooseProp {
     pub at: [f64; 2],
     pub yaw: f64,
     pub seed: f64,
+}
+
+impl LooseProp {
+    pub(crate) fn new(kind: LooseKind, at: [f64; 2], yaw: f64, seed: f64) -> Self {
+        Self { kind, at, yaw, seed }
+    }
 }
 
 pub type LooseProps = Vec<LooseProp>;

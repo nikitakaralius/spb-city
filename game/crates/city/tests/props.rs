@@ -2,11 +2,18 @@
 #![cfg(target_arch = "aarch64")]
 
 mod plan_kit;
+mod prop_space;
 
-use city::props::{KitSpots, LooseProp, Prop, StreetKit};
-use city::tiles::{TileMeshBuilder, tile_origin};
+use city::places::{YardPlot, furnish_yards};
+use city::props::scatter::{
+    Playground, build_curb_snow, place_cafes, scatter_loose_props, scatter_playground_props, scatter_sidewalk_furniture,
+    scatter_street_clutter,
+};
+use city::props::{Fences, KitSpots, LooseProp, Prop, SegmentGrid, StreetKit};
+use city::tiles::{TileMeshBuilder, road_segments, tile_origin};
 use plan_kit::{PLAN, assert_print};
-use shared::city::Road;
+use prop_space::MadeUpSpace;
+use shared::city::{Road, TILE_COUNT};
 use shared::digest::{Dice, Digest};
 use shared::driving::obstacles::Corridor;
 
@@ -74,7 +81,8 @@ fn print_loose(digest: &mut Digest, props: &[LooseProp]) {
 #[test]
 fn place_каждый_предмет_набора_как_в_старой_игре() {
     // Arrange
-    let props: [(&str, fn(u32) -> Prop); 31] = [
+    type MakeProp = fn(u32) -> Prop;
+    let props: [(&str, MakeProp); 31] = [
         ("litterBin", |_| Prop::LitterBin),
         ("sign", |_| Prop::RoadSign),
         ("advertColumn", |_| Prop::AdvertColumn),
@@ -200,6 +208,146 @@ fn place_на_полосе_предмет_не_рисуется_как_в_ста
                 kit.place(props[i % props.len()], [spot[0], spot[1], 0.16], yaw, seed);
             }
             drawn.print(digest);
+        }
+    });
+}
+
+fn roads_of(tile: usize) -> impl Iterator<Item = &'static Road> {
+    PLAN.roads_in(tile).filter(|road| road.class < 6)
+}
+
+/// Печатает предметы каждой плитки, где всё, кроме дорог, выдумано.
+fn check_tiles(name: &str, mut run: impl FnMut(usize, [f64; 2], &mut MadeUpSpace, &mut Drawn)) {
+    check(name, |digest| {
+        for tile in TILES {
+            let mut drawn = Drawn::new();
+            run(tile, tile_origin(tile), &mut MadeUpSpace::new(tile), &mut drawn);
+            assert!(drawn.solids.vertex_count() + drawn.snow.vertex_count() > 1000, "плитка {tile} пустая");
+            drawn.print(digest);
+        }
+    });
+}
+
+#[test]
+fn scatter_street_clutter_на_настоящих_улицах_как_в_старой_игре() {
+    check_tiles("scatter.clutter", |tile, origin, space, drawn| {
+        scatter_street_clutter(roads_of(tile), origin, space, &mut drawn.kit());
+    });
+}
+
+#[test]
+fn scatter_sidewalk_furniture_на_настоящих_улицах_как_в_старой_игре() {
+    let is_square = |road: &Road| {
+        let name = PLAN.city.name(road.name_index).to_lowercase();
+        name.contains("площадь") || name.contains("мост")
+    };
+    check_tiles("scatter.sidewalk", |tile, origin, space, drawn| {
+        scatter_sidewalk_furniture(roads_of(tile), origin, space, &mut drawn.kit(), is_square);
+    });
+}
+
+#[test]
+fn build_curb_snow_на_настоящих_улицах_как_в_старой_игре() {
+    check_tiles("scatter.snow", |tile, origin, space, drawn| build_curb_snow(&mut drawn.snow, roads_of(tile), origin, space));
+}
+
+#[test]
+fn place_cafes_на_всех_плитках_как_в_старой_игре() {
+    check("scatter.cafes", |digest| {
+        for tile in 0..TILE_COUNT {
+            let (mut space, mut drawn) = (MadeUpSpace::new(tile), Drawn::new());
+            place_cafes(tile_origin(tile), &mut space, &mut drawn.kit());
+            if !space.occupied.is_empty() {
+                let loose = std::mem::take(&mut drawn.spots.loose);
+                drawn.print(digest);
+                print_loose(digest, &loose);
+            }
+        }
+    });
+}
+
+#[test]
+fn scatter_loose_props_на_настоящих_улицах_как_в_старой_игре() {
+    check("scatter.loose", |digest| {
+        for tile in TILES {
+            // Arrange
+            let origin = tile_origin(tile);
+            let mut space = MadeUpSpace::new(tile);
+            let mut dice = Dice::new(tile as u32);
+            let mut loose = vec![];
+            let mut playgrounds = vec![];
+            for is_swing in [false, true] {
+                for _ in 0..12 {
+                    let [x, y] = [dice.between(0.0, 500.0), dice.between(0.0, 500.0)];
+                    playgrounds.push(Playground { at: [x + origin[0], origin[1] + y], is_swing });
+                }
+            }
+            // Act
+            scatter_loose_props(roads_of(tile), origin, &mut space, &mut loose);
+            scatter_playground_props(playgrounds, origin, &mut space, &mut loose);
+            // Assert
+            assert!(loose.len() > 10, "плитка {tile} пустая");
+            print_loose(digest, &loose);
+        }
+    });
+}
+
+#[test]
+fn furnish_yards_с_площадками_и_без_как_в_старой_игре() {
+    check("yards", |digest| {
+        for (is_far, count) in [(false, 0), (false, 30), (true, 0)] {
+            for tile in TILES {
+                // Arrange
+                let origin = tile_origin(tile);
+                let mut dice = Dice::new((origin[0] + 70000.0) as u32);
+                let plot = |dice: &mut Dice| YardPlot {
+                    at: [origin[0] + dice.between(0.0, 500.0), origin[1] + dice.between(0.0, 500.0)],
+                    yaw: dice.between(-4.0, 4.0),
+                    half: [dice.between(3.0, 9.0), dice.between(3.0, 6.0)],
+                    seed: dice.unit(),
+                };
+                let plots: Vec<YardPlot> = (0..count).map(|_| plot(&mut dice)).collect();
+                let mut drawn = Drawn::new();
+                // Act
+                furnish_yards(&plots, is_far, origin, &mut MadeUpSpace::new(tile), &mut drawn.kit());
+                assert!(drawn.solids.vertex_count() > 1000, "плитка {tile} пустая");
+                // Assert
+                drawn.print(digest);
+            }
+        }
+    });
+}
+
+#[test]
+fn build_ограды_всех_плиток_как_в_старой_игре() {
+    // Arrange
+    let fences = Fences::new(&PLAN);
+
+    // Act
+    // Assert
+    check("fences", |digest| {
+        for tile in 0..TILE_COUNT {
+            let mut mesh = TileMeshBuilder::for_tile();
+            let segments = fences.build(&mut mesh, tile_origin(tile));
+            let numbers: Vec<f64> = segments.iter().flat_map(|one| [one.from[0], one.from[1], one.to[0], one.to[1], one.top]).collect();
+            digest.numbers(&numbers);
+            print_mesh(digest, mesh);
+        }
+    });
+}
+
+#[test]
+fn nearest_дорога_в_клетке_как_в_старой_игре() {
+    let mut dice = Dice::new(93);
+    check("roadGrid", |digest| {
+        for tile in TILES {
+            let [x, y] = tile_origin(tile);
+            let grid = SegmentGrid::new(road_segments(PLAN.roads_in(tile)));
+            for _ in 0..2000 {
+                let at = [x + dice.between(0.0, 500.0), y + dice.between(0.0, 500.0)];
+                let near = grid.nearest(at, dice.between(0.0, 9.0));
+                digest.numbers(&near.map_or(vec![], |near| vec![near.distance, f64::from(near.class)]));
+            }
         }
     });
 }

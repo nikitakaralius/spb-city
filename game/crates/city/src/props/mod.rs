@@ -2,12 +2,17 @@
 
 mod coat;
 mod facade_atlas;
+mod fences;
 mod foliage_atlas;
 mod loose;
+mod road_grid;
+pub mod scatter;
 mod shapes;
 mod street_kit;
 
 pub use facade_atlas::{FACADE_ATLAS_HEIGHT, build_facade_atlas, paint_windows};
+pub use fences::{FenceSegment, Fences};
 pub use foliage_atlas::build_foliage_atlas;
 pub use loose::{LooseKind, LooseProp, LooseProps};
+pub use road_grid::SegmentGrid;
 pub use street_kit::{KitSpots, Prop, Spot, StreetKit};

@@ -32,5 +32,13 @@
   "kit.hoop": "f482640ee94fb061",
   "kit.ground": "53965b450a277887",
   "kit.loose": "3f64a32c81432ce4",
-  "kit.lanes": "1a48c5368c7b149d"
+  "kit.lanes": "1a48c5368c7b149d",
+  "scatter.clutter": "63fbbba64cc977d8",
+  "scatter.sidewalk": "5522a573aea0ba71",
+  "scatter.snow": "8d64d5f9eda5d9b7",
+  "scatter.cafes": "85068b2d363bc688",
+  "scatter.loose": "778b1ca87ff62d26",
+  "yards": "a2f643e15fa42e3e",
+  "fences": "1012ee16239d491c",
+  "roadGrid": "f1e25a559d2825f5"
 }

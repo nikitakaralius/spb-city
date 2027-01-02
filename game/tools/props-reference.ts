@@ -1,13 +1,20 @@
 /** Снимает отпечатки предметов улиц и дворов. Кладёт в crates/city/tests/props.json. */
 import { writeFileSync } from 'node:fs';
-import { createYardKit } from '../../client/src/engine/worker/places/courtyards.ts';
-import { createLooseKit } from '../../client/src/engine/worker/props/loose-placement.ts';
-import { createStreetKit } from '../../client/src/engine/worker/props/street-clutter.ts';
+import { createYardKit, furnishYards } from '../../client/src/engine/worker/places/courtyards.ts';
+import { createLooseKit, scatterLooseProps } from '../../client/src/engine/worker/props/loose-placement.ts';
+import { createStreetKit, scatterStreetClutter } from '../../client/src/engine/worker/props/street-clutter.ts';
 import { extendStreetKit } from '../../client/src/engine/worker/props/sidewalk-furniture/extend-street-kit.ts';
+import { scatterSidewalkFurniture } from '../../client/src/engine/worker/props/sidewalk-furniture/scatter-sidewalk-furniture.ts';
+import { buildCurbSnow, placeCafes } from '../../client/src/engine/worker/props/sidewalk-furniture.ts';
+import { buildFences } from '../../client/src/engine/worker/props/fences.ts';
+import { indexSegments } from '../../client/src/engine/worker/props/street-lamps.ts';
+import { hash01 } from '../../client/src/engine/shared/city/grid.ts';
+import { parkingSide } from '../../client/src/engine/shared/traffic/lanes.ts';
+import { vectorLength } from '../../client/src/engine/shared/math/vector-length.ts';
 import { addBox } from '../../client/src/engine/worker/geometry/facades.ts';
 import { collectObstacleCells } from '../../client/src/engine/worker/tiles/obstacle-cells.ts';
 import { roadClear } from '../../client/src/engine/worker/tiles/street.ts';
-import { SubTileMeshBuilder, TileMeshBuilder } from '../../client/src/engine/worker/tiles/tile-geometry.ts';
+import { roadSegmentsAt, SubTileMeshBuilder, TileMeshBuilder } from '../../client/src/engine/worker/tiles/tile-geometry.ts';
 import { createDice } from './lib/digest.ts';
 import { createPrints } from './lib/prints.ts';
 import { openWorkerCity } from './lib/worker-city.ts';
@@ -92,6 +99,93 @@ record('kit.lanes', (digest) => {
       (drawn.kit as any)[name](...args, ...(name in COUNTED ? [COUNTED[name]] : []));
     }
     printKit(digest, drawn);
+  }
+});
+
+/** Плитка, где всё, кроме дорог, выдумано: места заняты по случайным числам от точки. */
+const openSpace = (tile: number) => {
+  const nearRoad = indexSegments(roadSegmentsAt(tile));
+  const occupied: number[][] = [];
+  const chance = (x: number, y: number, cell: number, salt: number) => hash01(Math.floor(x / cell), Math.floor(y / cell) + salt);
+  const free = (x: number, y: number, radius: number, margin = 0) =>
+    !nearRoad(x, y, 0.25 + radius * 0.4) && !occupied.some((spot) => vectorLength(spot[0] - x, spot[1] - y) < spot[2] + radius) && chance(x, y, 2, 1) > 0.05 + margin * 0.1;
+  return {
+    nearRoad,
+    occupied,
+    free,
+    claim: (x: number, y: number, radius: number, margin?: number) => free(x, y, radius, margin) && (occupied.push([x, y, radius]), true),
+    lawn: (x: number, y: number) => chance(x, y, 30, 2) < 0.3,
+    ray: (x: number, y: number, dirX: number, dirY: number, reach: number) => Math.min(reach, 1 + hash01(Math.floor(x * 3 + dirX * 50), Math.floor(y * 3 + dirY * 50)) * reach * 1.3),
+    door: (x: number, y: number) => chance(x, y, 4, 3) < 0.2,
+    hit: (x: number, y: number) => chance(x, y, 3, 4) < 0.04,
+    cross: (x: number, y: number) => chance(x, y, 20, 5) < 0.05,
+    obstructed: (x: number, y: number, radius: number) => chance(x, y, 2, 6) < 0.05 * radius,
+  };
+};
+const parts = (tile: number) => {
+  const [originX, originY] = originOf(tile);
+  const space = openSpace(tile);
+  const roads = (plan.roadsByTileWorkerCity.get(tile) ?? []).filter((road) => road.roadClass < 6);
+  return { space, common: { roads, hash: hash01, originX, originY, tileSize: 500, ok: space.claim, road: (x: number, y: number) => space.nearRoad(x, y, 0) } };
+};
+const eachTile = (digest: Digest, run: (scene: ReturnType<typeof parts>, drawn: ReturnType<typeof openKit>) => void) => {
+  for (const tile of TILES) {
+    const drawn = openKit();
+    run(parts(tile), drawn);
+    printKit(digest, drawn);
+  }
+};
+record('scatter.clutter', (digest) => eachTile(digest, ({ common }, { kit }) => scatterStreetClutter({ ...common, parkOf: parkingSide, propKit: kit as any })));
+record('scatter.sidewalk', (digest) => eachTile(digest, ({ common, space }, { kit }) =>
+  scatterSidewalkFurniture({ ...common, propKit: kit as any, lawn: space.lawn, isSquareRoad: (road) => /площадь|мост/i.test(plan.workerCity.names[road.nameIndex - 1] || '') })));
+record('scatter.snow', (digest) => eachTile(digest, ({ common, space }, { snow }) => buildCurbSnow(snow, { ...common, hit: space.hit, cross: space.cross })));
+record('scatter.cafes', (digest) => {
+  for (let tile = 0; tile < 65 * 67; tile++) {
+    const { common, space } = parts(tile);
+    const drawn = openKit();
+    const loose: number[] = [];
+    placeCafes({ ...common, free: space.free, door: space.door, propKit: drawn.kit as any, looseProps: loose, occupiedSpots: space.occupied });
+    if (space.occupied.length) {
+      printKit(digest, drawn);
+      digest.numbers(loose);
+    }
+  }
+});
+record('scatter.loose', (digest) => {
+  for (const tile of TILES) {
+    const { common, space } = parts(tile);
+    const loose: number[] = [];
+    const dice = createDice(tile);
+    const spots = () => Array.from({ length: 12 }, () => [dice.between(0, 500), 0.1, -dice.between(0, 500), 0, 0, 0, 0, 0]).flat();
+    const instances = { play: spots(), swing: spots() };
+    scatterLooseProps({ ...common, looseProps: loose, instances, ray: space.ray })();
+    digest.numbers(loose);
+  }
+});
+record('yards', (digest) => {
+  for (const [far, plots] of [[false, 0], [false, 30], [true, 0]] as const)
+    eachTile(digest, ({ common, space }, { kit }) => {
+      const dice = createDice(common.originX + 70000);
+      const yardPlots = Array.from({ length: plots }, () => [common.originX + dice.between(0, 500), common.originY + dice.between(0, 500), dice.between(-4, 4), dice.between(3, 9), dice.between(3, 6), dice.unit()]);
+      furnishYards({ ...common, far, yardPlots, propKit: kit as any, road: (x, y, radius) => space.nearRoad(x, y, radius), lawn: space.lawn, ray: space.ray, isObstructed: space.obstructed });
+    });
+});
+record('fences', (digest) => {
+  for (let tile = 0; tile < 65 * 67; tile++) {
+    const [x, y] = originOf(tile);
+    const mesh = new TileMeshBuilder();
+    const segments: number[] = [];
+    buildFences(mesh, x, y, 500, segments);
+    digest.numbers(segments);
+    printMesh(digest, mesh);
+  }
+});
+record('roadGrid', (digest) => {
+  const dice = createDice(93);
+  for (const tile of TILES) {
+    const [x, y] = originOf(tile);
+    const nearRoad = indexSegments(roadSegmentsAt(tile));
+    for (let i = 0; i < 2000; i++) digest.numbers(nearRoad(x + dice.between(0, 500), y + dice.between(0, 500), dice.between(0, 9)) ?? []);
   }
 });
 
