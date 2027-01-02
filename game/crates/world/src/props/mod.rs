@@ -15,5 +15,5 @@ pub use catalog::PropModel;
 pub use cloth_atlas::ClothAtlas;
 pub use instances::{InstanceLists, PlacedProp, PropInstances};
 pub use parapet_posts::place_parapet_posts;
-pub use street_scene::StreetScene;
+pub use street_scene::{BoatScene, StreetScene};
 pub use towers::{TowerKind, TowerSpot, Towers, split_towers};

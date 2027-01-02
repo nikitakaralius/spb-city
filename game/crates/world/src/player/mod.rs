@@ -25,7 +25,7 @@ mod tram;
 mod viewpoints;
 mod walk;
 
-pub use around::{Around, Streets};
+pub use around::{Around, Streets, roof_height};
 pub use arrival::{Arrival, JumpReadiness, PendingJump};
 pub use barriers::{Hull, OnParapet, push_out_of_hulls, resolve_parapets};
 pub use boat::{Boat, BoatBody, BoatSpot, find_boat_spot, water_place_name};

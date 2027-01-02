@@ -92,6 +92,15 @@ impl BoatWaters for Waters<'_> {
     }
 }
 
+/// Крыша над точкой, в том числе нависающая из соседней плитки.
+pub fn roof_height(streets: &dyn Streets, x: f64, y: f64) -> Option<f64> {
+    let probes = [[0.0, 0.0], [OVERHANG, 0.0], [-OVERHANG, 0.0], [0.0, OVERHANG], [0.0, -OVERHANG]];
+    let tiles = probes.map(|[dx, dy]| tile_index_at(x + dx, y + dy));
+    let is_first = |&(index, tile): &(usize, &Option<usize>)| !tiles[..index].contains(tile);
+    let near = tiles.iter().enumerate().filter(is_first).filter_map(|(_, tile)| streets.tile((*tile)?));
+    near.filter_map(|tile| tile.roof_height(x, y)).reduce(f64::max)
+}
+
 impl Around<'_> {
     pub fn tile_at(&self, x: f64, y: f64) -> Option<&TileShape> {
         self.streets.tile(tile_index_at(x, y)?)
@@ -128,11 +137,7 @@ impl Around<'_> {
 
     /// Крыша вместе с трубами и окнами, в том числе нависающая из соседней плитки.
     pub fn roof_height(&self, x: f64, y: f64) -> Option<f64> {
-        let probes = [[0.0, 0.0], [OVERHANG, 0.0], [-OVERHANG, 0.0], [0.0, OVERHANG], [0.0, -OVERHANG]];
-        let tiles = probes.map(|[dx, dy]| tile_index_at(x + dx, y + dy));
-        let is_first = |&(index, tile): &(usize, &Option<usize>)| !tiles[..index].contains(tile);
-        let near = tiles.iter().enumerate().filter(is_first).filter_map(|(_, tile)| self.streets.tile((*tile)?));
-        near.filter_map(|tile| tile.roof_height(x, y)).reduce(f64::max)
+        roof_height(self.streets, x, y)
     }
 
     /// Верх города в точке для того, кто на высоте `level`.

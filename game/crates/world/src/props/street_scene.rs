@@ -3,11 +3,13 @@
 use canvas::Studio;
 use gpu::scene::{Attribute, Buffer, Geometry, GeometryKey, PixelFormat, Pixels, Sampling, Texture, TextureKey, Uniform, Uniforms};
 use gpu::shaders::engine::page::people::shaders::{PERSON_FRAG, PERSON_VERT};
+use render::instances::prop_geometry;
 use render::materials::MaterialOptions;
 use render::meshes::MeshKey;
 use render::scene::Scene;
 use shared::math::{Mat4, Sphere, Vec3};
 
+use super::catalog::PropModel;
 use super::cloth_atlas::ClothAtlas;
 use crate::physics::cloth::{ATLAS_SIZE, Cloth, ClothMesh};
 use crate::physics::loose::{LooseProps, SlotMesh};
@@ -102,6 +104,39 @@ impl ClothScene {
             self.normals.write(rows.start * 3, mesh.normals[rows].as_flattened());
         }
         self.drawn.place(scene, mesh.origin, player, is_rich);
+    }
+}
+
+/// Катер игрока: качается на волне вместе с камерой.
+pub struct BoatScene(BoneMesh);
+
+const BOAT_RADIUS: f64 = 12.0;
+
+impl BoatScene {
+    pub fn new(scene: &mut Scene) -> Self {
+        let boat = PropModel::TourBoat.build();
+        let geometry = prop_geometry(&boat)
+            .with("aB", Attribute::vertices(vec![0f32; boat.positions.len() * 3], 3))
+            .with("aT", Attribute::vertices(vec![-1f32; boat.positions.len() * 2], 2));
+        let still = Mat4::IDENTITY.elements.map(|value| value as f32).to_vec();
+        let white = Texture::new(1, 1, PixelFormat::Rgba8, Pixels::Bytes(vec![255; 4]));
+        let drawn = BoneMesh::new(scene, geometry, still, white, boat.indices.len(), BOAT_RADIUS);
+        let indices: Vec<u16> = boat.indices.iter().map(|&index| index as u16).collect();
+        drawn.write_index(scene, &indices);
+        Self(drawn)
+    }
+
+    /// `pose`: поворот по строкам и место в сцене. Пусто: игрок не на катере.
+    pub fn show(&self, scene: &mut Scene, pose: Option<([f64; 9], Vec3)>, is_rich: bool) {
+        let Some((r, place)) = pose else {
+            scene.meshes[self.0.mesh].is_on = false;
+            return;
+        };
+        if let Some(bones) = scene.store.texture_mut(self.0.bones) {
+            let columns = [r[0], r[3], r[6], 0.0, r[1], r[4], r[7], 0.0, r[2], r[5], r[8], 0.0, 0.0, place.y, 0.0, 1.0];
+            bones.set_pixels(Pixels::Floats(columns.map(|value| value as f32).to_vec()));
+        }
+        self.0.place(scene, [place.x, place.z], [place.x, -place.z], is_rich);
     }
 }
 
