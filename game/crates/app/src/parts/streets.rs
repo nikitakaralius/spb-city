@@ -115,7 +115,7 @@ impl Part for Streets {
                 standing_cars: standing,
                 parked: &mut parked.map(|ParkedTile { origin, cars }| ParkedTile { origin, cars }),
                 trams,
-                ridden_tram: None,
+                ridden_tram: player.body.tram.tram(),
                 ships,
                 water: WaterLook { level: water, wave_height: &|x, y| sea.height(x, y) },
                 rails,

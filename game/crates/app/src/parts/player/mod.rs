@@ -209,10 +209,18 @@ fn act_in<T>(world: &mut World, dt: f64, input: player::Input, work: impl FnOnce
             PlayerEvent::Puff(puff) => world.props.particles.cloud.emit(&puff, &mut world.random),
             PlayerEvent::Splash { place, strength } => world.props.particles.cloud.splash(place, strength, &mut world.random),
             PlayerEvent::CarWanted | PlayerEvent::CarLeft => car::switch(world),
+            PlayerEvent::TramBoarded(id) => seat_in_tram(world, id, true),
+            PlayerEvent::TramLeft(id) => seat_in_tram(world, id, false),
             event => world.player.fresh.push(News::Moved(event)),
         }
     }
     answer
+}
+
+fn seat_in_tram(world: &mut World, id: u32, is_inside: bool) {
+    if let Some(tram) = world.streets.trams.iter_mut().find(|tram| tram.id == id) {
+        tram.has_player = is_inside;
+    }
 }
 
 /// Крыша над точкой, если её плитка построена.
