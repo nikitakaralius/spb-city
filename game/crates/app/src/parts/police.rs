@@ -80,6 +80,17 @@ impl Police {
         }
     }
 
+    /// Начинает заново: в бою её нет.
+    pub fn start_over(&mut self, is_battle: bool) {
+        self.police = (!is_battle).then(play::police::Police::default);
+        self.rivals.clear();
+        self.officers.clear();
+        self.shots.clear();
+        (self.has_company, self.killed, self.siren, self.lights) = (false, 0, None, None);
+        (self.arrow, self.stars, self.bars) = (ShotArrow::default(), Stars::default(), LifeBars::default());
+        (self.streets, self.is_standing) = (None, [false; SLOTS]);
+    }
+
     /// Мигают ли огни своей погони.
     pub const fn has_lights(&self) -> bool {
         self.lights.is_some()
@@ -184,7 +195,7 @@ fn show_on_screen(world: &mut World) {
 
 impl Part for Police {
     fn connect(world: &mut World, stage: &mut Stage) {
-        if world.launch.is_battle {
+        if world.launch.is_battle || world.police.screen.is_some() {
             return;
         }
         let World { police, people, studio, .. } = world;

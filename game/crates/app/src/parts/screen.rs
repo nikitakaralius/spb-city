@@ -135,6 +135,23 @@ impl Screen {
         &self.camera
     }
 
+    /// Забирает мышь или отпускает её.
+    pub const fn capture(&mut self, is_wanted: bool) {
+        self.wants_capture = Some(is_wanted);
+    }
+
+    /// Закрывает меню и карту, чтобы нажать кнопку боя.
+    pub fn free_cursor(&mut self) {
+        self.enter(true);
+        self.capture(false);
+    }
+
+    /// Сразу в игру или на страницу входа.
+    pub fn enter(&mut self, is_in_game: bool) {
+        self.pages.open(if is_in_game { Page::Game } else { Page::Start }, [0.; 2]);
+        self.capture(is_in_game);
+    }
+
     fn has_card(&self) -> bool {
         self.last.battle.as_ref().is_some_and(|battle| battle.page.card.is_some())
     }
@@ -150,9 +167,9 @@ fn obey(world: &mut World, command: Command) {
             world.screen.asked.push(Command::Play(name));
         }
         Command::Battle(is_battle) => {
-            world.launch.is_battle = is_battle;
-            world.screen.pages.open(Page::Start, [world.player.x, world.player.y]);
-            world.screen.asked.push(command);
+            if world.launch.is_battle != is_battle {
+                world.ask(Request::CrossOver);
+            }
         }
         Command::Time(time) => world.outdoors.set_time(time),
         Command::Weather(weather) => world.outdoors.set_weather(weather),
@@ -261,6 +278,7 @@ fn lay_out(world: &mut World, stage: &mut Stage) {
         car: shown.car.unwrap_or_default(),
         volume: volume.level,
         is_sound_on: volume.is_on,
+        finish: shown.finish,
     };
     pages.show_menu(&mut desk, ground, &view);
     if pages.page() == Page::Graphics {

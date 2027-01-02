@@ -102,6 +102,8 @@ pub struct Shown {
     /// Места в машине, своей или ближайшей.
     pub seats: Option<SeatPanel>,
     pub battle: Option<BattleView>,
+    /// Кнопка «Завершить матч»: насколько её додержали, от 0 до 1.
+    pub finish: Option<f64>,
     /// Игрок победил: карточка итога жёлтая.
     pub is_victory: bool,
     /// Обвес, который сейчас открыт, и чей он.

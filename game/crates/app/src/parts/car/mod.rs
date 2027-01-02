@@ -169,6 +169,11 @@ fn pedestrian(player: &Player) -> Pedestrian {
     Pedestrian { place, ground: player.ground, yaw: player.yaw, is_busy }
 }
 
+/// Рядом своя стоящая машина или общая машина боя, в которую можно сесть.
+pub fn can_board(world: &World) -> bool {
+    play::car::can_board(&world.car.vehicle, &world.streets.standing, &pedestrian(&world.player))
+}
+
 fn take_news(world: &mut World, news: BoardingNews) {
     match news {
         BoardingNews::TookSeat => world.player.mode = PlayerMode::Car,

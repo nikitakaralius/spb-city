@@ -1,5 +1,6 @@
 use play::battle::Order;
-use play::battle::garage::{Advice, Fleet, Garage, SharedCar, advise_car};
+use play::car::Advice;
+use play::battle::garage::{Fleet, Garage, SharedCar, advise_car};
 use play::battle::orders::Spot;
 use play::battle::round::BattleRound;
 use play::net::protocol::{Cars, ClientMessage, Died, Parked, Phase, PlayerId, Round, ServerMessage, Weapon, Zone};
@@ -317,7 +318,7 @@ fn round(phase: Phase) -> BattleRound {
 
 #[test]
 fn advise_hurries_only_those_who_will_not_make_it_on_foot() {
-    for (phase, x, now, is_hurry) in [
+    for (phase, x, now, is_hurried) in [
         (Phase::Fight, 500.0, SINCE - 10_000.0, true),
         (Phase::Fight, 500.0, SINCE - 90_000.0, false),
         (Phase::Fight, 250.0, SINCE - 10_000.0, false),
@@ -329,7 +330,7 @@ fn advise_hurries_only_those_who_will_not_make_it_on_foot() {
         let advice = advise_car(&round(phase), [x, 0.0], now);
 
         // Assert
-        assert_eq!(advice, Advice { reach: if is_hurry { 300.0 } else { 70.0 }, is_hurry }, "{phase:?} {x} {now}");
+        assert_eq!(advice, Advice { reach: if is_hurried { 300.0 } else { 70.0 }, is_hurried }, "{phase:?} {x} {now}");
     }
 }
 

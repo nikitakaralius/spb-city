@@ -4,7 +4,7 @@ mod advice;
 
 use indexmap::IndexMap;
 
-pub use advice::{Advice, advise_car};
+pub use advice::advise_car;
 
 use super::orders::{Order, Spot};
 use crate::net::protocol::{Board, ClientMessage, Park, Parked, PlayerId, ServerMessage};

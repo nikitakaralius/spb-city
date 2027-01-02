@@ -324,6 +324,10 @@ impl Game {
                     steps::arrive(&mut self.world, &mut self.stage);
                     self.start_over();
                 }
+                Request::CrossOver => {
+                    crate::parts::battle::cross(&mut self.world, &mut self.stage);
+                    self.start_over();
+                }
                 Request::FullScreen => self.wants_full_screen = true,
                 Request::Exit => self.wants_exit = true,
             }

@@ -1,6 +1,7 @@
 //! Что игрок попросил через меню, карту и клавиши. Исполняют части игры.
 
 use play::battle::story::Action;
+use play::net::cabin::CabinKey;
 use render::settings::Setting;
 use render::sky::WeatherKind;
 use render::time_of_day::TimeOfDay;
@@ -50,4 +51,8 @@ pub enum Command {
     FullScreen,
     /// Кнопка боя.
     Fight(Action),
+    /// «Завершить матч» держат или отпустили.
+    HoldFinish(bool),
+    /// Кнопка мест в машине.
+    Cabin(CabinKey),
 }

@@ -2,6 +2,7 @@
 
 pub mod battle;
 pub mod bench;
+pub mod cabin;
 pub mod car;
 pub mod flight;
 pub mod health;

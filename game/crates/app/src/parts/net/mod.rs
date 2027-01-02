@@ -10,6 +10,7 @@ pub use scene::view_of;
 use crate::input::InputEvent;
 use crate::part::{Part, Setup, TrackWalker};
 use crate::parts::field::fork;
+use crate::parts::player::News;
 use crate::screen::command::Command;
 use crate::screen::map::search::CityEvent;
 use crate::screen::pages::Page;
@@ -26,7 +27,7 @@ use render::stage::Stage;
 use shared::math::Vec4;
 use shared::motion::PlayerMode;
 use world::people::stage::screen::StageScreen;
-use world::player::Hold;
+use world::player::{Hold, PlayerEvent};
 
 #[cfg(not(target_arch = "wasm32"))]
 use play::net::native::NativeConnector as Wire;
@@ -79,6 +80,12 @@ impl Net {
     pub fn has_car_of(&self, driver: i32) -> bool {
         let Some(session) = &self.session else { return false };
         play::net::protocol::PlayerId::try_from(driver).is_ok_and(|driver| session.cars.has(driver))
+    }
+
+    /// Открыт ли список мест: тогда цифры выбирают место.
+    pub fn is_cabin_open(&self) -> bool {
+        let cabin = self.session.as_ref().map_or(&self.offline.cabin, |session| &session.cabin);
+        cabin.panel(true).is_some_and(|panel| panel.seats.is_some())
     }
 
     /// Уходит от сервера: из города в бой или обратно.
@@ -249,6 +256,13 @@ impl Part for Net {
         let salute = |command: &Command| matches!(command, Command::Event(CityEvent::Fireworks)).then_some(());
         if world.screen.take(salute).is_some() && !world.launch.is_battle {
             toggle_salute(world);
+        }
+        while let Some(key) = world.screen.take(|command| if let Command::Cabin(key) = command { Some(*key) } else { None }) {
+            press_cabin(world, key, false);
+        }
+        let has_left = world.player.news.iter().any(|news| matches!(news, News::Moved(PlayerEvent::SeatLeft)));
+        if has_left {
+            press_cabin(world, CabinKey::Leave, false);
         }
         match world.net.session.take() {
             Some(session) => step_online(world, session),

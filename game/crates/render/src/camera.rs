@@ -104,6 +104,13 @@ impl Camera {
         self.set_turn(Quat::from_matrix(&Mat4::look_at(self.position, target, up)));
     }
 
+    /// Сдвигает и поворачивает в её собственных осях.
+    pub fn move_by(&mut self, shift: Mat4) {
+        let (position, turn, _) = (Mat4::compose(self.position, self.turn, Vec3::ONE) * shift).decompose();
+        self.position = position;
+        self.set_turn(turn);
+    }
+
     pub fn update(&mut self) {
         self.update_place();
         self.update_projection();

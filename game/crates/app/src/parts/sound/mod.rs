@@ -18,6 +18,7 @@ use render::stage::Stage;
 use shared::random::SeededRandom;
 use sound::car::{CarVoice, CrashNoise, Driving, Listener};
 use sound::city::{CitySound, VolumeMemory};
+use sound::engines::{EngineKind, EngineVoice, Mix};
 use sound::files::Files;
 use sound::graph::Context;
 use sound::gun::{GunPlay, GunStep, GunVoice};
@@ -52,11 +53,27 @@ pub struct MusicMood {
     pub place: Option<u32>,
 }
 
+/// Моторы и ветер, которых ведут сеть и бой. Пишут их каждый кадр.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Hum {
+    /// Самолёт боя.
+    pub plane: Option<Mix>,
+    /// Ветер под куполом.
+    pub wind: Option<Mix>,
+    pub own_scooter: Option<Mix>,
+    /// Ближайший чужой самокат.
+    pub other_scooter: Option<Mix>,
+    /// Ближайший истребитель.
+    pub jet: Option<Mix>,
+}
+
 /// Всё, что слышно.
 pub struct Sound {
     /// Пульт города: удары, взрывы, свист пуль, крики, сирена.
     pub city: CitySound,
     pub mood: MusicMood,
+    pub hum: Hum,
+    engines: [EngineVoice; 5],
     /// Что слышно вокруг: вода, деревья и дорога от 0 до 1.
     pub ear: Ear,
     random: SeededRandom,
@@ -83,6 +100,8 @@ impl Sound {
         Self {
             city: CitySound::new(KeptVolume(Rc::clone(&platform.storage)), SeededRandom::new(seed ^ 0x50D)),
             mood: MusicMood::default(),
+            hum: Hum::default(),
+            engines: [EngineKind::Plane, EngineKind::Wind, EngineKind::Scooter, EngineKind::Scooter, EngineKind::Jet].map(EngineVoice::new),
             ear: Ear::default(),
             random: SeededRandom::new(seed ^ 0xEA2),
             speakers: platform.speakers.clone().filter(|_| !is_silent),
@@ -124,6 +143,12 @@ impl Sound {
     /// Шарканье подката чужого игрока.
     pub fn play_slide(&mut self, loudness: f64, pan: f64) {
         let _ = self.slides.play(&self.city, loudness, pan, &mut self.random);
+    }
+
+    /// Из города в бой или обратно: музыка звучит по другим правилам.
+    pub fn retune(&mut self, is_battle: bool) {
+        (self.mood, self.hum) = (MusicMood::default(), Hum::default());
+        self.music.retune(is_battle);
     }
 
     fn start_slide(&mut self) {
@@ -193,6 +218,14 @@ fn step_crashes(world: &mut World, stage: &Stage) {
     crash.squeal(city, &listener, &bodies, stage.scene.shared.winter.number());
 }
 
+fn step_engines(world: &mut World, dt: f64) {
+    let Sound { city, hum, engines, random, .. } = &mut world.sound;
+    let mixes = [hum.plane, hum.wind, hum.own_scooter, hum.other_scooter, hum.jet];
+    for (voice, mix) in engines.iter_mut().zip(mixes) {
+        voice.step(city, mix, dt, random);
+    }
+}
+
 fn step_music(world: &mut World) {
     let Sound { city, music, mood, random, .. } = &mut world.sound;
     let now = world.moment.now;
@@ -217,6 +250,7 @@ impl Part for Sound {
             step_crashes(world, stage);
         }
         step_car(world, stage, dt);
+        step_engines(world, dt);
         step_music(world);
     }
 

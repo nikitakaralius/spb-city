@@ -19,7 +19,7 @@ use super::hud::health::{Body, HealthPanel};
 use super::hud::label::Label;
 use super::hud::prompt::Prompt;
 use super::hud::wanted::WantedPanel;
-use super::hud::{car, flight, kill, people, shot, weapon};
+use super::hud::{cabin, car, flight, kill, people, shot, weapon};
 use super::layer::Place;
 use super::map::caption::{Caption, Walker, describe};
 use super::map::labels::LandmarkLabels;
@@ -124,6 +124,9 @@ impl Instruments {
         people::show_kills(desk, shown.kills.iter());
         if !covered.arms && !is_busy && !is_dead && !around.is_paused {
             tips::show(desk, &around.situation);
+        }
+        if let Some(panel) = shown.seats.as_ref().filter(|_| is_clear) {
+            cabin::show(desk, spots, panel);
         }
         self.show_battle(desk, spots, shown, mode, is_clear);
         self.show_details(desk, shown);

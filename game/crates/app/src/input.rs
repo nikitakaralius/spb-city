@@ -105,6 +105,11 @@ impl Input {
         self.buttons.clear();
     }
 
+    /// Отпускает эти клавиши, пока их не нажмут снова.
+    pub fn release(&mut self, codes: &[&str]) {
+        self.keys.retain(|key| !codes.contains(&key.as_str()));
+    }
+
     /// is_taken: событие кто-то забрал себе, зажатым оно не считается.
     pub(crate) fn note(&mut self, event: &InputEvent, is_taken: bool) {
         match event {

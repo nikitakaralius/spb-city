@@ -53,6 +53,8 @@ pub enum Hit {
     Graphics,
     Hide,
     Roster,
+    /// Кнопку держат: бой кончится для всех.
+    Finish,
     Search,
     Result(usize),
     Volume(Frame),
@@ -65,6 +67,7 @@ pub enum Hit {
 /// Что игрок сейчас тянет.
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Grab {
+    Finish,
     Volume(Frame),
     Slider(Setting, Frame),
     Map,
@@ -331,6 +334,7 @@ impl Pages {
 
     fn pull(&mut self, grab: Grab, at: [f64; 2], now: f64) {
         match grab {
+            Grab::Finish => {}
             Grab::Volume(frame) => self.commands.push(Command::Volume(round(Slider::part_at(frame, at[0]) * 20.0) / 20.0)),
             Grab::Slider(setting, frame) => {
                 let value = Self::setting_at(setting, frame, at[0]);
@@ -383,6 +387,10 @@ impl Pages {
             Some(Hit::Result(index)) => self.choose(index, now),
             Some(Hit::Volume(frame)) => self.start_pull(Grab::Volume(frame), at, now.now),
             Some(Hit::Slider(setting, frame)) => self.start_pull(Grab::Slider(setting, frame), at, now.now),
+            Some(Hit::Finish) => {
+                self.grab = Some(Grab::Finish);
+                self.commands.push(Command::HoldFinish(true));
+            }
             Some(Hit::Nothing) => {}
             None if self.page == Page::Map => {
                 if let Some(map) = &mut self.map {
@@ -403,6 +411,7 @@ impl Pages {
 
     fn release(&mut self, now: &Situation) {
         match self.grab.take() {
+            Some(Grab::Finish) => self.commands.push(Command::HoldFinish(false)),
             Some(Grab::Volume(_)) => self.commands.push(Command::KeepVolume),
             Some(Grab::Slider(..)) => {
                 let last = self.postponed.take();

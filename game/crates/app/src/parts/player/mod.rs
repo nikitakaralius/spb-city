@@ -6,6 +6,7 @@ mod legs;
 mod panel;
 
 pub use around::{Blocks, Traffic};
+pub use keys::held;
 pub use legs::{Hands, body_of, take_body};
 pub use world::player::EYES;
 

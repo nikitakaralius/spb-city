@@ -104,6 +104,23 @@ impl Weapon {
         self.gun.as_deref()
     }
 
+    /// Отдаёт оружие правилам боя. Вернуть его надо в том же шаге.
+    pub fn lend(&mut self) -> Option<Box<Gun>> {
+        self.gun.take()
+    }
+
+    pub fn give_back(&mut self, gun: Box<Gun>) {
+        self.gun = Some(gun);
+    }
+
+    /// Начинает заново: в бою сначала нет ничего.
+    pub fn start_over(&mut self, is_battle: bool, now: f64) {
+        self.gun = Some(Box::new(Gun::start(is_battle, now)));
+        self.reports.clear();
+        self.pleas.clear();
+        (self.kill_mark, self.is_kill_new) = (KillMark::default(), false);
+    }
+
     pub fn hear(&mut self, noise: Noise) {
         if self.noises.len() < MOST_NOISES {
             self.noises.push(noise);

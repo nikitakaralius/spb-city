@@ -68,6 +68,8 @@ pub struct MenuView {
     pub car: &'static str,
     pub volume: f64,
     pub is_sound_on: bool,
+    /// Кнопка «Завершить матч»: насколько её додержали.
+    pub finish: Option<f64>,
 }
 
 /// Строка «громкость»: кнопка звука, ползунок и проценты.
@@ -320,7 +322,8 @@ fn show_battle(desk: &mut Desk, spots: &mut Spots<Hit>, view: &MenuView) {
     let inner = width - PADDING * 2.0;
     let keys = KeyRows { tips: legend(&view.situation), room: inner - 12.0, gap: 16.0, is_single: false };
     let keys_height = keys.size(desk.ruler())[1];
-    let height = PADDING * 2.0 + 64.0 + GAP + BAR + 20.0 + keys_height + GAP;
+    let finish_room = if view.finish.is_some() { BAR + GAP } else { 0.0 };
+    let height = PADDING * 2.0 + 64.0 + GAP + BAR + finish_room + 20.0 + keys_height + GAP;
     let menu = Frame::new((page[0] - width) / 2.0, ((page[1] - height) / 2.0).max(8.0), width, height);
     desk.put("menu-ground", Ground { size: [width, height], radius: 18.0, color: GROUND }, Place::new(menu.x, menu.y, [0.0, 0.0]));
     spots.add(menu, Hit::Nothing);
@@ -331,5 +334,16 @@ fn show_battle(desk: &mut Desk, spots: &mut Spots<Hit>, view: &MenuView) {
     let volume = Frame::new(left, top + 64.0 + GAP, inner - BAR - GAP, BAR);
     put_volume(desk, spots, volume, view);
     put_icon(desk, spots, 1, Frame::new(volume.right() + GAP, volume.y, BAR, BAR), FULL_SCREEN.clone(), Hit::Do(Command::FullScreen));
-    desk.put("menu-keys", keys, Place::new(left + 6.0, volume.bottom() + 20.0, [0.0, 0.0]));
+    if let Some(held) = view.finish {
+        let frame = Frame::new(left, volume.bottom() + GAP, inner, BAR);
+        desk.put("menu-finish", Plank([inner, BAR]), Place::new(frame.x, frame.y, [0.0, 0.0]));
+        if held > 0.0 {
+            let red = Ground { size: [inner * held, BAR], radius: 12.0, color: "#d8412f" };
+            desk.put("menu-finish-held", red, Place::new(frame.x, frame.y, [0.0, 0.0]));
+        }
+        put_button(desk, spots, ("menu-finish-text", 0), frame, Some(Hit::Finish), |_| {
+            Button::plain([inner, BAR], "Завершить матч", Ink::new(13.0, 600, WHITE))
+        });
+    }
+    desk.put("menu-keys", keys, Place::new(left + 6.0, volume.bottom() + finish_room + 20.0, [0.0, 0.0]));
 }

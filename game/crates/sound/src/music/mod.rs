@@ -26,6 +26,11 @@ impl Music {
     }
 
     /// Кадр спокойного города; время в миллисекундах.
+    /// Меняет паузы города на паузы боя или обратно. Что играло, доиграет и стихнет само.
+    pub fn retune(&mut self, is_battle: bool) {
+        self.radio = Radio::new(if is_battle { BATTLE_PAUSES } else { CITY_PAUSES });
+    }
+
     pub fn step_city(&mut self, city: &CitySound, now: f64, is_wanted: bool, random: &mut dyn Random) {
         if let Some(out) = out_of(city) {
             let tune = self.radio.step(now, if is_wanted { 0.0 } else { f64::INFINITY }, random);

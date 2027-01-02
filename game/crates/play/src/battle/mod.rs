@@ -15,7 +15,8 @@ pub use orders::Order;
 
 use air::gliders::Flyer;
 use air::{Air, AirSound};
-use garage::{Advice, Fleet, Garage, advise_car};
+use crate::car::Advice;
+use garage::{Fleet, Garage, advise_car};
 use loot::{HealingView, Loot, Looting};
 use round::BattleRound;
 use scooters::{Charge, Offer, ScooterRental, ScooterSound, Street};
