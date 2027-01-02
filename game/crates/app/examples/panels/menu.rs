@@ -81,7 +81,15 @@ pub fn shoot(gallery: &mut Gallery, wanted: &str) {
         }
     }
     if is_wanted("graphics") {
-        let news = FrameNews { fps: 118.0, frame: 8.4, processor: 2.3, triangles: 1.4e6, calls: 391, size: [2800, 1800], card: "Apple M4 Pro".into() };
+        let news = FrameNews {
+            fps: 118.0,
+            frame: 8.4,
+            processor: 2.3,
+            triangles: 1.4e6,
+            calls: 391,
+            size: [2800, 1800],
+            card: "Apple M4 Pro".into(),
+        };
         for (name, down) in [("graphics", 0.0), ("graphics-end", 5000.0)] {
             let mut settings = GraphicsPanel::default();
             gallery.shoot(name, PAGE, 1.0, 5000.0, |desk| {

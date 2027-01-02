@@ -106,7 +106,8 @@ fn click_open_map_moves_player_there() {
 #[test]
 fn press_play_while_loading_waits_and_then_remembers_name() {
     // Arrange
-    let mut game = open("--screen start");
+    // без сервера имя не спрашивают; по этому адресу никого нет
+    let mut game = open("--screen start --server ws://127.0.0.1:9");
     draw(&mut game, 1);
 
     // Act
