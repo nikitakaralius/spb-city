@@ -94,6 +94,11 @@ impl Screen {
         }
     }
 
+    #[cfg(target_arch = "wasm32")]
+    pub const fn is_typing(&self) -> bool {
+        self.pages.is_typing()
+    }
+
     /// Строка сверху экрана на пару секунд.
     pub fn say(&mut self, text: impl Into<String>, now: f64) {
         self.pages.say(text, now);

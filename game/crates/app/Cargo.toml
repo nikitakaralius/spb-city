@@ -42,7 +42,7 @@ wasm-bindgen-futures = "0.4"
 version = "0.3.109"
 features = [
   "AddEventListenerOptions", "DedicatedWorkerGlobalScope", "Document", "DomRect", "Element", "Event", "EventTarget", "FocusEvent",
-  "HtmlCanvasElement", "HtmlElement", "KeyboardEvent", "Location", "MediaQueryList", "MessageEvent", "MouseEvent", "Navigator",
+  "HtmlCanvasElement", "HtmlElement", "HtmlInputElement", "KeyboardEvent", "Location", "MediaQueryList", "MessageEvent", "MouseEvent", "Navigator", "Node",
   "Performance", "PointerEvent", "Response", "Storage", "VisibilityState", "WheelEvent", "Window", "Worker", "WorkerOptions",
   "WorkerType", "console",
 ]

@@ -1,5 +1,6 @@
 use super::crew::Workers;
 use super::listen::listen;
+use super::phone_keyboard::PhoneKeyboard;
 use super::platform::{BrowserStorage, PageClock, PageSpeakers, SiteFiles, is_mobile, watch_battery};
 use super::{Luggage, complain, window};
 use crate::game::{Game, WindowSize};
@@ -33,7 +34,7 @@ extern "C" {
     fn capture_mouse(canvas: &HtmlCanvasElement);
 }
 
-fn document() -> Document {
+pub fn document() -> Document {
     window().document().expect("у страницы есть документ")
 }
 
@@ -46,7 +47,7 @@ fn size_of(canvas: &HtmlCanvasElement) -> WindowSize {
 }
 
 /// События ждут кадра: игра не слушает их посреди своего шага.
-type Mail = Rc<RefCell<Vec<InputEvent>>>;
+pub type Mail = Rc<RefCell<Vec<InputEvent>>>;
 
 fn button_of(event: &MouseEvent) -> Option<MouseButton> {
     Some(match event.button() {
@@ -66,6 +67,8 @@ fn listen_keyboard(mail: &Mail) {
     listen(&window(), "keydown", move |event: KeyboardEvent| {
         let has_modifier = event.ctrl_key() || event.meta_key();
         let (code, key) = (event.code(), event.key());
+        // у экранной клавиатуры телефона есть только имя клавиши
+        let code = if code.is_empty() { key.clone() } else { code };
         // сочетания и клавиши F1…F12 остаются браузеру
         let is_browsers = has_modifier || (code.starts_with('F') && code[1..].parse::<u8>().is_ok());
         if !is_browsers {
@@ -165,6 +168,7 @@ struct Running {
     mail: Mail,
     mouse: Rc<Mouse>,
     told_left: usize,
+    phone_keyboard: Option<PhoneKeyboard>,
 }
 
 impl Running {
@@ -177,6 +181,13 @@ impl Running {
                 self.game.world.input.wants_capture = false;
             }
             self.game.handle(&event);
+        }
+    }
+
+    fn follow_typing(&mut self) {
+        let is_typing = self.game.world.screen.is_typing();
+        if let Some(keyboard) = &mut self.phone_keyboard {
+            keyboard.follow(is_typing);
         }
     }
 
@@ -216,6 +227,7 @@ impl Running {
         self.game.frame(now);
         self.tell_left();
         self.follow_capture();
+        self.follow_typing();
         if self.game.take_full_screen() {
             toggle_full_screen();
         }
@@ -259,6 +271,12 @@ fn run(running: Running) {
         }
     }));
     next_frame(frame.borrow().as_ref().expect("только что положили"));
+    let touched = Rc::clone(&running);
+    listen(&window(), "touchend", move |_: Event| {
+        let mut running = touched.borrow_mut();
+        running.take_mail();
+        running.follow_typing();
+    });
     listen(&document(), "visibilitychange", move |_: Event| running.borrow_mut().game.sleep(document().hidden()));
 }
 
@@ -310,7 +328,8 @@ pub async fn open(canvas: HtmlCanvasElement, luggage: Luggage) -> Result<(), Str
     listen_touch(&canvas, &mail);
     listen_capture(&mail, &mouse);
     let _ = canvas.focus();
-    let mut running = Running { canvas, game, mail, mouse, told_left: usize::MAX };
+    let phone_keyboard = is_mobile.then(|| PhoneKeyboard::new(&mail)).flatten();
+    let mut running = Running { canvas, game, mail, mouse, told_left: usize::MAX, phone_keyboard };
     let now = running.game.world.platform.clock.now();
     running.draw(now)?;
     run(running);

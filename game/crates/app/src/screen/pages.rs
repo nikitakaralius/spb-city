@@ -349,6 +349,12 @@ impl Pages {
         }
     }
 
+    /// Игрок набирает имя или адрес: телефону пора показать клавиатуру.
+    #[cfg(target_arch = "wasm32")]
+    pub const fn is_typing(&self) -> bool {
+        self.nickname.is_focused || self.search.typing.is_focused
+    }
+
     fn press(&mut self, at: [f64; 2], now: &Situation) {
         let hit = self.spots.find(at).map(|(_, hit)| hit);
         if !matches!(hit, Some(Hit::Nickname | Hit::Search)) {
