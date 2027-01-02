@@ -1,6 +1,8 @@
 //! Предметы города и зелень: модели, их копии, деревья, трава и ткань.
 
 pub mod catalog;
+#[allow(clippy::approx_constant, reason = "углы округлены так же, как в старой игре")]
+pub mod greenery;
 mod instances;
 mod parapet_posts;
 mod playground;
