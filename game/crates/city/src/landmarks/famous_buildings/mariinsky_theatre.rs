@@ -8,7 +8,6 @@ use shared::geometry::{
 use shared::js;
 
 use crate::landmarks::famous_buildings::kit::{DARK_GLASS, IRON_BLACK};
-// ../facade-kit/build-winter-palace-facades.ts: addUrn
 
 /// Мариинский театр: фасад, боковые башни, купол
 pub fn build_mariinsky_theatre(builder: &mut MeshBuilder) {

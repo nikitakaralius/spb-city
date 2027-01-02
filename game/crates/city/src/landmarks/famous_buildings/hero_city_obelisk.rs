@@ -5,7 +5,6 @@ use shared::geometry::{LatheOptions, MeshBuilder, TubeOptions};
 use shared::js;
 
 use crate::landmarks::famous_buildings::kit::SPIRE_GOLD;
-// ../facade-kit/build-winter-palace-facades.ts: addRoofStatue
 
 /// Обелиск городу-герою с золотой звездой
 pub fn build_hero_city_obelisk(builder: &mut MeshBuilder) {
@@ -33,14 +32,14 @@ pub fn build_hero_city_obelisk(builder: &mut MeshBuilder) {
         LatheOptions { flat: true, start_angle: 54.0 * (PI / 180.0), ..LatheOptions::segments(5) },
     );
     for i in 0..10 {
-        let next = (i as f64 + 1.0) % 10.0;
-        let normal = [base_star[i][0] + base_star[next as usize][0], 0.0, base_star[i][1] + base_star[next as usize][1]];
+        let next = (i + 1) % 10;
+        let normal = [base_star[i][0] + base_star[next][0], 0.0, base_star[i][1] + base_star[next][1]];
         builder.face(
             [
-                [base_star[next as usize][0], 3.6, base_star[next as usize][1]],
+                [base_star[next][0], 3.6, base_star[next][1]],
                 [base_star[i][0], 3.6, base_star[i][1]],
                 [top_star[i][0], 32.4, top_star[i][1]],
-                [top_star[next as usize][0], 32.4, top_star[next as usize][1]],
+                [top_star[next][0], 32.4, top_star[next][1]],
             ],
             normal,
             16.0,

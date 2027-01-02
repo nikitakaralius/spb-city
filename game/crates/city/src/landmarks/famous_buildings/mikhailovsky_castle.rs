@@ -11,8 +11,6 @@ use shared::geometry::{
 use shared::js;
 
 use crate::landmarks::famous_buildings::kit::SPIRE_GOLD;
-// ../facade-kit/build-winter-palace-facades.ts: addRoofStatue
-// ../facade-kit/build-winter-palace-facades.ts: addUrn
 
 const IVORY_STONE: Rgb = [222.0, 218.0, 206.0];
 

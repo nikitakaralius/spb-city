@@ -1,4 +1,5 @@
 /** Снимает отпечатки предметов улиц и дворов. Кладёт в crates/city/tests/props.json. */
+import { placeSquareFlowerbeds } from '../../client/src/engine/worker/landmarks/outer-landmarks.ts';
 import { writeFileSync } from 'node:fs';
 import { createYardFinder, createYardKit, drawYardsOnMap, furnishYards } from '../../client/src/engine/worker/places/courtyards.ts';
 import { buildRailwayBridge, buildSiteFences } from '../../client/src/engine/worker/places/construction-works.ts';
@@ -72,6 +73,12 @@ record('kit.ground', (digest) => {
     drawn.kit.steam(...at(), dice.unit());
     drawn.kit.carpet(...at(), dice.between(-4, 4), dice.between(3, 12), dice.between(2, 6));
   }
+  printKit(digest, drawn);
+});
+/** клумбы сквера, аллеи на Петроградской и ковёр у Финляндского вокзала */
+record('kit.square_flowerbeds', (digest) => {
+  const drawn = openKit();
+  for (const [x, y] of [[0, -10000], [300, -9800], [2000, 1500], [-500, 3000]]) placeSquareFlowerbeds(drawn.kit as never, x, y, 500);
   printKit(digest, drawn);
 });
 record('kit.loose', (digest) => {

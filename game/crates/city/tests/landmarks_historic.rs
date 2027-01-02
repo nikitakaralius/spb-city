@@ -7,13 +7,22 @@ mod landmark_kit;
 use city::landmarks::economics_university::{add_bank_bridge, add_economics_university};
 use city::landmarks::famous_buildings as famous;
 use city::landmarks::historic_buildings as historic;
+use city::landmarks::outer_landmarks as outer;
+use city::landmarks::outer_landmarks::moscow_square::{Plant, TileSquare, plant_moscow_square};
+use city::landmarks::outer_landmarks::western_diameter::{DiameterSection, add_western_diameter_details};
 use city::landmarks::{ioannovsky_convent, nakhimov_school};
-use shared::geometry::MeshBuilder;
+use shared::city::hash01;
+use shared::digest::{Dice, Digest};
+use shared::geometry::{DRAWN_VERTEX_LIMIT, MeshBuilder, MeshSettings};
+
+fn reference(name: &str) -> serde_json::Value {
+    let prints: Vec<serde_json::Value> = serde_json::from_str(include_str!("landmarks_historic.json")).unwrap();
+    prints.into_iter().find(|print| print["name"] == name).unwrap()
+}
 
 /// Отпечаток снят ещё и только вокруг места памятника: x, y, радиус.
 fn assert_matches(name: &str, build: impl Fn(&mut MeshBuilder)) {
-    let prints: serde_json::Value = serde_json::from_str(include_str!("landmarks_historic.json")).unwrap();
-    let print = prints.as_array().unwrap().iter().find(|print| print["name"] == name).unwrap();
+    let print = reference(name);
     let near = [0, 1, 2].map(|i| print["near"][i].as_f64().unwrap());
     assert_eq!(landmark_kit::print_landmark(build, near), print["print"], "{name} не совпал со старой игрой");
 }
@@ -67,4 +76,80 @@ matches_old_game! {
     vitebsky_station_built_matches_old_game: "VitebskyStation", famous::vitebsky_station::build_vitebsky_station;
     bank_bridge_built_matches_old_game: "BankBridge", add_bank_bridge;
     economics_university_built_matches_old_game: "EconomicsUniversity", add_economics_university;
+    ladozhsky_station_built_matches_old_game: "LadozhskyStation", outer::ladozhsky_station::add_ladozhsky_station;
+    national_library_built_matches_old_game: "NationalLibrary", outer::national_library::add_national_library;
+    sea_terminal_built_matches_old_game: "SeaTerminal", outer::sea_terminal::add_sea_terminal;
+    sevkabel_port_built_matches_old_game: "SevkabelPort", outer::sevkabel_port::add_sevkabel_port;
+    sevkabel_yard_built_matches_old_game: "SevkabelYard", outer::sevkabel_port::add_sevkabel_yard;
+    historic_landmarks_built_together_match_old_game: "HistoricLandmarks", historic::add_historic_landmarks;
+    landmark_shells_built_together_match_old_game: "LandmarkShells", outer::add_landmark_shells;
+    landmark_ground_built_together_matches_old_game: "LandmarkGround", outer::add_landmark_ground;
+    western_diameter_built_matches_old_game: "WesternDiameter", |mesh| add_western_diameter_details(mesh, &diameter_sections());
+}
+
+/// Три отрезка эстакады со случайными изгибами: юг, север и середина, где панелей нет.
+fn diameter_sections() -> Vec<DiameterSection> {
+    let mut dice = Dice::new(5);
+    let section = |start_y| {
+        let mut points = vec![[dice.between(-4000.0, 4000.0), start_y]];
+        let mut heights = vec![dice.between(0.0, 30.0)];
+        for i in 0..12 {
+            let [x, y] = points[i];
+            points.push([x + dice.between(-150.0, 150.0), y + dice.between(-60.0, 60.0)]);
+            heights.push(dice.between(0.0, 30.0));
+        }
+        points.push([points[12][0] + 0.1, points[12][1] + 0.1]);
+        heights.push(7.0);
+        DiameterSection { points, heights, deck_width: dice.between(12.0, 30.0) }
+    };
+    [-9000.0, 5200.0, 0.0].map(section).into()
+}
+
+/// Куски, на которые сборка режется по пределу вершин. Потемнеть успевает только последний.
+fn print_in_parts(build: impl Fn(&mut MeshBuilder)) -> String {
+    let settings = MeshSettings { far_detail: Some(1.0), vertex_limit: Some(DRAWN_VERTEX_LIMIT), ..MeshSettings::default() };
+    let mut builder = MeshBuilder::with_settings(settings);
+    build(&mut builder);
+    let built = builder.finish();
+    assert!(built.parts.len() > 1);
+    let mut digest = Digest::new();
+    for part in &built.parts {
+        landmark_kit::digest_mesh(&mut digest, part);
+    }
+    for solid in &built.solids {
+        digest.numbers(solid);
+    }
+    digest.hex()
+}
+
+#[test]
+fn historic_landmarks_split_by_vertex_limit_match_old_game() {
+    // Act
+    let print = print_in_parts(historic::add_historic_landmarks);
+
+    // Assert
+    assert_eq!(print, reference("HistoricLandmarksInParts")["print"]);
+}
+
+#[test]
+fn plant_moscow_square_over_random_trees_matches_old_game() {
+    // Arrange
+    let mut dice = Dice::new(6);
+    let mut digest = Digest::new();
+    let is_free = |x: f64, y: f64| hash01(x.floor(), y.floor()) > 0.3;
+    let corners =
+        [[0.0, -10000.0], [300.0, -9800.0], [500.0, -9700.0], [2000.0, 1500.0], [-1000.0, 3000.0], [-500.0, 3000.0], [5000.0, 5000.0]];
+    for [x, y] in corners {
+        let random_tree =
+            |_| Plant { x: dice.between(0.0, 500.0), z: -dice.between(0.0, 500.0), height: dice.between(3.0, 20.0), variant: dice.unit() };
+        let mut plants: Vec<Plant> = (0..2000).map(random_tree).collect();
+
+        // Act
+        plant_moscow_square(&mut plants, TileSquare { x, y, size: 500.0 }, is_free);
+
+        digest.numbers(plants.iter().flat_map(|plant| [plant.x, plant.z, plant.height, plant.variant]).collect::<Vec<f64>>().as_slice());
+    }
+
+    // Assert
+    assert_eq!(digest.hex(), reference("MoscowSquare")["print"]);
 }

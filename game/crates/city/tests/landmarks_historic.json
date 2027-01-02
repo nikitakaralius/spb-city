@@ -376,5 +376,51 @@
       25
     ],
     "print": "d6658a0a8da48cc2"
+  },
+  {
+    "name": "HistoricLandmarks",
+    "near": [
+      0,
+      0,
+      1500
+    ],
+    "print": "e3ca72c93548b656"
+  },
+  {
+    "name": "LandmarkShells",
+    "near": [
+      -4200,
+      -1000,
+      1500
+    ],
+    "print": "ebef03c4266e8c0d"
+  },
+  {
+    "name": "LandmarkGround",
+    "near": [
+      -4177.2,
+      -1659.8,
+      3000
+    ],
+    "print": "db9354d04fe853b4"
+  },
+  {
+    "name": "WesternDiameter",
+    "near": [
+      0,
+      -9000,
+      3000
+    ],
+    "print": "3bb7c3a9b84939d5"
+  },
+  {
+    "name": "HistoricLandmarksInParts",
+    "near": [],
+    "print": "58de3f8256cf2344"
+  },
+  {
+    "name": "MoscowSquare",
+    "near": [],
+    "print": "f3a53c5bd4ff2328"
   }
 ]

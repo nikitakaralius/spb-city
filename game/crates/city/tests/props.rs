@@ -6,6 +6,7 @@ mod prop_space;
 
 use canvas::Studio;
 use city::geometry::FacadeGrid;
+use city::landmarks::outer_landmarks::moscow_square::{TileSquare, place_square_flowerbeds};
 use city::places::{FencedBuilding, YardPlot, build_railway_bridge, build_site_fences, draw_yards, find_yards, furnish_yards};
 use city::props::scatter::{
     Playground, StreetSpace, build_curb_snow, place_cafes, scatter_loose_props, scatter_playground_props, scatter_sidewalk_furniture,
@@ -150,6 +151,20 @@ fn draw_сугробы_пар_и_ковёр_как_в_старой_игре() {
 
     // Assert
     check("kit.ground", |digest| drawn.print(digest));
+}
+
+#[test]
+fn place_клумбы_скверов_как_в_старой_игре() {
+    // Arrange
+    let mut drawn = Drawn::new();
+
+    // Act
+    for [x, y] in [[0.0, -10000.0], [300.0, -9800.0], [2000.0, 1500.0], [-500.0, 3000.0]] {
+        place_square_flowerbeds(&mut drawn.kit(), TileSquare { x, y, size: 500.0 });
+    }
+
+    // Assert
+    check("kit.square_flowerbeds", |digest| drawn.print(digest));
 }
 
 #[test]

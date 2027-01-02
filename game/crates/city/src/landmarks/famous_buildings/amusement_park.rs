@@ -131,7 +131,7 @@ pub fn build_amusement_park(builder: &mut MeshBuilder) {
             let cos_a = js::cos(angle);
             let sin_a = js::sin(angle);
             builder.block(cos_a * 5.9, 9.9, sin_a * 5.9, 0.25, 0.25, 0.25, 19.0, [255.0, 220.0, 140.0]);
-            if !(i % 2 != 0) {
+            if i % 2 == 0 {
                 builder.bar([cos_a * 5.2, 9.2, sin_a * 5.2], [cos_a * 6.6, 3.4, sin_a * 6.6], 0.035, 23.0, [90.0, 92.0, 96.0]).block(
                     cos_a * 6.6,
                     2.8,
