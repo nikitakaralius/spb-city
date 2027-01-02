@@ -218,7 +218,7 @@ fn lay_out(world: &mut World, stage: &mut Stage) {
         world.screen.most_left = world.screen.most_left.max(world.left);
     }
     let start = start_view(world);
-    let World { screen, player, ground, outdoors, window, is_veiled, .. } = world;
+    let World { screen, player, ground, outdoors, window, is_veiled, platform, .. } = world;
     let Screen { shown, layer, pages, instruments, hero, camera, counter, .. } = screen;
     let is_bare = pages.is_bare() && pages.page() == Page::Game;
     let scene = &mut stage.scene;
@@ -227,7 +227,7 @@ fn lay_out(world: &mut World, stage: &mut Stage) {
     pages.begin();
     let mut desk = Desk { layer, store: &mut scene.store, now };
     if !is_bare {
-        hero.show(&mut desk, *is_veiled);
+        hero.show(&mut desk, &*platform.files, *is_veiled);
     }
     if pages.has_hud() {
         let around = Surroundings {

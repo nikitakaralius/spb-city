@@ -8,16 +8,33 @@ use std::rc::Rc;
 use super::desk::{Desk, progress};
 use super::draw::Brush;
 use super::layer::{Face, Place};
+use crate::platform::{FileAnswer, Files};
 use shared::js::max;
 
-const WIDE: &[u8] = include_bytes!("../../../../../client/page/hero-22073f62.webp");
-const TALL: &[u8] = include_bytes!("../../../../../client/page/hero-p-43266833.webp");
 /// У́же этого картинка нужна стоячая.
 const TALL_RATIO: f64 = 0.8;
 /// Картинка медленно приближается, мс.
 const ZOOM_TIME: f64 = 50_000.0;
 const ZOOM: f64 = 0.13;
 const FADE: f64 = 900.0;
+
+/// В программе картинки лежат внутри неё.
+#[cfg(not(target_arch = "wasm32"))]
+fn bytes_of(_: &dyn Files, is_tall: bool) -> FileAnswer {
+    const WIDE: &[u8] = include_bytes!("../../../../../client/page/hero-22073f62.webp");
+    const TALL: &[u8] = include_bytes!("../../../../../client/page/hero-p-43266833.webp");
+    FileAnswer::Ready(if is_tall { TALL } else { WIDE }.into())
+}
+
+/// Страница показывает те же картинки при загрузке: они уже у браузера.
+#[cfg(target_arch = "wasm32")]
+pub fn bytes_of(files: &dyn Files, is_tall: bool) -> FileAnswer {
+    files.read(if is_tall { "hero-tall.webp" } else { "hero-wide.webp" })
+}
+
+pub fn is_tall(width: f64, height: f64) -> bool {
+    width / height <= TALL_RATIO
+}
 
 #[derive(Clone)]
 struct Picture {
@@ -33,7 +50,7 @@ impl PartialEq for Picture {
 }
 
 fn decode(bytes: &[u8]) -> ImageData {
-    let mut decoder = WebPDecoder::new(Cursor::new(bytes)).expect("картинка лежит в самой игре");
+    let mut decoder = WebPDecoder::new(Cursor::new(bytes)).expect("картинка собрана вместе с игрой");
     let (width, height) = decoder.dimensions();
     let mut read = vec![0; decoder.output_buffer_size().expect("картинка не огромная")];
     decoder.read_image(&mut read).expect("картинка целая");
@@ -76,7 +93,7 @@ impl Hero {
         Self { drawn: None, opened_at: None, is_gone: true }
     }
 
-    pub fn show(&mut self, desk: &mut Desk, is_veiled: bool) {
+    pub fn show(&mut self, desk: &mut Desk, files: &dyn Files, is_veiled: bool) {
         if self.is_gone {
             return;
         }
@@ -88,9 +105,10 @@ impl Hero {
         let left = 1.0 - progress(desk.now, 0.0, ZOOM_TIME);
         let [x, y] = desk.center();
         let page = [desk.width(), desk.height()];
-        let is_tall = page[0] / page[1] <= TALL_RATIO;
+        let is_tall = is_tall(page[0], page[1]);
         if self.drawn.as_ref().is_none_or(|(_, was_tall)| *was_tall != is_tall) {
-            let image = decode(if is_tall { TALL } else { WIDE });
+            let FileAnswer::Ready(bytes) = bytes_of(files, is_tall) else { return };
+            let image = decode(&bytes);
             let mut whole = desk.layer.studio().canvas(image.width, image.height);
             whole.put_image_data(&image, 0, 0);
             self.drawn = Some((Rc::new(whole), is_tall));

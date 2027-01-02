@@ -5,15 +5,18 @@ use super::{Luggage, complain, window};
 use crate::game::{Game, WindowSize};
 use crate::input::{InputEvent, MouseButton};
 use crate::launch::LaunchOptions;
-use crate::platform::Platform;
+use crate::platform::{FileAnswer, Files, Platform};
+use crate::screen::hero;
 use gpu::SurfaceTarget;
 use gpu::draw::Renderer;
+use js_sys::Promise;
 use render::shared_uniforms::SharedUniforms;
 use shared::city::City;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
 use wasm_bindgen::prelude::*;
+use wasm_bindgen_futures::JsFuture;
 use web_sys::{Document, Event, HtmlCanvasElement, KeyboardEvent, MouseEvent, PointerEvent, WheelEvent};
 
 #[wasm_bindgen]
@@ -259,6 +262,21 @@ fn run(running: Running) {
     listen(&document(), "visibilitychange", move |_: Event| running.borrow_mut().game.sleep(document().hidden()));
 }
 
+async fn wait_for_hero(files: &dyn Files, size: &WindowSize) -> FileAnswer {
+    let is_tall = hero::is_tall(size.width, size.height);
+    loop {
+        match hero::bytes_of(files, is_tall) {
+            FileAnswer::Waiting => {
+                let _ = JsFuture::from(Promise::new(&mut |done, _| {
+                    let _ = window().set_timeout_with_callback_and_timeout_and_arguments_0(&done, 10);
+                }))
+                .await;
+            }
+            answer => return answer,
+        }
+    }
+}
+
 pub async fn open(canvas: HtmlCanvasElement, luggage: Luggage) -> Result<(), String> {
     std::panic::set_hook(Box::new(|panic| {
         complain(&format!("Игра сломалась: {panic}"));
@@ -283,6 +301,8 @@ pub async fn open(canvas: HtmlCanvasElement, luggage: Luggage) -> Result<(), Str
         is_on_battery: watch_battery(),
         screen_rate: None,
     };
+    // держим до первого кадра, чтобы за страницей сразу стояла та же картинка
+    let _hero = wait_for_hero(&*platform.files, &size).await;
     let game = Game::new(renderer, shared, Arc::new(city), platform, options, size);
     let (mail, mouse) = (Mail::default(), Rc::default());
     listen_keyboard(&mail);

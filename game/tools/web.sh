@@ -7,9 +7,9 @@ export PATH="$PATH:$HOME/Developer/spb-city-rust-agents/targets/tools/bin"
 dist="$PWD/dist-web"
 # то, что Rust уже кладёт в wasm; остального часть браузеров ещё не знает
 features="--enable-bulk-memory --enable-bulk-memory-opt --enable-call-indirect-overlong --enable-multivalue --enable-mutable-globals --enable-nontrapping-float-to-int --enable-reference-types --enable-sign-ext"
-wasm="$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/app.wasm"
+wasm="$CARGO_TARGET_DIR/wasm32-unknown-unknown/web/app.wasm"
 
-cargo rustc --release -p app --lib --crate-type cdylib --target wasm32-unknown-unknown
+cargo rustc --profile web -p app --lib --crate-type cdylib --target wasm32-unknown-unknown
 rm -rf "$dist"
 mkdir -p "$dist/data/roads"
 wasm-bindgen "$wasm" --target web --no-typescript --out-name spb ${NAMES:+--keep-debug} --out-dir "$dist"
