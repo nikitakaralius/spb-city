@@ -15,7 +15,10 @@ export const refresh = () => refreshers.forEach((take) => take());
 const real = new Set<string>();
 
 /** Имена экспортов из текста модуля. */
-const exportsOf = (text: string) => [...text.matchAll(/^export (?:async )?(?:let|const|function\*?|class) (\w+)/gm)].map(([, name]) => name);
+const exportsOf = (text: string) => [
+  ...[...text.matchAll(/^export (?:async )?(?:let|const|function\*?|class) (\w+)/gm)].map(([, name]) => name),
+  ...[...text.matchAll(/^export \{([^}]*)\}/gm)].flatMap(([, names]) => names.split(',').map((name) => name.trim().split(' as ').pop()!)).filter(Boolean),
+];
 
 registerHooks({
   resolve: (specifier, context, next) => {

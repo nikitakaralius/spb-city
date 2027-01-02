@@ -18,7 +18,9 @@ pub struct LandmarkTag {
     pub x: f64,
     pub y: f64,
     pub radius: f64,
-    /// Самая высокая вершина рядом, в сцене. Ниже девяти метров не считается.
+    /// С какой высоты вершина считается верхушкой. Ниже девяти метров не считается и при нуле.
+    pub lowest_top: f64,
+    /// Самая высокая вершина рядом, в сцене.
     pub top: Option<[f32; 3]>,
 }
 
@@ -60,7 +62,7 @@ impl<'a> TagTops<'a> {
             for &index in self.by_cell.get(&tag_cell(x, y)).into_iter().flatten() {
                 let tag = &mut self.tags[index];
                 let is_near = (x - tag.x).abs() < tag.radius && (y - tag.y).abs() < tag.radius;
-                if is_near && tag.top.is_none_or(|top| place[1] > top[1]) {
+                if is_near && tag.top.map_or(f64::from(place[1]) > tag.lowest_top, |top| place[1] > top[1]) {
                     tag.top = Some(place);
                 }
             }
