@@ -176,6 +176,10 @@ impl Pages {
         self.toast = None;
     }
 
+    pub fn words(&self) -> Option<&str> {
+        self.toast.as_ref().map(|toast| toast.text.as_str())
+    }
+
     pub fn say(&mut self, text: impl Into<String>, now: f64) {
         self.toast = Some(Toast { text: text.into(), since: now, until: now + TOAST_TIME });
     }

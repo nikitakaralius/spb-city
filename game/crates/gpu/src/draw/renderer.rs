@@ -758,6 +758,13 @@ impl Renderer {
         self.recorder.commands.push(Command::Copy { from, to });
     }
 
+    /// Откладывает нарисованный кадр в картинку того же размера и вида, что у экрана.
+    pub fn keep_screen(&mut self, store: &mut Store, to: TargetKey) {
+        self.recorder.leave(false);
+        let to = self.recorder.target_of(store, to);
+        self.recorder.commands.push(Command::Copy { from: Rc::clone(&self.recorder.screen.color), to: Rc::clone(&to.color) });
+    }
+
     /// Положить прозрачную картинку поверх кадра. Она остаётся там, пока её не сменят или не уберут.
     pub fn show_over(&mut self, store: &mut Store, target: TargetKey) {
         let to = self.recorder.target_of(store, target);

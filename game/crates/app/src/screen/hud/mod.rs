@@ -9,6 +9,7 @@ pub mod health;
 pub mod kill;
 pub mod label;
 pub mod meter;
+pub mod note;
 pub mod people;
 pub mod prompt;
 pub mod shot;

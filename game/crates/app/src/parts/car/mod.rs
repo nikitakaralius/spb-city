@@ -5,11 +5,12 @@ pub mod seats;
 
 pub use fleet::with_fleet;
 
+use crate::cover;
 use crate::input::InputEvent;
 use crate::part::{Part, Setup};
 use crate::parts::field::fork;
 use crate::parts::people::Crossing;
-use crate::parts::player::Player;
+use crate::parts::player::{self, Player};
 use crate::world::World;
 use look::CarLooks;
 use play::car::{
@@ -176,12 +177,13 @@ pub fn can_board(world: &World) -> bool {
 
 fn take_news(world: &mut World, news: BoardingNews) {
     match news {
-        BoardingNews::TookSeat => world.player.mode = PlayerMode::Car,
+        BoardingNews::TookSeat => {
+            world.cover.ask(cover::LONG);
+            world.player.mode = PlayerMode::Car;
+        }
         BoardingNews::Stood(place) => world.player.body.stand_beside_car(place),
         BoardingNews::GoWalking => {
-            let (x, y) = (world.player.x, world.player.y);
-            let ground = world.ground.height(x, y, world.player.eye_height).unwrap_or(0.);
-            world.player.body.stand_beside_car([x, y, ground]);
+            player::act(world, 0., Default::default(), |body, moment| body.set_mode(moment, PlayerMode::Walk));
         }
         BoardingNews::Say(text) => world.car.said = Some(text),
     }
@@ -203,6 +205,15 @@ pub fn switch(world: &mut World) {
     }
 }
 
+/// Ставит застрявшую машину на ближайшую дорогу.
+fn return_to_road(world: &mut World) {
+    if on_street(world, |seat, street, _| seat.vehicle.return_to_road(street, &mut seat.look)) {
+        world.cover.ask(cover::SHORT);
+    } else {
+        world.car.said = Some("Рядом нет дороги".into());
+    }
+}
+
 /// Клавиша за рулём. true: больше никому не нужна.
 fn press_at_wheel(world: &mut World, code: &str) -> bool {
     let is_braking = world.input.is_any_down(&BRAKE);
@@ -212,9 +223,10 @@ fn press_at_wheel(world: &mut World, code: &str) -> bool {
         "KeyE" => vehicle.toggle_turn_signal(TurnSignal::Right),
         "KeyL" => vehicle.car.camera.next_view(),
         "Backspace" => {
-            if !on_street(world, |seat, street, _| seat.vehicle.return_to_road(street, &mut seat.look)) {
-                world.car.said = Some("Рядом нет дороги".into());
+            if world.launch.is_battle {
+                return false;
             }
+            return_to_road(world);
         }
         _ => {
             match code {
@@ -286,7 +298,8 @@ impl Part for Car {
             return false;
         }
         if code == "KeyF" {
-            switch(world);
+            let wanted = if world.player.mode == PlayerMode::Car { PlayerMode::Walk } else { PlayerMode::Car };
+            player::request_mode(world, "car", wanted);
             return true;
         }
         world.car.is_at_wheel() && press_at_wheel(world, code)

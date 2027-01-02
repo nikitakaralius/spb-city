@@ -6,7 +6,7 @@ mod legs;
 mod panel;
 
 pub use around::{Blocks, Traffic};
-pub use keys::held;
+pub use keys::{held, request_mode};
 pub use legs::{Hands, body_of, take_body};
 pub use world::player::EYES;
 
@@ -218,6 +218,7 @@ fn act_in<T>(world: &mut World, dt: f64, input: player::Input, work: impl FnOnce
             PlayerEvent::MapClosed => world.is_map_open = false,
             PlayerEvent::Puff(puff) => world.props.particles.cloud.emit(&puff, &mut world.random),
             PlayerEvent::Splash { place, strength } => world.props.particles.cloud.splash(place, strength, &mut world.random),
+            PlayerEvent::ViewCut(fade) => world.cover.ask(fade),
             PlayerEvent::CarWanted | PlayerEvent::CarLeft => car::switch(world),
             PlayerEvent::TramBoarded(id) => seat_in_tram(world, id, true),
             PlayerEvent::TramLeft(id) => seat_in_tram(world, id, false),

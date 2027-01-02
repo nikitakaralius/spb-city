@@ -1,4 +1,5 @@
 pub mod battle;
+pub mod bridge;
 pub mod car;
 pub mod commons;
 pub mod field;

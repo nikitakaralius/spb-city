@@ -6,6 +6,7 @@ use render::frame_view::FrameView;
 use render::particles::Particles;
 use render::settings::Setting;
 use render::stage::Stage;
+use shared::js::min;
 use shared::motion::PlayerMode;
 use world::physics::loose::{CityStreet, LooseProps, MovingTram, Passerby, PlayerBody, StreetCar, StreetEvent, StreetFrame};
 use world::props::{PropModel, StreetScene};
@@ -55,7 +56,7 @@ impl Props {
 
 fn step_loose(world: &mut World, stage: &mut Stage, dt: f64) {
     let is_intro_shown = world.is_veiled;
-    let World { props, town, player, outdoors, ground, moment, random, pacer, .. } = world;
+    let World { props, town, player, outdoors, ground, moment, random, pacer, screen, .. } = world;
     let Props { loose, street, particles, passing, events, .. } = props;
     let sky = outdoors.day.sky();
     let is_rich = stage.scene.graphics.settings[Setting::Props] > 0.;
@@ -92,7 +93,9 @@ fn step_loose(world: &mut World, stage: &mut Stage, dt: f64) {
         match event {
             StreetEvent::Puff(puff) => particles.cloud.emit(puff, random),
             StreetEvent::Splash { place, strength } => particles.cloud.splash(*place, *strength, random),
-            _ => {}
+            StreetEvent::Drag(amount) => player.drag = min(1., player.drag + amount),
+            StreetEvent::News(news) => screen.say(news.text(), moment.now),
+            StreetEvent::Sound { .. } | StreetEvent::Cheer(_) => {}
         }
     }
     events.extend(happened);

@@ -87,6 +87,8 @@ pub struct Shown {
     /// Игрок за краем города: предложить вернуться.
     pub is_outside: bool,
     pub dash: Option<Dash>,
+    /// Машина застряла: предложить вернуть её на дорогу.
+    pub is_car_stuck: bool,
     pub car_offer: Option<Offer>,
     /// Имя машины игрока из гаража.
     pub car: Option<&'static str>,

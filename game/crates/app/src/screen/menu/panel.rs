@@ -213,9 +213,7 @@ fn weather_tiles(view: &MenuView) -> Vec<TileSpec> {
 fn event_tiles() -> Vec<TileSpec> {
     let spec = |name, title, key, command| TileSpec { icon: icon(name), title, key, is_on: false, hit: Hit::Resume(command) };
     vec![
-        spec("#bfind", "Находка рядом", "", Command::NearestFind),
         spec("#bbr", "Развести мост", "N", Command::Bridge),
-        spec("#bsail", "Алые паруса", "", Command::Event(CityEvent::ScarletSails)),
         spec("#bfw", "Салют", "Y", Command::Event(CityEvent::Fireworks)),
         spec("#bconv", "Кортеж", "", Command::Event(CityEvent::Motorcade)),
     ]

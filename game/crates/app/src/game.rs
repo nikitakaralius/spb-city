@@ -266,8 +266,12 @@ impl Game {
         steps::before_frame(world, stage, dt);
         if !governor.is_skipping() {
             gpu_watch.begin(&mut stage.renderer);
+            if world.cover.keep(stage, world.is_veiled) {
+                frame.count = 0;
+            }
             let began = clock.now();
             frame.draw(stage, post, world, if dt > 0. { dt } else { 0.016 }, || clock.now());
+            world.cover.draw(stage, dt);
             governor.submitted(clock.now() - began);
             gpu_watch.end(&mut stage.renderer);
         }

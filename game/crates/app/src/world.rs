@@ -1,3 +1,4 @@
+use crate::cover::Cover;
 use crate::game::WindowSize;
 use crate::input::Input;
 use crate::launch::LaunchOptions;
@@ -80,6 +81,8 @@ pub struct World {
     pub is_map_open: bool,
     /// сколько узоров материалов не испечено
     pub patterns_left: usize,
+    /// прошлый кадр поверх скачка картинки
+    pub cover: Cover,
     requests: Vec<Request>,
 
     pub town: Town,
@@ -152,6 +155,7 @@ impl World {
             left: usize::MAX,
             is_map_open: false,
             patterns_left: 0,
+            cover: Cover::new(stage),
             requests: vec![],
         }
     }

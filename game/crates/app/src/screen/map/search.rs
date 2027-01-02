@@ -35,25 +35,21 @@ const STREET_KINDS: [&str; 7] = ["улица", "проспект", "набере
 /// Что случится, если выбрать строку.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CityEvent {
-    ScarletSails,
     Fireworks,
     Tram,
     Motorcade,
     Colonnade,
-    Metro,
 }
 
 impl CityEvent {
-    pub const ALL: [Self; 6] = [Self::ScarletSails, Self::Fireworks, Self::Tram, Self::Motorcade, Self::Colonnade, Self::Metro];
+    pub const ALL: [Self; 4] = [Self::Fireworks, Self::Tram, Self::Motorcade, Self::Colonnade];
 
     pub const fn title(self) -> &'static str {
         match self {
-            Self::ScarletSails => "Алые паруса",
             Self::Fireworks => "Салют",
             Self::Tram => "Прокатиться на трамвае",
             Self::Motorcade => "Кортеж",
             Self::Colonnade => "Подняться на колоннаду Исаакия",
-            Self::Metro => "Спуститься в метро",
         }
     }
 }
@@ -218,14 +214,8 @@ impl PlaceSearch {
         if starts_with_any(query, &["корт", "сирен", "мигал", "полиц", "депут"]) {
             results.push(event(CityEvent::Motorcade));
         }
-        if ["метр", "метро"].contains(&query) || starts_with_any(query, &["спуст", "эскал"]) {
-            results.push(event(CityEvent::Metro));
-        }
         if starts_with_any(query, &["салют", "фейерв", "новый год", "праздн"]) {
             results.push(event(CityEvent::Fireworks));
-        }
-        if "алые паруса".starts_with(query) || starts_with_any(query, &["парус", "бриг"]) {
-            results.push(event(CityEvent::ScarletSails));
         }
         let mut first = 0;
         let has_query = |title: &str| {
@@ -245,7 +235,7 @@ impl PlaceSearch {
             }
         }
         if query == "метро" {
-            return [event(CityEvent::Metro)].into_iter().chain((0..self.stations.len()).map(|index| self.station(index))).collect();
+            return (0..self.stations.len()).map(|index| self.station(index)).collect();
         }
         let station_query = query.strip_prefix("метро ").or_else(|| query.strip_prefix("м ")).unwrap_or(query);
         for (index, station) in self.stations.iter().enumerate() {

@@ -1,6 +1,7 @@
 //! Весь город в руках сети и боя. Им нужно несколько его сторон сразу: улица под пули, своя машина, погода, общие машины.
 //! Каждая сторона берёт мир на один короткий вопрос, поэтому друг другу они не мешают.
 
+use crate::parts::bridge;
 use crate::parts::car::fleet::with_fleet;
 use crate::parts::car::seats;
 use crate::parts::field::Field;
@@ -325,7 +326,7 @@ impl SharedCity for Commons<'_, '_> {
     }
 
     fn raise_bridge(&mut self, is_raised: bool) {
-        self.in_world(|world| world.ground.palace_bridge.set_raised(is_raised));
+        self.in_world(|world| bridge::raise(world, is_raised));
     }
 
     fn play_salute(&mut self, seconds: f64) {

@@ -1,6 +1,6 @@
 //! Машина на экране: приборы, метка над крышей, точка на миникарте и выбор машины из меню.
 
-use super::{Car, fleet, on_street, pedestrian, switch};
+use super::{Car, fleet, on_street, pedestrian, return_to_road};
 use crate::screen::command::Command;
 use crate::world::World;
 use canvas::Canvas;
@@ -26,9 +26,8 @@ impl Car {
         if let Some(next) = asked {
             choose(world, next);
         }
-        let wants_seat = |command: &Command| matches!(command, Command::Mode(PlayerMode::Car)).then_some(());
-        if world.screen.take(wants_seat).is_some() && !world.car.vehicle.own.is_driving {
-            switch(world);
+        if world.screen.take(|command| matches!(command, Command::ReturnToRoad).then_some(())).is_some() && world.car.is_at_wheel() {
+            return_to_road(world);
         }
 
         let shared = fleet::free(world);
@@ -39,6 +38,7 @@ impl Car {
         let (vehicle, at) = (&car.vehicle, [player.x, player.y]);
         screen.shown.car = Some(vehicle.car.garage.profile.id);
         if car.is_at_wheel() {
+            screen.shown.is_car_stuck = vehicle.is_stuck && !launch.is_battle;
             screen.shown.dash = Some(Dash::new(&vehicle.state, vehicle.car.camera.is_inside()));
             return;
         }

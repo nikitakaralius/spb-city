@@ -11,8 +11,10 @@ use serde_json::Value;
 use shared::city::City;
 use world::physics::ground::CityGround;
 
-/// Находки держатся на уличных сценках, а их здесь нет.
-const FINDS: &str = "Находка рядом";
+/// Сценок, брига и подземного метро здесь нет, поэтому нет и строк, которые к ним ведут.
+const NOT_HERE: [&str; 3] = ["Находка рядом", "Алые паруса", "Спуститься в метро"];
+/// С восьми строк поиск перестаёт добирать дома по имени: место выброшенной строки занимает следующая.
+const FULL: usize = 8;
 
 static REFERENCE: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("places.json")).expect("эталон читается"));
 
@@ -72,8 +74,12 @@ fn find_every_query_matches_old_game() {
             })
             .collect();
         let text = |value: &Value| value.as_str().map_or_else(|| value.to_string(), str::to_owned);
-        let old = row[1].as_array().unwrap().iter().map(|one| (text(&one[0]), text(&one[1])));
-        assert_eq!(own, old.filter(|(title, _)| title != FINDS).collect::<Vec<_>>(), "запрос «{query}»");
+        let whole = row[1].as_array().unwrap();
+        let old = whole.iter().map(|one| (text(&one[0]), text(&one[1])));
+        let old: Vec<_> = old.filter(|(title, _)| !NOT_HERE.contains(&title.as_str())).collect();
+        let freed = if whole.len() >= FULL { whole.len() - old.len() } else { 0 };
+        assert_eq!(own[..old.len().min(own.len())], old, "запрос «{query}»");
+        assert!(own.len() <= old.len() + freed, "лишние строки по запросу «{query}»: {:?}", &own[old.len()..]);
     }
 }
 

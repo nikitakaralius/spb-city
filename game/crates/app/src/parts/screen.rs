@@ -1,6 +1,7 @@
 use crate::input::{InputEvent, MouseButton};
 use crate::launch::FirstPage;
 use crate::part::{Part, Setup};
+use crate::parts::bridge;
 use crate::parts::car::Car;
 use crate::parts::player::Player;
 use crate::screen::command::Command;
@@ -113,6 +114,11 @@ impl Screen {
         self.pages.say(text, now);
     }
 
+    /// Строка, которая сейчас сверху экрана.
+    pub fn words(&self) -> Option<&str> {
+        self.pages.words()
+    }
+
     /// Убирает строку сверху экрана.
     pub fn hide_words(&mut self) {
         self.pages.hide_toast();
@@ -203,8 +209,7 @@ fn obey(world: &mut World, command: Command) {
             }
         }
         Command::Bridge => {
-            let bridge = &mut world.ground.palace_bridge;
-            bridge.set_raised(!bridge.is_raising());
+            bridge::toggle(world);
         }
         Command::Quality(level) => world.ask(Request::Quality(level)),
         Command::Setting(setting, value) => world.ask(Request::Setting(setting, value)),

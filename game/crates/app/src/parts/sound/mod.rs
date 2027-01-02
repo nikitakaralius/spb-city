@@ -179,8 +179,8 @@ fn step_volume(world: &mut World) {
 
 /// Мотор, шины и ветер своей машины.
 fn step_car(world: &mut World, stage: &Stage, dt: f64) {
-    let World { sound, car, .. } = world;
-    let inside = car.is_inside();
+    let World { sound, car, input, .. } = world;
+    let (is_at_wheel, inside) = (car.is_at_wheel(), car.is_inside());
     let vehicle = &mut car.vehicle;
     let shifts = vehicle.car.drive.state.events.drain(..).map(|shift| shift.is_up).collect();
     let (state, drive) = (&vehicle.state, &vehicle.car.drive.state);
@@ -195,7 +195,7 @@ fn step_car(world: &mut World, stage: &Stage, dt: f64) {
         slip_rear: drive.slip_rear,
         spin: drive.spin,
         wet: stage.scene.shared.wet.number(),
-        honk: false,
+        honk: is_at_wheel && input.is_any_down(&["KeyC", "Horn"]),
         inside,
         shifts,
     };

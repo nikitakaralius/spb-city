@@ -4,6 +4,7 @@ use super::keys::request_mode;
 use super::{News, Player, act};
 use crate::screen::command::Command;
 use crate::screen::map::addresses::Stand;
+use crate::screen::map::search::CityEvent;
 use crate::screen::shown::Health;
 use crate::world::World;
 use play::health::feet::FeetEvent;
@@ -31,9 +32,13 @@ fn obey(world: &mut World, command: Command) {
             let action = match mode {
                 PlayerMode::Fly => "fly",
                 PlayerMode::Boat => "boat",
+                PlayerMode::Car => "car",
                 _ => "walk",
             };
             request_mode(world, action, mode);
+        }
+        Command::Event(CityEvent::Colonnade) => {
+            act(world, 0., player::Input::default(), |body, moment| body.climb_colonnade(moment, 322.));
         }
         _ => {}
     }
@@ -57,7 +62,10 @@ impl Player {
     /// Исполняет просьбы из меню и кладёт на экран всё, что видно о самом игроке.
     pub fn report(world: &mut World) {
         let is_mine = |command: &Command| {
-            let is_mine = matches!(command, Command::Jump(_) | Command::Stand(_) | Command::Ride { .. } | Command::Mode(_));
+            let is_mine = matches!(
+                command,
+                Command::Jump(_) | Command::Stand(_) | Command::Ride { .. } | Command::Mode(_) | Command::Event(CityEvent::Colonnade)
+            );
             is_mine.then(|| command.clone())
         };
         while let Some(command) = world.screen.take(is_mine) {

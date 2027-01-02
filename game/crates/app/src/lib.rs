@@ -1,6 +1,7 @@
 //! Игра, собранная из частей. Окно, веб и съёмка без окна это тонкие входы к [`game::Game`].
 
 pub mod bench;
+pub mod cover;
 pub mod game;
 pub mod input;
 pub mod launch;

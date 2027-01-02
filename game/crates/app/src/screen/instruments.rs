@@ -17,6 +17,7 @@ use super::hud::battle::{self, BattlePanel};
 use super::hud::bench::{self, Pictures};
 use super::hud::health::{Body, HealthPanel};
 use super::hud::label::Label;
+use super::hud::note::PlaceNote;
 use super::hud::prompt::Prompt;
 use super::hud::wanted::WantedPanel;
 use super::hud::{cabin, car, flight, kill, people, shot, weapon};
@@ -81,6 +82,7 @@ pub struct Instruments {
     wanted: WantedPanel,
     battle: BattlePanel,
     pictures: Pictures,
+    note: PlaceNote,
     caption: Caption,
     caption_at: Option<f64>,
     bench_since: Option<f64>,
@@ -117,7 +119,7 @@ impl Instruments {
         if let Some(dash) = &shown.dash {
             car::show_dash(desk, dash);
         }
-        self.show_corner(desk, spots, shown, around, &covered);
+        self.show_corner(desk, spots, shown, around, &covered, is_clear);
         if let Some(stars) = shown.stars.as_ref().filter(|_| is_clear) {
             self.wanted.show(desk, stars, if desk.width() <= NARROW { 72.0 } else { MARGIN });
         }
@@ -146,6 +148,11 @@ impl Instruments {
                 let place = Place::new(desk.width() / 2.0, desk.height() - ACTION_RISE, [0.5, 1.0]);
                 desk.put("action", Prompt::action("E", words).colored(WHITE), place);
             }
+            if shown.is_car_stuck {
+                let place = Place::new(desk.width() / 2.0, desk.height() - ACTION_RISE, [0.5, 1.0]);
+                let button = desk.put("road", Prompt::news("Вернуть на дорогу · Backspace").over("#e0006b"), place);
+                spots.add(button, Hit::Resume(Command::ReturnToRoad));
+            }
             if shown.is_outside {
                 let place = Place::new(desk.width() / 2.0, desk.height() - ACTION_RISE, [0.5, 1.0]);
                 let button = desk.put("edge", Prompt::news("Вернуться в город").over("#1f5fc4"), place);
@@ -172,7 +179,15 @@ impl Instruments {
     }
 
     /// Левый нижний угол: миникарта, адрес, здоровье и люди.
-    fn show_corner(&mut self, desk: &mut Desk, spots: &mut Spots<Hit>, shown: &mut Shown, around: &Surroundings, covered: &Covered) {
+    fn show_corner(
+        &mut self,
+        desk: &mut Desk,
+        spots: &mut Spots<Hit>,
+        shown: &mut Shown,
+        around: &Surroundings,
+        covered: &Covered,
+        is_clear: bool,
+    ) {
         let Shown { finds, mini_marks, online, health, metro, stars, battle, .. } = shown;
         let Surroundings { ground, at, yaw, height, situation, water_level, .. } = *around;
         let view = MiniView {
@@ -227,7 +242,10 @@ impl Instruments {
                 is_battle: situation.is_battle,
                 is_cold: false,
             };
-            self.health.show_bars(desk, [x, bottom], &body);
+            bottom = self.health.show_bars(desk, [x, bottom], &body);
+        }
+        if !situation.is_battle && is_clear {
+            self.note.show(desk, [x, bottom - 14.0], at, height, situation.mode);
         }
     }
 
