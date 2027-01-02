@@ -1,3 +1,4 @@
+use city::tiles::{CityPlan, Surroundings, ViewCorridor};
 use render::device::Device;
 use render::frame_view::{FrameView, PlayerMode};
 use render::quality::{Care, Graphics};
@@ -5,6 +6,7 @@ use render::settings::{GraphicsSettings, Setting, SettingsHome};
 use serde_json::Value;
 use shared::digest::Dice;
 use shared::js;
+use shared::landmarks::Clearing;
 
 const MODES: [PlayerMode; 11] = [
     PlayerMode::Intro,
@@ -21,7 +23,7 @@ const MODES: [PlayerMode; 11] = [
 ];
 
 #[expect(clippy::approx_constant, reason = "в сценарии эталона угол записан двумя знаками")]
-const FULL_TURN: f64 = 6.28;
+pub const FULL_TURN: f64 = 6.28;
 
 /// Число из эталона.
 pub fn print_of(name: &str) -> Value {
@@ -91,4 +93,28 @@ impl Walker {
         view.y += js::sin(*angle) * *speed * (elapsed / 1000.0);
         view.eye_height = js::max(1.7, view.eye_height + dice.between(-0.5, 0.5));
     }
+}
+
+fn client_file(name: &str) -> Vec<u8> {
+    std::fs::read(format!("{}/../../../client/{name}", env!("CARGO_MANIFEST_DIR"))).unwrap()
+}
+
+/// Настоящий город с теми же расчистками, что в эталоне `client/tests/engine/requests/city.json`.
+pub fn open_plan() -> CityPlan {
+    let request: Value = serde_json::from_slice(&client_file("tests/engine/requests/city.json")).unwrap();
+    let rows = |name: &str| -> Vec<Vec<f64>> { serde_json::from_value(request[name].clone()).unwrap() };
+    let clearing = |spot: Vec<f64>| Clearing {
+        wire_radius: spot.get(3).copied().filter(|&radius| radius > 0.0),
+        ..Clearing::new(spot[0], spot[1], spot[2])
+    };
+    let around = Surroundings {
+        clear_spots: rows("clearSpots").into_iter().map(clearing).collect(),
+        view_corridors: rows("viewCorridors")
+            .into_iter()
+            .map(|spot| ViewCorridor { place: [spot[0], spot[1]], viewer: [spot[2], spot[3]] })
+            .collect(),
+        skips_diameter_lamps: request["skipDiameterLamps"].as_bool().unwrap(),
+        draws_roof_caps: request["cap"].as_bool().unwrap(),
+    };
+    CityPlan::open(&client_file("data/city.bin"), &client_file("data/roads/routes.json"), around).unwrap()
 }

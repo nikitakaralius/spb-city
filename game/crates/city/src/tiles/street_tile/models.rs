@@ -77,9 +77,40 @@ impl Instance {
     }
 }
 
+/// Модели, которые бывают на любой плитке, в порядке старой игры. Остальные знаки идут следом, как встретятся.
+const USUAL: [StreetModel; 21] = [
+    StreetModel::PanelBalcony,
+    StreetModel::GlazedBalcony,
+    StreetModel::Porch,
+    StreetModel::IronBalcony,
+    StreetModel::Post(PostKind::TrafficLight),
+    StreetModel::BusStop,
+    StreetModel::MetroPavilion,
+    StreetModel::Statue,
+    StreetModel::Bust,
+    StreetModel::Bench,
+    StreetModel::Post(PostKind::CrossingSign),
+    StreetModel::Playground,
+    StreetModel::Swing,
+    StreetModel::MetroDoors,
+    StreetModel::MetroStairs,
+    StreetModel::Trim(FacadeTrim::StraightPediment),
+    StreetModel::Trim(FacadeTrim::TriangularPediment),
+    StreetModel::Trim(FacadeTrim::CurvedPediment),
+    StreetModel::Trim(FacadeTrim::WindowSill),
+    StreetModel::Trim(FacadeTrim::Keystone),
+    StreetModel::Trim(FacadeTrim::Mascaron),
+];
+
 /// Предметы плитки по моделям.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct StreetModels(IndexMap<StreetModel, Vec<Instance>>);
+
+impl Default for StreetModels {
+    fn default() -> Self {
+        Self(USUAL.into_iter().map(|model| (model, Vec::new())).collect())
+    }
+}
 
 impl StreetModels {
     pub fn get(&self, model: StreetModel) -> &[Instance] {

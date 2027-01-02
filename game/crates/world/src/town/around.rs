@@ -289,10 +289,19 @@ impl Town {
     /// Убирает дальние плитки и заказывает нужные. now: часы в миллисекундах.
     pub fn stream(&mut self, site: &mut Site<'_>, builder: &mut dyn TileBuilder, moment: &StreamMoment<'_>, now: &mut dyn FnMut() -> f64) {
         let graphics = site.scene.graphics.clone();
-        let Self { streaming, tiles, streets, parapets, failed, arrived, version, .. } = self;
-        let waiting = arrived.len();
-        let mut shelf = Shelf { tiles, streets, parapets, failed, version, waiting, scene: site.scene, guest: site.guest };
-        streaming.step(&moment.scene(&graphics), &mut shelf, builder, now);
+        let mut streaming = std::mem::take(&mut self.streaming);
+        streaming.step(&moment.scene(&graphics), &mut self.shelf(site), builder, now);
+        self.streaming = streaming;
+    }
+
+    fn shelf<'a>(&'a mut self, site: &'a mut Site<'_>) -> Shelf<'a> {
+        let Self { tiles, streets, parapets, failed, arrived, version, .. } = self;
+        Shelf { tiles, streets, parapets, failed, version, waiting: arrived.len(), scene: site.scene, guest: site.guest }
+    }
+
+    /// Убирает плитку, не дожидаясь, пока игрок уйдёт.
+    pub fn remove(&mut self, site: &mut Site<'_>, job: TileJob) {
+        self.shelf(site).remove(job);
     }
 
     /// Держит столько строителей, сколько нужно готовому городу.

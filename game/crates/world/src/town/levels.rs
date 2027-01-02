@@ -163,19 +163,21 @@ impl LevelGroup {
         let reaches: Vec<f64> = self.levels.iter().map(|level| (level.reach[sight.quality] * scale).powi(2)).collect();
         let (x, z) = (sight.x - self.corner[0], self.corner[1] - sight.y);
         let mut chosen = vec![InstanceLists::default(); reaches.len()];
+        let mut order = Vec::new();
         let (places, params) = (self.lists.places.as_chunks::<4>().0, self.lists.params.as_chunks::<4>().0);
         for (place, param) in places.iter().zip(params) {
             let (dx, dz) = (f64::from(place[0]) - x, f64::from(place[2]) - z);
             let squared = dx * dx + dz * dz + altitude * altitude;
             if let Some(level) = reaches.iter().position(|&reach| squared <= reach) {
+                if chosen[level].is_empty() {
+                    order.push(level);
+                }
                 chosen[level].places.extend(place);
                 chosen[level].params.extend(param);
             }
         }
+        order.into_iter().for_each(|level| self.ensure(scene, kit, meshes, sight, level));
         for (level, lists) in chosen.iter().enumerate() {
-            if !lists.is_empty() {
-                self.ensure(scene, kit, meshes, sight, level);
-            }
             if let Some(mesh) = &self.meshes[level] {
                 scene.meshes[mesh.key].is_on = !lists.is_empty();
                 mesh.fill(scene, &lists.places, &lists.params);
