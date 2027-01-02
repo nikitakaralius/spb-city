@@ -52,6 +52,14 @@ impl WallSlab {
     pub const fn new(x: f64, y: f64, width: f64, height: f64, back: f64, front: f64, color: Rgb) -> Self {
         Self { x, y, width, height, back, front, color, material: 15.0, faces: SlabFaces::ALL }
     }
+
+    pub const fn of(self, material: f64) -> Self {
+        Self { material, ..self }
+    }
+
+    pub const fn showing(self, faces: SlabFaces) -> Self {
+        Self { faces, ..self }
+    }
 }
 
 pub fn add_wall_slab(builder: &mut MeshBuilder, slab: WallSlab) {
@@ -113,6 +121,14 @@ pub struct Polygon<'a> {
 impl<'a> Polygon<'a> {
     pub const fn new(outline: &'a [[f64; 2]], z: f64, color: Rgb) -> Self {
         Self { outline, z, color, material: 15.0, uv_size: None, alpha: 255.0 }
+    }
+
+    pub const fn of(self, material: f64) -> Self {
+        Self { material, ..self }
+    }
+
+    pub const fn tiled(self, uv_size: [f64; 2]) -> Self {
+        Self { uv_size: Some(uv_size), ..self }
     }
 }
 
