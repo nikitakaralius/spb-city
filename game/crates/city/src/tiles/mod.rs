@@ -16,6 +16,7 @@ mod size_split;
 mod street_roads;
 mod street_tile;
 
+pub use crate::landmarks::outer_landmarks::moscow_square::Plant;
 pub use bridge_approach::{cap_height_near_bridge, is_on_bridge_approach, touches_bridge_approach};
 pub use building_hits::{BuildingHits, GROUND_BASE};
 pub use building_tile::{BuildingTile, Parapet, WallSet, WaterStairs};

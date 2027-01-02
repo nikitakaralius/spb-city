@@ -1,5 +1,6 @@
 //! Деревья: четыре лиственные породы, ель и большой куст.
 
+use render::new_year::Branch;
 use shared::js;
 use shared::math::{Vec3, lerp};
 
@@ -94,13 +95,6 @@ impl Broadleaf {
         let [stretch, shift, power] = self.length_profile;
         js::pow(js::sin(3.14 * (share * stretch + shift)), power)
     }
-}
-
-/// Ствол или ветка: точки от основания к концу.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Branch {
-    pub points: Vec<Vec3>,
-    pub radius: f64,
 }
 
 /// Готовая порода.

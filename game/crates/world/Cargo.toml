@@ -11,6 +11,7 @@ workspace = true
 render.workspace = true
 gpu.workspace = true
 city.workspace = true
+canvas.workspace = true
 sound.workspace = true
 shared.workspace = true
 indexmap.workspace = true
