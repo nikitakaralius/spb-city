@@ -3,6 +3,7 @@
 pub mod clip;
 pub mod mesh_processing;
 mod polygons;
+pub mod roads;
 mod triangulation;
 pub mod wall_colors;
 
