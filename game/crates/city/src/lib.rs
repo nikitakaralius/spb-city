@@ -2,6 +2,7 @@
 
 #![allow(clippy::approx_constant)]
 
+pub mod facades;
 pub mod geometry;
 pub mod landmarks;
 pub mod places;

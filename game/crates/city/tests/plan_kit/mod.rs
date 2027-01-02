@@ -13,7 +13,9 @@ fn client_file(name: &str) -> Vec<u8> {
 }
 
 /// Та же просьба, с которой сняты эталоны: `client/tests/engine/requests/city.json`.
-pub static PLAN: LazyLock<CityPlan> = LazyLock::new(|| {
+pub static PLAN: LazyLock<CityPlan> = LazyLock::new(open_plan);
+
+pub fn open_plan() -> CityPlan {
     let request: serde_json::Value = serde_json::from_slice(&client_file("tests/engine/requests/city.json")).unwrap();
     let corridor = |spot: &Vec<f64>| ViewCorridor { place: [spot[0], spot[1]], viewer: [spot[2], spot[3]] };
     let corridors: Vec<Vec<f64>> = serde_json::from_value(request["viewCorridors"].clone()).unwrap();
@@ -29,7 +31,7 @@ pub static PLAN: LazyLock<CityPlan> = LazyLock::new(|| {
         draws_roof_caps: request["cap"].as_bool().unwrap(),
     };
     CityPlan::open(&client_file("data/city.bin"), &client_file("data/roads/routes.json"), around).unwrap()
-});
+}
 
 pub fn assert_print(reference: &str, name: &str, run: impl FnOnce(&mut Digest)) {
     let prints: BTreeMap<String, String> = serde_json::from_str(reference).unwrap();

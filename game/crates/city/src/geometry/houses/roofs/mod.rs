@@ -19,6 +19,8 @@ use crate::geometry::wall_colors::ROOFS;
 use crate::tiles::TileMeshBuilder;
 use band::{Band, add_band};
 
+pub use dome::{DomeShape, add_dome};
+
 /// Труба или техническая будка.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct RoofItem {

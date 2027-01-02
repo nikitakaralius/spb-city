@@ -1,3 +1,4 @@
+use indexmap::IndexSet;
 use shared::geometry::Rgb;
 use shared::js::{int32, max, min, round, to_i8, to_i16, to_u8};
 
@@ -172,6 +173,23 @@ impl TileMeshBuilder {
         for color in self.colors[first * 4..].as_chunks_mut::<4>().0 {
             color[3] = alpha;
         }
+    }
+
+    /// Сливает вершины, у которых совпало всё: место, нормаль, цвет и развёртка.
+    pub fn merge_equal_vertices(&mut self) {
+        let (positions, normals, colors) =
+            (self.positions.as_chunks::<4>().0, self.normals.as_chunks::<4>().0, self.colors.as_chunks::<4>().0);
+        let mut vertices = IndexSet::new();
+        let places: Vec<u32> = (0..positions.len())
+            .map(|i| vertices.insert_full((positions[i], normals[i], colors[i], self.uvs.as_chunks::<2>().0[i])).0 as u32)
+            .collect();
+        for index in self.indices.iter_mut().chain(&mut self.details) {
+            *index = places[*index as usize];
+        }
+        self.positions = vertices.iter().flat_map(|vertex| vertex.0).collect();
+        self.normals = vertices.iter().flat_map(|vertex| vertex.1).collect();
+        self.colors = vertices.iter().flat_map(|vertex| vertex.2).collect();
+        self.uvs = vertices.iter().flat_map(|vertex| vertex.3).collect();
     }
 
     pub fn mark(&self) -> MeshMark {

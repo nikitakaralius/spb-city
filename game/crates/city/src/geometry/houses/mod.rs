@@ -20,7 +20,7 @@ pub use fronts::{
 };
 pub use outbuildings::{NeighbourHouses, entrance_edges, outbuilding_variant};
 pub use outline::{OutlineMetrics, oriented_size, outline_metrics};
-pub use roofs::{Dormer, RoofItem, RoofParts, RoofPlan, add_roof, add_roof_caps};
+pub use roofs::{DomeShape, Dormer, RoofItem, RoofParts, RoofPlan, add_dome, add_roof, add_roof_caps};
 pub use shapes::{Boxed, add_box, add_soffit};
 
 use std::collections::HashMap;

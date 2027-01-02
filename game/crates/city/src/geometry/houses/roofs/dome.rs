@@ -7,7 +7,7 @@ use shared::math::length2;
 use crate::tiles::TileMeshBuilder;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum DomeShape {
+pub enum DomeShape {
     Round,
     Onion,
     Cone,
@@ -36,7 +36,7 @@ impl DomeShape {
 }
 
 /// Купол или шатёр над контуром.
-pub(super) fn add_dome(
+pub fn add_dome(
     mesh: &mut TileMeshBuilder,
     ring: &[[f64; 2]],
     [base, height]: [f64; 2],
