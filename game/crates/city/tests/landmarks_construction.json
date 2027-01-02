@@ -1,0 +1,93 @@
+{
+ "core": {
+  "cells": 373,
+  "levels": 96,
+  "print": "34e3228b19fe45ea"
+ },
+ "outskirts": {
+  "cells": 370,
+  "levels": 0,
+  "print": "1645269d5f7a0d42",
+  "walls": "22dca4b2509facaf"
+ },
+ "shells": {
+  "cells": 30,
+  "levels": 0,
+  "print": "2f4f49cb2bc954bd",
+  "walls": "c440b7d1bde224cc"
+ },
+ "ground": {
+  "cells": 98,
+  "levels": 10,
+  "print": "12df92e94d4d3f3a",
+  "walls": "aa9122a4516171eb"
+ },
+ "western-diameter": {
+  "cells": 152,
+  "levels": 0,
+  "print": "628f393a35cd5c6b",
+  "walls": "f96cf2dfc57e2cb7"
+ },
+ "wanted-core": {
+  "keys": [
+   [
+    -15,
+    7
+   ],
+   [
+    -15,
+    6
+   ],
+   [
+    -13,
+    4
+   ],
+   [
+    3,
+    -8
+   ],
+   [
+    4,
+    -8
+   ],
+   [
+    -4,
+    -6
+   ]
+  ],
+  "circle": [
+   -2610,
+   -1350,
+   300
+  ],
+  "levels": 4,
+  "print": "278df0b75efc5cae"
+ },
+ "wanted-shells": {
+  "keys": [
+   [
+    38,
+    4
+   ],
+   [
+    39,
+    4
+   ],
+   [
+    39,
+    3
+   ],
+   [
+    38,
+    3
+   ]
+  ],
+  "levels": 8,
+  "print": "01958dc262e4b767"
+ },
+ "preview": {
+  "cells": 41,
+  "print": "4b39af2acfd0a282"
+ },
+ "boxes": "f230559cbdbdf0a2"
+}

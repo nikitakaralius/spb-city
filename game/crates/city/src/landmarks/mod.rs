@@ -7,6 +7,7 @@ pub mod cells;
 pub mod central_buildings;
 pub mod central_sights;
 pub mod city_landmarks;
+pub mod construction;
 pub mod core_scene;
 pub mod economics_university;
 pub mod elagin_palace;
