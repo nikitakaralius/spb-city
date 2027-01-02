@@ -1,8 +1,9 @@
 use std::f64::consts::PI;
 
+use crate::geometry::mesh_processing::height_along;
 use crate::landmarks::city_landmarks::kit::PEDESTAL_GRANITE;
 use shared::geometry::{LatheOptions, MeshBuilder, Rgb};
-use shared::js::{atan2, max, min, pow, round, sin};
+use shared::js::{atan2, max, min, pow, round};
 use shared::math::length2;
 
 const START_BANK: [f64; 2] = [-507.0, 342.5];
@@ -12,25 +13,6 @@ const ROAD_HALF_WIDTH: f64 = 11.0;
 const RUNOUT: f64 = 7.0;
 const HALF_LEAF: f64 = 28.0;
 const IRON_COLOR: Rgb = [92.0, 104.0, 100.0];
-
-/// Высота настила вдоль моста: доля пути от берега до берега и высота.
-#[derive(Clone, Debug, Default)]
-pub struct HeightProfile(pub Vec<[f64; 2]>);
-
-impl HeightProfile {
-    pub fn height(&self, t: f64) -> f64 {
-        let (Some(first), Some(last)) = (self.0.first(), self.0.last()) else {
-            return 5.0 * sin(PI * min(1.0, max(0.0, t)));
-        };
-        if t <= first[0] {
-            return first[1];
-        }
-        self.0.windows(2).find(|pair| t < pair[1][0]).map_or(last[1], |pair| {
-            let [from, to] = [pair[0], pair[1]];
-            from[1] + (to[1] - from[1]) * ((t - from[0]) / (to[0] - from[0]))
-        })
-    }
-}
 
 /// Полоса, которую мост занимает на карте.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -152,11 +134,11 @@ fn add_deck(mesh: &mut MeshBuilder, [from, to]: [f64; 2], deck_height_at: impl F
 }
 
 /// Ставит мост. Профиль пустой, если дорога моста не нашлась: тогда настил выгнут дугой.
-pub fn build_palace_bridge(deck_profile: &HeightProfile) -> PalaceBridge {
+pub fn build_palace_bridge(deck_profile: &[[f64; 2]]) -> PalaceBridge {
     let length = length2(END_BANK[0] - START_BANK[0], END_BANK[1] - START_BANK[1]);
     let leaf_start = length / 2.0 - HALF_LEAF;
     let leaf_end = length / 2.0 + HALF_LEAF;
-    let deck_height = |x: f64| deck_profile.height(x / length);
+    let deck_height = |x: f64| height_along(deck_profile, x / length);
     let piers: Vec<f64> = [leaf_start - 86.0, leaf_start - 43.0, leaf_start, leaf_end, leaf_end + 43.0, leaf_end + 86.0]
         .into_iter()
         .filter(|&x| x > 10.0 && x < length - 10.0)

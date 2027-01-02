@@ -4,10 +4,10 @@
 
 use std::collections::BTreeMap;
 
-use city::landmarks::city_landmarks::palace_bridge::{HeightProfile, PalaceBridge, build_palace_bridge};
 use city::landmarks::city_landmarks::chariot::{ChariotStyle, add_chariot};
 use city::landmarks::city_landmarks::colors::MONUMENT_BRONZE;
 use city::landmarks::city_landmarks::kit::add_stroke_text;
+use city::landmarks::city_landmarks::palace_bridge::{PalaceBridge, build_palace_bridge};
 use city::landmarks::city_landmarks::sign_text::add_sign_text;
 use city::landmarks::city_landmarks::{self as sights, is_at_new_station_site};
 use city::landmarks::{elagin_palace, petrograd_monument, petrogradsky_islands, tall_masts};
@@ -160,11 +160,11 @@ fn palace_bridge_with_and_without_profile_matches_old_game() {
     let prints = reference().prints;
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../client/tests/engine/requests/landmarks.json");
     let request: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
-    let profile = HeightProfile(serde_json::from_value(request["bridgeProfile"].clone()).unwrap());
+    let profile: Vec<[f64; 2]> = serde_json::from_value(request["bridgeProfile"].clone()).unwrap();
 
     // Act
     let with_profile = bridge_print(build_palace_bridge(&profile));
-    let without_profile = bridge_print(build_palace_bridge(&HeightProfile::default()));
+    let without_profile = bridge_print(build_palace_bridge(&[]));
 
     // Assert
     assert_eq!(with_profile, prints["palace_bridge_with_profile"]);
