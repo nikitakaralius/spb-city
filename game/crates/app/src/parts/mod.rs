@@ -5,6 +5,7 @@ pub mod outdoors;
 pub mod people;
 pub mod player;
 pub mod police;
+pub mod props;
 pub mod screen;
 pub mod sights;
 pub mod sound;

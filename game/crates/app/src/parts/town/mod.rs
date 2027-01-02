@@ -107,7 +107,8 @@ impl Part for Town {
         if view.is_veiled {
             town.greenery.warm(stage);
         }
-        let is_smooth = stage.scene.graphics.settings[Setting::Smoothing] == 1.;
+        let graphics = &stage.scene.graphics;
+        let is_smooth = graphics.economy == 0 && graphics.settings[Setting::Smoothing] == 1.;
         town.greenery.step(stage, &GreenMoment { view, land: &TownLand { city, town: &town.around }, now, is_smooth });
         lights::show(world, stage, view);
         let World { town, ground, .. } = world;

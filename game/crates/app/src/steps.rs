@@ -11,6 +11,7 @@ use crate::parts::outdoors::Outdoors;
 use crate::parts::people::People;
 use crate::parts::player::Player;
 use crate::parts::police::Police;
+use crate::parts::props::Props;
 use crate::parts::screen::Screen;
 use crate::parts::sights::Sights;
 use crate::parts::sound::Sound;
@@ -78,7 +79,7 @@ pub fn before_frame(world: &mut World, stage: &mut Stage, dt: f64) {
         return;
     }
     // stepVisibleCity: мосты, вода, стены, машины, люди, вещи вокруг игрока, его машина, остальные игроки
-    in_order!(live(world, stage, dt): Sights, Outdoors, Town, Streets, People, Player, Car, Net, Battle, Weapon, Police);
+    in_order!(live(world, stage, dt): Sights, Outdoors, Town, Streets, People, Props, Player, Car, Net, Battle, Weapon, Police);
 }
 
 /// Всё, что после картинки города: подписки `everyFrame` из `game.ts`, в том же порядке.
@@ -142,7 +143,7 @@ impl FrameWorld for World {
 
     fn update(&mut self, stage: &mut Stage, view: &FrameView, camera: &Camera, dt: f64) {
         // видимость плиток, деревья, фонари, огни, потом всё, что двигается
-        in_order!(show(self, stage, view, camera, dt): Town, Sights, Outdoors, Car, Streets, People, Player, Weapon, Police, Net, Battle, Screen);
+        in_order!(show(self, stage, view, camera, dt): Town, Props, Sights, Outdoors, Car, Streets, People, Player, Weapon, Police, Net, Battle, Screen);
     }
 
     fn step_water(&mut self, stage: &mut Stage, view: &FrameView, camera: &Camera, dt: f64) {

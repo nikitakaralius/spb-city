@@ -10,6 +10,7 @@ use crate::parts::outdoors::Outdoors;
 use crate::parts::people::People;
 use crate::parts::player::Player;
 use crate::parts::police::Police;
+use crate::parts::props::Props;
 use crate::parts::screen::Screen;
 use crate::parts::sights::Sights;
 use crate::parts::sound::Sound;
@@ -79,6 +80,7 @@ pub struct World {
     requests: Vec<Request>,
 
     pub town: Town,
+    pub props: Props,
     pub sights: Sights,
     pub outdoors: Outdoors,
     pub player: Player,
@@ -108,6 +110,7 @@ impl World {
         Self {
             outdoors: Outdoors::new(&mut setup),
             town: Town::new(&mut setup),
+            props: Props::new(&mut setup),
             sights: Sights::new(&mut setup),
             player: Player::new(&mut setup),
             car: Car::new(&mut setup),

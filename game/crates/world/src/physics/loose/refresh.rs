@@ -90,8 +90,8 @@ impl PropStock {
         }
     }
 
-    /// Раздаёт места заново, если игрок отошёл или поменялись время года, настройка и плитки.
-    pub fn refresh(&mut self, last: &mut Option<Scan>, frame: &StreetFrame) {
+    /// Когда места раздавать заново: новая точка обхода и сколько до прошлой.
+    fn next_scan(last: Option<Scan>, frame: &StreetFrame) -> Option<(Scan, f64)> {
         let [x, y] = [frame.player.x, frame.player.y];
         let now = Scan {
             at: [x, y],
@@ -101,9 +101,20 @@ impl PropStock {
         };
         let moved = last.map_or(f64::INFINITY, |last| (x - last.at[0]).abs() + (y - last.at[1]).abs());
         let is_same = last.is_some_and(|last| Scan { at: now.at, ..last } == now);
-        if (moved < 3.0 && is_same) || !frame.may_rescan {
+        (moved >= 3.0 || !is_same).then_some((now, moved))
+    }
+
+    pub fn wants_refresh(last: Option<Scan>, frame: &StreetFrame) -> bool {
+        Self::next_scan(last, frame).is_some()
+    }
+
+    /// Раздаёт места заново, если игрок отошёл или поменялись время года, настройка и плитки.
+    pub fn refresh(&mut self, last: &mut Option<Scan>, frame: &StreetFrame) {
+        if !frame.may_rescan {
             return;
         }
+        let Some((now, moved)) = Self::next_scan(*last, frame) else { return };
+        let [x, y] = now.at;
         let is_reset = moved > 200.0 || last.is_none_or(|last| last.is_winter != now.is_winter);
         *last = Some(now);
         self.release_far(frame, is_reset);

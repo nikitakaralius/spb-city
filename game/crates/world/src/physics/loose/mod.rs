@@ -147,6 +147,11 @@ impl LooseProps {
             })
     }
 
+    /// Пора ли переставлять предметы вокруг игрока: это долго, и на это просят разрешения, см. [`StreetFrame::may_rescan`].
+    pub fn wants_rescan(&self, frame: &StreetFrame) -> bool {
+        PropStock::wants_refresh(self.scan, frame)
+    }
+
     /// Бросает предмет в сцену. Возвращает номер тела.
     pub fn spawn(&mut self, kind: PropKind, place: Vec3, velocity: Vec3, is_rich: bool, random: &mut dyn Random) -> usize {
         self.stock.spawn(kind, place, velocity, is_rich, random)
