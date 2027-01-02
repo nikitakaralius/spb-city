@@ -3,6 +3,7 @@
 pub mod battle;
 pub mod car;
 pub mod health;
+pub mod jet;
 pub mod kill;
 pub mod net;
 pub mod police;

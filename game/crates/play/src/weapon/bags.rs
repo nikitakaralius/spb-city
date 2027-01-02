@@ -32,6 +32,10 @@ impl Bags {
         self.0.values()
     }
 
+    pub fn all_mut(&mut self) -> impl Iterator<Item = &mut LyingBag> {
+        self.0.values_mut()
+    }
+
     /// Те, что рисуются: старые сверх предела не видны.
     pub fn drawn(&self) -> impl Iterator<Item = &LyingBag> {
         self.0.values().skip(self.0.len().saturating_sub(LIMIT))

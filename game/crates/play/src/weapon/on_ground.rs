@@ -41,7 +41,7 @@ fn lie([x, y]: [f64; 2], height: f64, yaw: f64, size: f64) -> Instance {
     [[x, height, -y, yaw], [size, 0.0, 0.0, 0.0]]
 }
 
-fn glow([x, y]: [f64; 2], height: f64, [r, g, b]: [f64; 3]) -> Instance {
+pub(crate) fn glow([x, y]: [f64; 2], height: f64, [r, g, b]: [f64; 3]) -> Instance {
     [[x, height, -y, 0.0], [r, g, b, GLOW_SIZE]]
 }
 
@@ -82,10 +82,10 @@ impl Pile {
 
 /// Мягкое свечение вокруг вещи и пятно на земле. Издалека и с парашюта его не видно.
 #[derive(Default)]
-struct GlowLayer(Option<InstanceLayer>);
+pub(crate) struct GlowLayer(Option<InstanceLayer>);
 
 impl GlowLayer {
-    fn show(&mut self, scene: &mut Scene, limit: usize, spots: &[Instance]) {
+    pub(crate) fn show(&mut self, scene: &mut Scene, limit: usize, spots: &[Instance]) {
         if self.0.is_none() && spots.is_empty() {
             return;
         }

@@ -373,8 +373,7 @@ fn land_without_press_early_or_before_fight_does_not_help() {
 fn stamina_rest_returns_strength_and_ends_tiredness() {
     // Arrange
     let mut stamina = Stamina::default();
-    let mut spend =
-        |stamina: &mut Stamina, seconds: f64, effort: f64| (0..(seconds / 0.05) as usize).for_each(|_| stamina.step(effort, 0.05));
+    let spend = |stamina: &mut Stamina, seconds: f64, effort: f64| (0..(seconds / 0.05) as usize).for_each(|_| stamina.step(effort, 0.05));
     stamina.spend(Exertion::Jump);
     stamina.spend(Exertion::Slide);
     let left = stamina.left;
