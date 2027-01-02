@@ -34,7 +34,14 @@ impl ScreenPass {
         renderer.render(store, self.scene, &View::default());
     }
 
-    /// То же, но старое содержимое картинки не нужно.
+    /// Рисует один слой стопки или объёма.
+    pub fn draw_layer(&self, renderer: &mut Renderer, store: &mut Store, material: MaterialKey, target: TargetKey, layer: u32) {
+        store[self.triangle].set_material(material);
+        renderer.set_target(store, Some(target), layer);
+        renderer.render(store, self.scene, &View::default());
+    }
+
+    /// Рисует на картинке, но старое содержимое не нужно.
     pub fn draw_fresh(&self, renderer: &mut Renderer, store: &mut Store, material: MaterialKey, target: Option<TargetKey>) {
         store[self.triangle].set_material(material);
         renderer.set_target(store, target, 0);

@@ -15,7 +15,7 @@ pub trait Workshop {
     ) -> MaterialKey;
 
     /// Шейдер собран, материалом уже можно рисовать.
-    fn is_ready(&mut self, store: &Store, material: MaterialKey) -> bool;
+    fn is_ready(&mut self, store: &mut Store, material: MaterialKey) -> bool;
 
     /// Рисует материалом на всю картинку; без материала заливает её прозрачным чёрным. layer: слой объёма.
     fn paint(&mut self, store: &mut Store, material: Option<MaterialKey>, target: TargetKey, layer: u32);

@@ -42,7 +42,7 @@ impl WaterMaterials {
         }
     }
 
-    pub fn are_ready(&self, workshop: &mut dyn Workshop, store: &Store) -> bool {
+    pub fn are_ready(&self, workshop: &mut dyn Workshop, store: &mut Store) -> bool {
         let all = [self.ripples, self.shore, self.wakes, self.blur];
         // спрашиваем про все сразу: вопрос отдаёт шейдер на сборку
         all.map(|material| workshop.is_ready(store, material)) == [true; 4]

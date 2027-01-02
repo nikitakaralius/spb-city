@@ -179,7 +179,7 @@ impl Workshop for Recorder {
         key
     }
 
-    fn is_ready(&mut self, _store: &Store, material: MaterialKey) -> bool {
+    fn is_ready(&mut self, _store: &mut Store, material: MaterialKey) -> bool {
         let at = self.materials.iter().position(|key| *key == material);
         (self.is_ready)(at.map_or(0, |at| at as u32 + 1))
     }

@@ -41,6 +41,17 @@ pub struct MovingVehicle {
     pub size: VehicleBox,
 }
 
+/// Какой нужна круговая картинка берега.
+#[derive(Clone, Copy, Debug)]
+pub struct PanoramaWish {
+    /// памятники в ней грубее
+    pub is_coarse: bool,
+    /// воду недавно было видно
+    pub is_water_seen: bool,
+    /// номер кадра с перемещения или смены качества
+    pub frame: u32,
+}
+
 /// Всё, что кадру делает остальная игра. Методы стоят в том порядке, в каком их зовут.
 pub trait FrameWorld {
     /// Небо шагает первым. Ответ: снимок игры для этого кадра.
@@ -72,8 +83,8 @@ pub trait FrameWorld {
     /// Куда смотрит отражение; `NO_MIRROR`: отражать нечего.
     fn set_mirror_matrix(&mut self, _matrix: Mat4) {}
 
-    /// Отражений нет, вода рисует свою круговую картинку берега. is_coarse: памятники в ней грубее.
-    fn draw_panorama(&mut self, _stage: &mut Stage, _view: &FrameView, _eye: Vec3, _is_coarse: bool) {}
+    /// Отражений нет, вода рисует свою круговую картинку берега.
+    fn draw_panorama(&mut self, _stage: &mut Stage, _view: &FrameView, _eye: Vec3, _wish: &PanoramaWish) {}
 
     /// Перед самой сценой: камера уже дрогнула на долю точки.
     fn before_main(&mut self, _stage: &mut Stage) {}
@@ -103,7 +114,7 @@ pub struct Frame {
 }
 
 /// Сила волн и наводнение: время года их усмиряет, дождь и вода из берегов поднимают.
-fn sea_waves(view: &FrameView) -> [f64; 2] {
+pub(crate) fn sea_waves(view: &FrameView) -> [f64; 2] {
     let flood = clamp((view.water_level + 1.5) / 2.5, 0., 1.);
     let calm = lerp(1., 0.05, view.sky.winter);
     [lerp(calm, 1.3, view.sky.wetness) * (1. + flood * 2.2), flood]
@@ -283,7 +294,8 @@ impl Frame {
             self.draw_mirror(stage, post, world, view, pose, &plan);
         }
         if !plan.is_on || plan.is_puddle {
-            return world.draw_panorama(stage, view, pose.position, is_coarse);
+            let wish = PanoramaWish { is_coarse, is_water_seen: self.mirror.is_visible(), frame: self.count };
+            return world.draw_panorama(stage, view, pose.position, &wish);
         }
         let waves = &stage.scene.shared.waves;
         waves.set(Vec4 { w: 1., ..waves.vec4() });
