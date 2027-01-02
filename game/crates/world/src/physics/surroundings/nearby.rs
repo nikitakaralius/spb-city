@@ -54,7 +54,7 @@ impl Nearby {
 }
 
 /// «Садовая - 2» это второй вход в «Садовую».
-fn without_entrance_number(name: &str) -> &str {
+pub(crate) fn without_entrance_number(name: &str) -> &str {
     let rest = name.trim_end_matches(|c: char| c.is_ascii_digit());
     let bare = rest.trim_end().strip_suffix('-').filter(|_| rest.len() < name.len());
     bare.map_or(name, str::trim_end)

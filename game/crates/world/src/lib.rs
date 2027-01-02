@@ -1,5 +1,6 @@
 pub mod people;
 pub mod physics;
+pub mod player;
 pub mod props;
 pub mod sights;
 pub mod town;
