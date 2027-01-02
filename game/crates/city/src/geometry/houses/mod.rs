@@ -19,7 +19,7 @@ pub use fronts::{
     is_rare_facade, is_street_facade, main_facade_edge, shopfront, street_front, turret_corner,
 };
 pub use outbuildings::{NeighbourHouses, entrance_edges, outbuilding_variant};
-pub use outline::{OutlineMetrics, oriented_size, outline_metrics};
+pub use outline::{OrientedSize, OutlineMetrics, oriented_size, outline_metrics};
 pub use roofs::{DomeShape, Dormer, RoofItem, RoofParts, RoofPlan, add_dome, add_roof, add_roof_caps};
 pub use shapes::{Boxed, add_box, add_soffit};
 

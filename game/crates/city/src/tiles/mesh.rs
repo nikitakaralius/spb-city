@@ -125,6 +125,10 @@ impl TileMeshBuilder {
         &self.positions
     }
 
+    pub fn normals(&self) -> &[i8] {
+        &self.normals
+    }
+
     pub fn add_vertex(&mut self, at: [f64; 3], material: i16, normal: [f64; 3], color: Rgb, uv: [f64; 2]) -> u32 {
         self.add_vertex_with_alpha(at, material, normal, color, uv, 255.0)
     }
