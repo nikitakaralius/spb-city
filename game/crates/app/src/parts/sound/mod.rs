@@ -3,6 +3,7 @@
 //! Образец: `client/src/engine/page/player/surroundings.ts`, `client/src/car/voice.ts` и `client/src/music/index.ts`.
 
 mod events;
+mod fight;
 mod place;
 
 use crate::input::InputEvent;
@@ -211,6 +212,7 @@ impl Part for Sound {
         step_volume(world);
         if !world.is_veiled {
             events::step(world);
+            fight::hear(world);
             place::step(world, dt);
             step_crashes(world, stage);
         }
