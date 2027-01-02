@@ -14,6 +14,7 @@ gpu.workspace = true
 canvas.workspace = true
 sound.workspace = true
 shared.workspace = true
+city.workspace = true
 bytemuck.workspace = true
 indexmap.workspace = true
 serde.workspace = true

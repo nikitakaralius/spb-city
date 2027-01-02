@@ -70,6 +70,8 @@ pub struct Walls {
     fences: HashMap<usize, Vec<WallSegment>>,
     /// Последнее место у того, что за краем города.
     tiles: Box<[OnceLock<Vec<WallSegment>>]>,
+    /// Сколько раз пересобирали все стены.
+    revision: u64,
 }
 
 impl PassageCut {
@@ -222,11 +224,17 @@ impl Walls {
         for passage in &city.passages {
             passages.entry(tile_index_at(passage.path[0], passage.path[1])).or_default().push(PassageCut::new(passage));
         }
-        Self { passages, fences: HashMap::new(), tiles: (0..=TILE_COUNT).map(|_| OnceLock::new()).collect() }
+        Self { passages, fences: HashMap::new(), tiles: (0..=TILE_COUNT).map(|_| OnceLock::new()).collect(), revision: 0 }
     }
 
     pub(super) fn forget(&mut self) {
         self.tiles.iter_mut().for_each(|tile| *tile = OnceLock::new());
+        self.revision += 1;
+    }
+
+    /// Меняется, когда стены плитки собирают заново.
+    pub fn revision(&self, tile: Option<usize>) -> u64 {
+        self.revision * 2 + u64::from(tile.is_some_and(|tile| self.fences.contains_key(&tile)))
     }
 
     pub(super) fn add_fences(&mut self, tile: usize, fences: &[[f64; 5]]) {

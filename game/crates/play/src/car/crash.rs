@@ -168,6 +168,11 @@ impl Crash {
         Some(([player.vx, player.vy], hit))
     }
 
+    /// Грохот удара: его слышно со стороны.
+    pub fn crunch(&mut self, at: [f64; 2], strength: f64) {
+        self.events.push(CrashEvent::Crunch { at, strength });
+    }
+
     /// Толкает тело, в которое въехала машина из другой игры.
     pub fn shove(&mut self, street: &mut impl CrashStreet, id: CarId, push: Push) {
         let Some(car) = street.standing_mut().get_mut(id) else { return };

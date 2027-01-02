@@ -5,4 +5,7 @@ mod driving;
 mod finder;
 #[path = "../../../world/tests/physics/golden.rs"]
 mod golden;
+#[path = "../../../city/tests/plan_kit/mod.rs"]
+mod plan_kit;
+mod rides;
 mod street;
