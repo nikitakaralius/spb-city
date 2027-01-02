@@ -1,5 +1,6 @@
 //! Игрок на экране: здоровье, силы, крюк, надписи и просьбы из меню и с карты.
 
+use super::keys::request_mode;
 use super::{News, Player, act};
 use crate::screen::command::Command;
 use crate::screen::map::addresses::Stand;
@@ -27,7 +28,12 @@ fn obey(world: &mut World, command: Command) {
             act(world, 0., player::Input::default(), |body, moment| body.ride_metro(moment, &name, at));
         }
         Command::Mode(mode) => {
-            act(world, 0., player::Input::default(), |body, moment| body.request_mode(moment, mode));
+            let action = match mode {
+                PlayerMode::Fly => "fly",
+                PlayerMode::Boat => "boat",
+                _ => "walk",
+            };
+            request_mode(world, action, mode);
         }
         _ => {}
     }
@@ -66,5 +72,6 @@ impl Player {
         screen.shown.rope = player.feet.grapple().rope(screen.camera(), window.width, window.height);
         screen.shown.grapple = player.feet.grapple_label(&body, &scene, moment.now);
         screen.shown.action = player.nearby.action.filter(|_| !launch.is_battle).map(|action| action.label());
+        screen.shown.is_outside = player.edge.is_outside();
     }
 }

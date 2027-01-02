@@ -14,6 +14,7 @@ use crate::launch::StartPlace;
 use crate::part::{Part, Setup};
 use crate::parts::car;
 use crate::parts::sights::Sights;
+use crate::screen::pages::Page;
 use crate::viewpoints::{START, VIEWPOINTS};
 use crate::world::{Request, World};
 use around::Destination;
@@ -320,6 +321,7 @@ impl Part for Player {
 
     fn walk(world: &mut World, stage: &mut Stage, dt: f64) {
         world.player.scene.is_map_open = world.is_map_open;
+        world.player.scene.is_menu_open = world.screen.page() != Page::Game;
         step_body(world, stage, dt);
         let player = &mut world.player;
         player.shake = player.body.calm_shake(dt);

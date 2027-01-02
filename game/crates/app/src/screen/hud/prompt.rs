@@ -14,19 +14,25 @@ pub struct Prompt {
     pub text: String,
     /// Цвет клавиши.
     pub color: &'static str,
+    /// Цвет плашки.
+    pub ground: &'static str,
 }
 
 impl Prompt {
     pub fn action(key: &'static str, text: impl Into<String>) -> Self {
-        Self { key: Some(key), text: text.into(), color: YELLOW }
+        Self { key: Some(key), text: text.into(), color: YELLOW, ground: GROUND }
     }
 
     pub fn news(text: impl Into<String>) -> Self {
-        Self { key: None, text: text.into(), color: YELLOW }
+        Self { key: None, text: text.into(), color: YELLOW, ground: GROUND }
     }
 
     pub fn colored(self, color: &'static str) -> Self {
         Self { color, ..self }
+    }
+
+    pub fn over(self, ground: &'static str) -> Self {
+        Self { ground, ..self }
     }
 
     /// Ставит серединой в долю `down` высоты страницы.
@@ -47,7 +53,7 @@ impl Face for Prompt {
 
     fn paint(&self, brush: &mut Brush) {
         let [width, height] = self.size(brush);
-        brush.fill(Frame::new(0.0, 0.0, width, height), 12.0, GROUND);
+        brush.fill(Frame::new(0.0, 0.0, width, height), 12.0, self.ground);
         if let Some(key) = self.key {
             brush.key(key, 16.0, height / 2.0, &KEY.on(self.color));
         }

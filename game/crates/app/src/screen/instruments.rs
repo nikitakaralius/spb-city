@@ -9,6 +9,7 @@ use shared::motion::PlayerMode;
 use shared::view::CameraMatrices;
 use world::physics::ground::{CityGround, distance_outside_city};
 
+use super::command::Command;
 use super::controls::Spots;
 use super::desk::{Desk, progress};
 use super::draw::{Ink, WHITE};
@@ -23,6 +24,7 @@ use super::layer::Place;
 use super::map::caption::{Caption, Walker, describe};
 use super::map::labels::LandmarkLabels;
 use super::map::mini::{MiniMap, MiniView};
+use super::menu::search_box::stand_at_viewpoint;
 use super::menu::tips;
 use super::pages::Hit;
 use super::shown::Shown;
@@ -102,7 +104,7 @@ impl Instruments {
         let is_busy = shown.bench.is_some() || shown.search.is_some();
         let is_clear = !is_dead && !around.is_paused && !covered.card;
 
-        self.show_places(desk, shown, around, is_clear);
+        self.show_places(desk, spots, shown, around, is_clear);
         self.show_health_edges(desk, shown);
         if let Some(panel) = &shown.jet {
             flight::show_jet(desk, panel);
@@ -129,7 +131,7 @@ impl Instruments {
     }
 
     /// Подписи над тем, что стоит в городе.
-    fn show_places(&mut self, desk: &mut Desk, shown: &Shown, around: &Surroundings, is_clear: bool) {
+    fn show_places(&mut self, desk: &mut Desk, spots: &mut Spots<Hit>, shown: &Shown, around: &Surroundings, is_clear: bool) {
         self.labels.show(desk, around.camera, around.situation.mode, around.are_labels_on);
         if is_clear {
             people::show_names(desk, &shown.names);
@@ -140,6 +142,11 @@ impl Instruments {
             if let Some(words) = shown.action {
                 let place = Place::new(desk.width() / 2.0, desk.height() - ACTION_RISE, [0.5, 1.0]);
                 desk.put("action", Prompt::action("E", words).colored(WHITE), place);
+            }
+            if shown.is_outside {
+                let place = Place::new(desk.width() / 2.0, desk.height() - ACTION_RISE, [0.5, 1.0]);
+                let button = desk.put("edge", Prompt::news("Вернуться в город").over("#1f5fc4"), place);
+                spots.add(button, Hit::Resume(Command::Stand(stand_at_viewpoint(0))));
             }
         }
     }

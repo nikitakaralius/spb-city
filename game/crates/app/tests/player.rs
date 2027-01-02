@@ -12,7 +12,7 @@ const SIZE: (u32, u32) = (320, 180);
 const FRAME: f64 = 1. / 60.;
 
 fn open(place: &str) -> Game {
-    let command = Command::parse(format!("--mute --seed 1 --quality 0 {place}").split_whitespace().map(str::to_owned));
+    let command = Command::parse(format!("--mute --seed 1 --quality 0 --screen game {place}").split_whitespace().map(str::to_owned));
     let mut game = hidden_game(&command.expect("строка запуска верная"), SIZE, false).expect("видеокарта и карта города на месте");
     let started = Instant::now();
     while game.left() > 0 && started.elapsed() < Duration::from_secs(120) {

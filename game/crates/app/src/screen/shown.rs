@@ -83,6 +83,8 @@ pub struct Shown {
     pub grapple: Option<String>,
     /// Что сделает клавиша действия: сесть в трамвай, спуститься.
     pub action: Option<&'static str>,
+    /// Игрок за краем города: предложить вернуться.
+    pub is_outside: bool,
     pub dash: Option<Dash>,
     pub car_offer: Option<Offer>,
     /// Имя машины игрока из гаража.
