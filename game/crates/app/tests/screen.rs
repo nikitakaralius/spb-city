@@ -26,6 +26,12 @@ fn draw(game: &mut Game, frames: u32) {
     }
 }
 
+fn draw_until(game: &mut Game, is_done: impl Fn(&Game) -> bool) {
+    while !is_done(game) {
+        draw(game, 1);
+    }
+}
+
 fn press(game: &mut Game, code: &str) {
     game.handle(&InputEvent::KeyDown { code: code.into(), is_repeat: false });
     game.handle(&InputEvent::KeyUp { code: code.into() });
@@ -87,12 +93,12 @@ fn click_open_map_moves_player_there() {
 
     // Act
     click(&mut game, 740., 360.);
-    draw(&mut game, 1);
+    draw_until(&mut game, |game| game.world.player.body.jump().is_none());
 
     // Assert
     let player = &game.world.player;
     assert!(was_open && !game.world.is_map_open);
-    assert!(player.x > from[0] + 20. && (player.y - from[1]).abs() < 1., "перенесли из {from:?} в {:?}", [player.x, player.y]);
+    assert!(player.x > from[0] + 20. && (player.y - from[1]).abs() < 5., "перенесли из {from:?} в {:?}", [player.x, player.y]);
     assert_eq!(player.mode, PlayerMode::Walk);
 }
 
@@ -117,4 +123,28 @@ fn press_play_while_loading_waits_and_then_remembers_name() {
     assert_eq!(game.world.screen.page(), Page::Game);
     assert!(!game.world.holds_veil);
     assert_eq!(game.world.platform.storage.get(nickname::KEY).as_deref(), Some("Никита"));
+}
+
+#[test]
+fn choose_boat_and_car_in_menu_changes_ride_and_model() {
+    // Arrange
+    let mut game = open("--screen game");
+    draw(&mut game, 2);
+    let before = game.world.car.vehicle.car.garage.profile.id;
+    press(&mut game, "Tab");
+
+    // Act
+    click(&mut game, 639., 241.);
+    draw(&mut game, 1);
+    if game.world.screen.page() == Page::Game {
+        press(&mut game, "Tab");
+    }
+    click(&mut game, 732., 149.);
+    draw(&mut game, 1);
+    draw_until(&mut game, |game| game.world.player.body.jump().is_none());
+
+    // Assert
+    assert_eq!(game.world.screen.page(), Page::Game);
+    assert_eq!(game.world.player.mode, PlayerMode::Boat);
+    assert_ne!(game.world.car.vehicle.car.garage.profile.id, before);
 }

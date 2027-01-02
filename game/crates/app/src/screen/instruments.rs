@@ -16,6 +16,7 @@ use super::hud::battle::{self, BattlePanel};
 use super::hud::bench::{self, Pictures};
 use super::hud::health::{Body, HealthPanel};
 use super::hud::label::Label;
+use super::hud::prompt::Prompt;
 use super::hud::wanted::WantedPanel;
 use super::hud::{car, flight, kill, people, shot, weapon};
 use super::layer::Place;
@@ -31,6 +32,8 @@ const CAPTION_PAUSE: f64 = 200.0;
 /// У́же этого подсказки переезжают наверх.
 const NARROW: f64 = 1180.0;
 const MARGIN: f64 = 24.0;
+/// Подсказка действия стоит над подсказками клавиш.
+const ACTION_RISE: f64 = 150.0;
 const BENCH_FADE: f64 = 140.0;
 const SEARCH_FADE: f64 = 160.0;
 
@@ -133,6 +136,10 @@ impl Instruments {
             shot::show_wounded(desk, &shown.wounded);
             if let Some(offer) = &shown.car_offer {
                 car::show_offer(desk, offer);
+            }
+            if let Some(words) = shown.action {
+                let place = Place::new(desk.width() / 2.0, desk.height() - ACTION_RISE, [0.5, 1.0]);
+                desk.put("action", Prompt::action("E", words).colored(WHITE), place);
             }
         }
     }

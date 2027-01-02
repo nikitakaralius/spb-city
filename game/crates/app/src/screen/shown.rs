@@ -81,6 +81,8 @@ pub struct Shown {
     pub rope: Option<RopeLine>,
     /// Подпись зацепа: клавиша и метры.
     pub grapple: Option<String>,
+    /// Что сделает клавиша действия: сесть в трамвай, спуститься.
+    pub action: Option<&'static str>,
     pub dash: Option<Dash>,
     pub car_offer: Option<Offer>,
     /// Имя машины игрока из гаража.

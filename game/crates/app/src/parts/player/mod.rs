@@ -3,6 +3,7 @@
 mod around;
 mod keys;
 mod legs;
+mod panel;
 
 pub use around::{Blocks, Traffic};
 pub use legs::{Hands, body_of, take_body};

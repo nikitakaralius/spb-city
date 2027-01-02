@@ -1,7 +1,8 @@
 use crate::input::{InputEvent, MouseButton};
-use crate::launch::{FirstPage, StartPlace};
+use crate::launch::FirstPage;
 use crate::part::{Part, Setup};
 use crate::parts::car::Car;
+use crate::parts::player::Player;
 use crate::screen::command::Command;
 use crate::screen::desk::Desk;
 use crate::screen::draw::{Ink, WHITE};
@@ -9,7 +10,6 @@ use crate::screen::hero::Hero;
 use crate::screen::hud::label::Label;
 use crate::screen::instruments::{Instruments, Surroundings};
 use crate::screen::layer::{Layer, Place};
-use crate::screen::map::addresses::Stand;
 use crate::screen::map::big::{MapView, Sight};
 use crate::screen::menu::graphics::FrameNews;
 use crate::screen::menu::panel::MenuView;
@@ -26,7 +26,6 @@ use render::sky::WeatherKind;
 use render::stage::Stage;
 use render::time_of_day::TimeOfDay;
 use shared::js::round;
-use shared::motion::PlayerMode;
 use shared::view::CameraMatrices;
 
 const CREDIT: &str = "© участники OpenStreetMap";
@@ -100,6 +99,16 @@ impl Screen {
         self.pages.say(text, now);
     }
 
+    /// Убирает строку сверху экрана.
+    pub fn hide_words(&mut self) {
+        self.pages.hide_toast();
+    }
+
+    /// Подписи над памятниками, которые видно с высоты.
+    pub fn show_sight_labels(&mut self, are_on: bool) {
+        self.pages.show_labels(are_on);
+    }
+
     /// Забирает первую просьбу, которую понимает эта часть: `take(|command| match command { Command::Volume(level) => Some(*level), _ => None })`.
     pub fn take<T>(&mut self, pick: impl Fn(&Command) -> Option<T>) -> Option<T> {
         let (at, found) = self.asked.iter().enumerate().find_map(|(at, command)| Some((at, pick(command)?)))?;
@@ -118,29 +127,6 @@ impl Screen {
 
     fn has_card(&self) -> bool {
         self.last.battle.as_ref().is_some_and(|battle| battle.page.card.is_some())
-    }
-}
-
-/// Переносит игрока. Летящий остаётся в полёте на своей высоте.
-fn move_player(world: &mut World, at: [f64; 2], look: Option<(f64, f64)>) {
-    let World { player, ground, .. } = world;
-    let (yaw, pitch) = look.unwrap_or((player.yaw, player.pitch));
-    let height = (player.mode == PlayerMode::Fly && look.is_none()).then_some(player.eye_height);
-    let place = StartPlace { x: at[0], y: at[1], heading: yaw.to_degrees(), tilt: pitch.to_degrees(), height };
-    player.start(&place, ground);
-    world.ask(Request::Arrived);
-}
-
-/// Просьбы о перемещении, которые за кадр никто не взял.
-fn obey_late(world: &mut World, command: &Command) {
-    let at = [world.player.x, world.player.y];
-    let look = (world.player.yaw, world.player.pitch);
-    match *command {
-        Command::Jump(at) => move_player(world, at, None),
-        Command::Stand(Stand { at, yaw, pitch }) => move_player(world, at, Some((yaw, pitch))),
-        Command::Mode(PlayerMode::Fly) => world.player.mode = PlayerMode::Fly,
-        Command::Mode(PlayerMode::Walk) => move_player(world, at, Some(look)),
-        _ => {}
     }
 }
 
@@ -344,6 +330,7 @@ impl Part for Screen {
         if let Some(wants) = screen.wants_capture.take() {
             input.wants_capture = wants;
         }
+        world.player.scene.is_menu_open = matches!(screen.pages.page(), Page::Menu | Page::Graphics);
         world.is_map_open = screen.pages.page() == Page::Map && !launch.is_battle;
     }
 
@@ -353,11 +340,11 @@ impl Part for Screen {
 
     fn step(world: &mut World, _: &mut Stage, _: f64) {
         Car::report(world);
+        Player::report(world);
         let processor = world.pacer.cpu_time();
         world.screen.counter.count(world.moment.now, processor);
-        for command in std::mem::take(&mut world.screen.asked) {
-            obey_late(world, &command);
-        }
+        // чего не взяла ни одна часть, то забыто
+        world.screen.asked.clear();
     }
 
     fn draw_over(world: &mut World, stage: &mut Stage, _: f64) {

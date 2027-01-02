@@ -160,6 +160,14 @@ impl Pages {
         &mut self.commands
     }
 
+    pub fn show_labels(&mut self, are_on: bool) {
+        self.are_labels_on = are_on;
+    }
+
+    pub fn hide_toast(&mut self) {
+        self.toast = None;
+    }
+
     pub fn say(&mut self, text: impl Into<String>, now: f64) {
         self.toast = Some(Toast { text: text.into(), since: now, until: now + TOAST_TIME });
     }

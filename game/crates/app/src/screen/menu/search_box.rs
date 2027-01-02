@@ -120,7 +120,7 @@ impl SearchBox {
             Target::Viewpoint(index) => Command::Stand(stand_at_viewpoint(index)),
             Target::Station(index) => {
                 let station = &self.places.as_ref()?.stations[index];
-                Command::Ride([station.x, station.y])
+                Command::Ride { name: station.name.clone(), at: [station.x, station.y] }
             }
             Target::House(building) => Command::Stand(Addresses::new(ground).stand(building)),
         };
