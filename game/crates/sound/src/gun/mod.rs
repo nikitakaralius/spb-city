@@ -3,7 +3,7 @@
 mod table;
 mod whizz;
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use shared::random::Random;
 
@@ -69,7 +69,8 @@ pub struct GunSound {
 impl GunSound {
     pub fn new(context: &Context, outs: GunOuts, files: &Files) -> Self {
         let table = gun_table();
-        let clips = table.values().flat_map(|clip| &clip.files).map(|file| (file.clone(), files.clip(file))).collect();
+        let names: BTreeSet<&String> = table.values().flat_map(|clip| &clip.files).collect();
+        let clips = names.into_iter().map(|file| (file.clone(), files.clip(file))).collect();
         Self { context: context.clone(), outs, table, clips, starts: HashMap::new(), last: HashMap::new() }
     }
 
