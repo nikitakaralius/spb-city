@@ -1,7 +1,7 @@
 //! Вход для программы на компьютере: окно, снимок и замер.
 
 mod bench;
-mod capture;
+pub mod capture;
 mod platform;
 mod shot;
 mod window;

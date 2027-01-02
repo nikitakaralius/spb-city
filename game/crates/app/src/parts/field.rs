@@ -175,8 +175,8 @@ impl Aftermath for Field<'_> {
     fn push(&mut self, BodyId(index): BodyId, Push { velocity, spin_x, spin_z }: Push) {
         let bodies = &mut self.world.props.loose.physics_mut().bodies;
         if let Some(body) = bodies.get_mut(index as usize) {
-            body.velocity = body.velocity + velocity;
-            body.spin = body.spin + Vec3::new(spin_x, 0., spin_z);
+            body.velocity += velocity;
+            body.spin += Vec3::new(spin_x, 0., spin_z);
             body.wake();
         }
     }
@@ -336,7 +336,9 @@ impl PoliceWorld for Field<'_> {
     }
 
     fn add_car(&mut self, car: PoliceCar) -> CarId {
-        self.world.streets.standing.add(to_standing(&car))
+        let id = self.world.streets.standing.add(to_standing(&car));
+        self.world.car.crash.enlist(id);
+        id
     }
 
     fn car(&self, id: CarId) -> Option<PoliceCar> {
@@ -351,10 +353,12 @@ impl PoliceWorld for Field<'_> {
         standing.lit = f64::from(car.is_lit);
         if let Some(body) = &mut standing.body {
             (body.sway, body.damage, body.grip) = (car.sway, car.damage, f64::from(car.is_braked));
+            body.is_awake = true;
         }
     }
 
     fn remove_car(&mut self, id: CarId) {
+        self.world.car.crash.dismiss(id);
         self.world.streets.standing.remove(id);
     }
 
