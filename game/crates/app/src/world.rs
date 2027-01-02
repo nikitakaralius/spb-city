@@ -90,10 +90,17 @@ pub struct World {
 }
 
 impl World {
-    pub(crate) fn new(stage: &mut Stage, city: Arc<City>, studio: Studio, platform: Platform, launch: LaunchOptions) -> Self {
+    pub(crate) fn new(
+        stage: &mut Stage,
+        city: Arc<City>,
+        studio: Studio,
+        platform: Platform,
+        launch: LaunchOptions,
+        window: WindowSize,
+    ) -> Self {
         let seed = launch.seed.unwrap_or_else(|| platform.clock.date() as u64 as u32);
         let mut random = SeededRandom::new(seed);
-        let mut setup = Setup { stage, city: &city, studio: &studio, platform: &platform, launch: &launch, random: &mut random };
+        let mut setup = Setup { stage, city: &city, studio: &studio, platform: &platform, launch: &launch, window, random: &mut random };
         Self {
             outdoors: Outdoors::new(&mut setup),
             town: Town::new(&mut setup),
@@ -117,7 +124,7 @@ impl World {
             random,
             moment: Moment::default(),
             pacer: Pacer::default(),
-            window: WindowSize { width: 1., height: 1., pixel_ratio: 1. },
+            window,
             view: FrameView::default(),
             is_veiled: true,
             is_map_open: false,

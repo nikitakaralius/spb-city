@@ -93,7 +93,7 @@ impl Game {
         let graphics = first_graphics(device, &platform, &launch, window.pixel_ratio);
         let mut stage = Stage::new(renderer, Scene::new(shared, graphics, Some(Arc::clone(&city))));
         let patterns = Patterns::new(&mut stage.scene);
-        let mut world = World::new(&mut stage, city, Studio::new(), platform, launch);
+        let mut world = World::new(&mut stage, city, Studio::new(), platform, launch, window);
         let frame = Frame::new(&mut stage);
         let post = PostPipeline::new(&mut stage.scene.store, stage.scene.shared.all());
         let place = world.launch.place.unwrap_or_else(Player::usual_place);

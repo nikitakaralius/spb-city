@@ -19,7 +19,7 @@ mod visibility;
 
 use around::WallShader;
 pub use around::{Machine, Site, StreamMoment, TileGuest, Town, first_ready_radii};
-pub use builder::{BuiltTile, TileBuilder, TileJob};
+pub use builder::{BuiltTile, SlowBuilder, TileBuilder, TileJob};
 pub use local_details::LocalDetails;
 pub use motion::Motion;
 pub use neighbours::TownLawns;

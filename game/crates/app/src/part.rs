@@ -1,3 +1,4 @@
+use crate::game::WindowSize;
 use crate::input::InputEvent;
 use crate::launch::LaunchOptions;
 use crate::platform::Platform;
@@ -19,6 +20,7 @@ pub struct Setup<'a> {
     pub studio: &'a Studio,
     pub platform: &'a Platform,
     pub launch: &'a LaunchOptions,
+    pub window: WindowSize,
     pub random: &'a mut SeededRandom,
 }
 

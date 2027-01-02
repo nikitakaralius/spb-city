@@ -1,4 +1,6 @@
-use city::tiles::{BuildingTile, StreetTile};
+use std::collections::VecDeque;
+
+use city::tiles::{BuildingTile, CityGenerator, StreetTile};
 use render::tiles::TileLayer;
 
 /// Заказ: какую плитку построить.
@@ -42,4 +44,45 @@ pub trait TileBuilder {
     fn set_size(&mut self, builders: usize);
 
     fn size(&self) -> usize;
+}
+
+impl BuiltTile {
+    pub(super) fn build(generator: &mut CityGenerator, job: TileJob) -> Self {
+        match job.layer {
+            TileLayer::City => Self::City(Box::new(generator.building_tile(job.tile))),
+            TileLayer::Detail => Self::Street(Box::new(generator.street_tile(job.tile))),
+        }
+    }
+}
+
+/// Строит плитки прямо в кадре, по одной за раз: так игра работает и без потоков, только с заминками.
+pub struct SlowBuilder {
+    generator: CityGenerator,
+    jobs: VecDeque<TileJob>,
+}
+
+impl SlowBuilder {
+    pub fn new(generator: CityGenerator) -> Self {
+        Self { generator, jobs: VecDeque::new() }
+    }
+}
+
+impl TileBuilder for SlowBuilder {
+    fn idle(&self) -> usize {
+        usize::from(self.jobs.is_empty())
+    }
+
+    fn start(&mut self, job: TileJob) {
+        self.jobs.push_back(job);
+    }
+
+    fn take_built(&mut self) -> Vec<BuiltTile> {
+        self.jobs.pop_front().map(|job| BuiltTile::build(&mut self.generator, job)).into_iter().collect()
+    }
+
+    fn set_size(&mut self, _: usize) {}
+
+    fn size(&self) -> usize {
+        1
+    }
 }

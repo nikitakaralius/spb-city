@@ -5,7 +5,6 @@ use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::thread;
 
 use city::tiles::CityGenerator;
-use render::tiles::TileLayer;
 
 use super::builder::{BuiltTile, TileBuilder, TileJob};
 
@@ -24,9 +23,15 @@ struct Shared {
     changed: Condvar,
 }
 
+/// Первый генератор: его собирает первый же поток, остальные ждут и берут копию.
+enum Source {
+    Planned(Box<dyn FnOnce() -> CityGenerator + Send>),
+    Ready(CityGenerator),
+}
+
 /// Строит плитки своими потоками, у каждого свой генератор.
 pub struct BuilderThreads {
-    source: CityGenerator,
+    source: Arc<Mutex<Option<Source>>>,
     shared: Arc<Shared>,
     sender: Sender<BuiltTile>,
     built: Receiver<BuiltTile>,
@@ -55,10 +60,7 @@ impl Shared {
 }
 
 fn build(generator: &mut CityGenerator, job: TileJob) -> BuiltTile {
-    let tile = catch_unwind(AssertUnwindSafe(|| match job.layer {
-        TileLayer::City => BuiltTile::City(Box::new(generator.building_tile(job.tile))),
-        TileLayer::Detail => BuiltTile::Street(Box::new(generator.street_tile(job.tile))),
-    }));
+    let tile = catch_unwind(AssertUnwindSafe(|| BuiltTile::build(generator, job)));
     tile.unwrap_or_else(|_| {
         // холсты могли остаться недорисованными
         *generator = generator.fork();
@@ -66,17 +68,42 @@ fn build(generator: &mut CityGenerator, job: TileJob) -> BuiltTile {
     })
 }
 
+/// None: план города не собрался, работать не с чем.
+fn own_generator(source: &Mutex<Option<Source>>) -> Option<CityGenerator> {
+    let mut source = source.lock().unwrap_or_else(PoisonError::into_inner);
+    let first = match source.take()? {
+        Source::Planned(open) => open(),
+        Source::Ready(generator) => generator,
+    };
+    let own = first.fork();
+    *source = Some(Source::Ready(first));
+    Some(own)
+}
+
 impl BuilderThreads {
     pub fn new(source: CityGenerator, threads: usize) -> Self {
+        Self::start_with(Source::Ready(source), threads)
+    }
+
+    /// `open` зовут уже в потоке: план города собирается не мгновенно.
+    pub fn open(open: impl FnOnce() -> CityGenerator + Send + 'static, threads: usize) -> Self {
+        Self::start_with(Source::Planned(Box::new(open)), threads)
+    }
+
+    fn start_with(source: Source, threads: usize) -> Self {
         let (sender, built) = channel();
-        let mut pool = Self { source, shared: Arc::default(), sender, built };
+        let mut pool = Self { source: Arc::new(Mutex::new(Some(source))), shared: Arc::default(), sender, built };
         pool.set_size(threads);
         pool
     }
 
     fn spawn(&self) {
-        let (shared, sender, mut generator) = (self.shared.clone(), self.sender.clone(), self.source.fork());
+        let (shared, sender, source) = (self.shared.clone(), self.sender.clone(), self.source.clone());
         let work = move || {
+            let Some(mut generator) = own_generator(&source) else {
+                shared.with(|board| board.alive -= 1);
+                return;
+            };
             while let Some(job) = shared.next_job() {
                 let is_heard = sender.send(build(&mut generator, job)).is_ok();
                 shared.with(|board| board.busy -= 1);

@@ -1,10 +1,8 @@
 use crate::input::InputEvent;
 use crate::part::{Part, Setup};
-use crate::parts::town::Town;
 use crate::world::World;
 use render::camera::Camera;
 use render::frame_view::FrameView;
-use render::grass::GrassLand;
 use render::outdoors::{self, WaterSurroundings, WeatherMoment};
 use render::settings::Setting;
 use render::sky::{SkyLight, WeatherKind};
@@ -12,10 +10,11 @@ use render::stage::Stage;
 use render::time_of_day::TimeOfDay;
 use render::water::spray::FloodedCity;
 use render::water::{Vessel, VesselPose, WaterBox, WaterBoxes};
-use shared::city::{Road, tile_index_at};
+use shared::city::tile_index_at;
 use shared::math::Vec3;
 use shared::motion::PlayerMode;
 use world::physics::ground::CityGround;
+use world::town::TownLawns;
 use world::water::{BoatWaters, Flood, FloodNews, can_boat_be_at};
 use world::weather::{DayState, Wind};
 
@@ -39,7 +38,6 @@ pub struct Outdoors {
 /// Город глазами воды и травы.
 struct Banks<'a> {
     ground: &'a CityGround,
-    town: &'a Town,
     piers: &'a [WaterBox],
     water_level: f64,
 }
@@ -100,25 +98,11 @@ impl FloodedCity for Banks<'_> {
     }
 }
 
-impl GrassLand for Banks<'_> {
-    fn has_tile(&self, tile: usize) -> bool {
-        self.town.lawns.contains_key(&tile)
-    }
-
-    fn lawns(&self, tile: usize) -> Option<&[u8]> {
-        self.town.lawns.get(&tile).map(Vec::as_slice)
-    }
-
-    fn roads_near(&self, x: f64, y: f64) -> Vec<&Road> {
-        self.ground.roads_near(x, y, 1).iter().map(|&road| &self.ground.city.roads[road]).collect()
-    }
-}
-
 /// Зовёт дело, показывая ему город глазами воды. Сама часть при этом свободна для правки.
 fn with_banks<T>(world: &mut World, work: impl FnOnce(&mut Outdoors, &Banks, &mut shared::random::SeededRandom) -> T) -> T {
-    let World { outdoors, ground, town, random, .. } = world;
+    let World { outdoors, ground, random, .. } = world;
     let piers = std::mem::take(&mut outdoors.piers);
-    let banks = Banks { ground, town, piers: &piers, water_level: outdoors.flood.water_level() };
+    let banks = Banks { ground, piers: &piers, water_level: outdoors.flood.water_level() };
     let answer = work(outdoors, &banks, random);
     outdoors.piers = piers;
     answer
@@ -264,7 +248,8 @@ impl Part for Outdoors {
 
     fn show(world: &mut World, stage: &mut Stage, view: &FrameView, _: &Camera, _: f64) {
         if !stage.scene.graphics.is_weak_and_low() {
-            with_banks(world, |outdoors, banks, _| outdoors.drawing.step_grass(stage, view, banks));
+            let World { outdoors, town, ground, .. } = world;
+            outdoors.drawing.step_grass(stage, view, &TownLawns { town: &town.around, ground });
         }
     }
 }

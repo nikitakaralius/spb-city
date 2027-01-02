@@ -1,8 +1,14 @@
+use city::tiles::CityGenerator;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
+#[cfg(not(target_arch = "wasm32"))]
+use world::town::BuilderThreads;
+#[cfg(target_arch = "wasm32")]
+use world::town::SlowBuilder;
+use world::town::TileBuilder;
 
 /// Время. Отсчёт с запуска, миллисекунды.
 pub trait Clock {
@@ -40,6 +46,23 @@ pub trait Threads {
     /// сколько работ идут сразу
     fn count(&self) -> usize;
     fn run(&self, job: Job);
+
+    /// Строители плиток. `open` собирает первый генератор, звать его можно в любом потоке.
+    /// Без своих потоков плитки строятся прямо в кадре.
+    fn tile_builder(&self, open: Box<dyn FnOnce() -> CityGenerator + Send>, builders: usize) -> Box<dyn TileBuilder> {
+        #[cfg(not(target_arch = "wasm32"))]
+        return Box::new(BuilderThreads::open(open, builders));
+        #[cfg(target_arch = "wasm32")]
+        {
+            let _ = builders;
+            Box::new(SlowBuilder::new(open()))
+        }
+    }
+
+    /// Памяти больше 4 ГБ: телефон может держать больше плиток.
+    fn has_much_memory(&self) -> bool {
+        true
+    }
 }
 
 /// Компьютер или телефон под игрой.
