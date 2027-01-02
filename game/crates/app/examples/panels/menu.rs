@@ -32,6 +32,7 @@ fn menu(mode: PlayerMode, is_battle: bool) -> MenuView {
         car: "classic",
         volume: 0.6,
         is_sound_on: true,
+        finish: None,
     }
 }
 
