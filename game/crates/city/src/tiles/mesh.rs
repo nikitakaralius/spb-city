@@ -201,7 +201,7 @@ fn split_street(positions: &[i16], indices: &mut [u32], main_count: usize) -> St
     let mut blocks = Vec::with_capacity(indices.len() / 3);
     let mut block_starts = [0u32; 34];
     let mut highest = 0;
-    for (number, triangle) in indices.chunks_exact(3).enumerate() {
+    for (number, triangle) in indices.as_chunks::<3>().0.iter().enumerate() {
         let vertex = triangle[0] as usize * 4;
         let block = quarter(positions[vertex + 2]) * 4 + quarter(positions[vertex]) + if number * 3 < main_count { 0 } else { 17 };
         blocks.push(block);
@@ -214,7 +214,7 @@ fn split_street(positions: &[i16], indices: &mut [u32], main_count: usize) -> St
     }
     let mut cursors = block_starts;
     let source = indices.to_vec();
-    for (triangle, &block) in source.chunks_exact(3).zip(&blocks) {
+    for (triangle, &block) in source.as_chunks::<3>().0.iter().zip(&blocks) {
         let cursor = cursors[block] as usize;
         indices[cursor..cursor + 3].copy_from_slice(triangle);
         cursors[block] += 3;

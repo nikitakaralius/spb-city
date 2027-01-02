@@ -73,7 +73,7 @@ pub fn tile_origin(tile: usize) -> [f64; 2] {
 }
 
 fn pairs(points: &[f32]) -> impl Iterator<Item = [f64; 2]> {
-    points.chunks_exact(2).map(|point| [f64::from(point[0]), f64::from(point[1])])
+    points.as_chunks::<2>().0.iter().map(|point| point.map(f64::from))
 }
 
 fn index_lines<'a>(lines: impl Iterator<Item = &'a [f32]>, pad: f64) -> TileIndex {
@@ -155,7 +155,7 @@ impl CityPlan {
                 mark_roads_with_tracks(&mut city.roads, [(roads.get(tile), &*lines)]);
             }
         }
-        let passages: Vec<_> = city.passages.iter().map(|passage| bounds_of(passage.path.chunks_exact(2).map(|p| [p[0], p[1]]))).collect();
+        let passages: Vec<_> = city.passages.iter().map(|passage| bounds_of(passage.path.as_chunks::<2>().0.iter().copied())).collect();
         let signals = TrafficSignals::new(&city);
         let street_nodes = city.street_nodes.clone();
         city.street_nodes.retain(|node| node.kind == 4);

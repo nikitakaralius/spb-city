@@ -22,7 +22,7 @@ pub struct PathStrip {
 
 impl PathStrip {
     pub fn points(&self) -> impl ExactSizeIterator<Item = [f64; 2]> + Clone {
-        self.points.chunks_exact(2).map(|point| [point[0], point[1]])
+        self.points.as_chunks::<2>().0.iter().copied()
     }
 }
 
