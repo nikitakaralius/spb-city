@@ -27,9 +27,12 @@ extern "C" {
     fn show_failure(reason: &str);
 }
 
-#[wasm_bindgen(inline_js = "export const captureMouse = (canvas) => canvas.requestPointerLock?.()?.catch?.(() => {});")]
+#[wasm_bindgen(inline_js = r#"
+export const captureMouse = (canvas) =>
+  canvas.requestPointerLock()?.catch?.(() => document.dispatchEvent(new Event('pointerlockerror')));
+"#)]
 extern "C" {
-    /// Об отказе скажет `pointerlockerror`.
+    /// Об отказе скажет `pointerlockerror`: сам браузер шлёт его не всегда.
     #[wasm_bindgen(js_name = captureMouse)]
     fn capture_mouse(canvas: &HtmlCanvasElement);
 }
