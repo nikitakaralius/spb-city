@@ -10,14 +10,17 @@ pub use garland::{Bulbs, Decorations};
 pub use tree_garlands::{Branch, LitTrees, TREE_KINDS, TREES_AT_ONCE, TreeTile, is_in_garland_zone, tree_bulbs};
 
 use crate::materials::MaterialOptions;
+use crate::meshes::MeshKey;
 use crate::night::glowing;
 use crate::scene::Scene;
 use garland::GarlandBuilder;
 use gpu::scene::{Attribute, Geometry, GeometryKey, MaterialKey, Node, NodeKey, Store, Uniform, Uniforms};
 use gpu::shaders::engine::page::render::new_year_lights::shaders::{TREE_GARLAND_FRAG, TREE_GARLAND_VERT};
+use gpu::shaders::engine::page::shaders::surface::{GENERIC_FRAG, GENERIC_VERT};
 use nevsky::{SideStrand, StreetPoint};
 use shared::city::City;
-use shared::math::{Vec2, length2};
+use shared::geometry::Mesh;
+use shared::math::{Mat4, Vec2, Vec3, length2};
 use std::collections::VecDeque;
 
 /// Что стоит на карте.
@@ -90,10 +93,11 @@ impl DecorationsBuilder {
     }
 }
 
-/// Лампочки украшений и деревьев на сцене. Сетку столбов и проводов ставит тот, кто собирал [`Decorations`].
+/// Украшения на сцене: лампочки, столбы с проводами и гирлянды деревьев.
 #[derive(Debug)]
 pub struct NewYearLights {
-    decorations: NodeKey,
+    bulbs: NodeKey,
+    supports: MeshKey,
     trees: [TreeLights; TREE_KINDS],
     brightness: Uniform,
     /// где и при каком наборе плиток развешаны гирлянды
@@ -111,9 +115,23 @@ fn points(scene: &mut Scene, geometry: GeometryKey, material: MaterialKey) -> No
     scene.store.add_child(scene.extras, node)
 }
 
+/// Столбы, провода, ёлки и подставки одной сеткой.
+fn add_supports(scene: &mut Scene, mesh: Mesh) -> MeshKey {
+    let geometry = Geometry::new()
+        .with("aP", Attribute::vertices(mesh.positions, 4))
+        .with("aN", Attribute::vertices(mesh.normals, 4))
+        .with("aK", Attribute::vertices(mesh.colors, 4))
+        .with("aT", Attribute::vertices(mesh.uvs, 2))
+        .with_index(mesh.indices);
+    let geometry = scene.store.add_geometry(geometry);
+    let uniforms = Uniforms::new().with("uO", Vec3::ZERO).with("uMat", Mat4::IDENTITY).with("uS", 1);
+    let options = MaterialOptions { casts_shadow: false, is_reflected: false, ..MaterialOptions::with_defines("#define LM\n") };
+    scene.add_mesh(geometry, (GENERIC_VERT, GENERIC_FRAG), &uniforms, &options)
+}
+
 impl NewYearLights {
     /// branches: ветки дерева каждой породы, у ели их нет.
-    pub fn new(scene: &mut Scene, bulbs: &Bulbs, branches: [&[Branch]; TREE_KINDS]) -> Self {
+    pub fn new(scene: &mut Scene, decorations: Decorations, branches: [&[Branch]; TREE_KINDS]) -> Self {
         let brightness = Uniform::new(0);
         let shaders = (TREE_GARLAND_VERT, TREE_GARLAND_FRAG);
         let uniforms = Uniforms::new().with_shared("uOn", &brightness);
@@ -122,9 +140,10 @@ impl NewYearLights {
                 .with("aP", Attribute::vertices(bulbs.places.clone(), 3))
                 .with("aL", Attribute::vertices(bulbs.looks.clone(), 4).normalized())
         };
-        let geometry = scene.store.add_geometry(column(bulbs, Geometry::new()));
+        let geometry = scene.store.add_geometry(column(&decorations.bulbs, Geometry::new()));
         let material = scene.create_material(shaders, &uniforms, &glowing());
-        let decorations = points(scene, geometry, material);
+        let bulbs = points(scene, geometry, material);
+        let supports = add_supports(scene, decorations.mesh);
         let options = MaterialOptions { defines: "#define TR\n".to_owned(), ..glowing() };
         let material = scene.create_material(shaders, &uniforms, &options);
         let mut kind = 0..;
@@ -137,12 +156,14 @@ impl NewYearLights {
             let geometry = scene.store.add_geometry(trees);
             TreeLights { node: points(scene, geometry, material), geometry }
         });
-        Self { decorations, trees, brightness, hung_at: None }
+        Self { bulbs, supports, trees, brightness, hung_at: None }
     }
 
     /// Горят ли украшения: зимой или пока на дворе праздник. night: насколько темно.
-    pub fn show(&self, store: &mut Store, is_on: bool, night: f64) {
-        store[self.decorations].is_visible = is_on;
+    pub fn show(&self, scene: &mut Scene, is_on: bool, night: f64) {
+        scene.meshes[self.supports].is_on = is_on;
+        let store = &mut scene.store;
+        store[self.bulbs].is_visible = is_on;
         for TreeLights { node, geometry } in self.trees {
             store[node].is_visible = is_on && store[geometry].instances != Some(0);
         }
