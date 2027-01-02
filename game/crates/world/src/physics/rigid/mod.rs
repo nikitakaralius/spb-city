@@ -10,7 +10,9 @@ use std::sync::Arc;
 
 use shared::math::Vec3;
 
-pub use body::{BodyBox, BodyPose, BodySpec, BodyType, Knock, Parapet, Ring, RigidBody, Sidewalk, Surroundings, TouchPoint, Wall, rotation_of};
+pub use body::{
+    BodyBox, BodyPose, BodySpec, BodyType, Knock, Parapet, RigidBody, Ring, Sidewalk, Surroundings, TouchPoint, Wall, rotation_of,
+};
 pub use solve::Joint;
 
 use contact::Contact;
@@ -153,14 +155,8 @@ impl PhysicsWorld {
             for (index, body) in self.bodies.iter_mut().enumerate().filter(|(_, body)| body.is_active()) {
                 motion::apply_forces(index, body, now, environment);
             }
-            Stage {
-                bodies: &mut self.bodies,
-                contacts: &mut self.contacts,
-                points: &mut self.points,
-                environment: &mut *environment,
-                now,
-            }
-            .find_contacts();
+            Stage { bodies: &mut self.bodies, contacts: &mut self.contacts, points: &mut self.points, environment: &mut *environment, now }
+                .find_contacts();
             solve::solve(&mut self.bodies, &mut self.contacts, &mut self.joints);
             for (index, body) in self.bodies.iter_mut().enumerate().filter(|(_, body)| body.is_active()) {
                 motion::integrate(index, body, now, environment);

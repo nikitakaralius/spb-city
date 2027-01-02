@@ -282,12 +282,7 @@ impl RigidBody {
     /// Поворачивает тело: курс, наклон вперёд и набок.
     pub fn face(&mut self, heading: f64, pitch: f64, roll: f64) -> &mut Self {
         let [(sh, ch), (sp, cp), (sr, cr)] = [heading, pitch, roll].map(|angle| (js::sin(angle / 2.0), js::cos(angle / 2.0)));
-        self.turn = [
-            ch * sp * cr + sh * cp * sr,
-            sh * cp * cr - ch * sp * sr,
-            ch * cp * sr - sh * sp * cr,
-            ch * cp * cr + sh * sp * sr,
-        ];
+        self.turn = [ch * sp * cr + sh * cp * sr, sh * cp * cr - ch * sp * sr, ch * cp * sr - sh * sp * cr, ch * cp * cr + sh * sp * sr];
         self.update_rotation();
         self
     }

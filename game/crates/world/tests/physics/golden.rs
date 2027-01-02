@@ -4,7 +4,6 @@ use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
-
 const PRECISION: f64 = 1e-6;
 
 fn folder() -> PathBuf {

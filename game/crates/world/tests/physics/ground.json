@@ -1,0 +1,35 @@
+{
+ "prints": {
+  "water": "9eb71dd4ed9a8030",
+  "height": "7b435b0e7d2bd83d",
+  "deck": "66ad0eb2b51b5a91",
+  "road-height": "c88b38f0802624a3",
+  "height-raised": "0c96d6cfb1bdd694",
+  "deck-raised": "7410d76a96295856",
+  "road-height-raised": "38b904ee8c87fb3d",
+  "another-road": "9928475826e904b7",
+  "roads-near": "0bcdfa369740161c",
+  "street-names": "845b8baed43245c9",
+  "addresses": "a4fb9fb635e1725c",
+  "piers": "dd768c3f7b1e975d",
+  "water-obstacles": "fddef6e0743aa71e",
+  "inside-buildings": "63488654dd1373ff",
+  "curbs": "c17a21ad45e7db50",
+  "landmarks": "6a7bc11b4890e935",
+  "walls": "59dcfe86c142416d",
+  "pushes": "0a991c18c3e521ec",
+  "trams": "34167c863d98c7d3",
+  "parked": "27d36a02cb5350ff"
+ },
+ "counts": {
+  "water": 11465,
+  "another-road": 1440,
+  "addresses": 1049,
+  "piers": 62,
+  "water-obstacles": 45,
+  "inside-buildings": 2465,
+  "curbs": 50,
+  "walls": 30039,
+  "pushes": 1484
+ }
+}

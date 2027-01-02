@@ -67,8 +67,13 @@ fn solve_joint(bodies: &mut [RigidBody], joint: &mut Joint) {
     if !a.is_awake && !b.is_awake {
         return;
     }
-    let link =
-        Contact { a: joint.a, b: Some(joint.b), offset_a: a.turned(joint.anchor_a), offset_b: b.turned(joint.anchor_b), ..Default::default() };
+    let link = Contact {
+        a: joint.a,
+        b: Some(joint.b),
+        offset_a: a.turned(joint.anchor_a),
+        offset_b: b.turned(joint.anchor_b),
+        ..Default::default()
+    };
     let gap = a.place + link.offset_a - b.place - link.offset_b;
     let (up_a, up_b) = (a.up(), b.up());
     if joint.break_distance.is_some_and(|most| gap.length_squared() > most * most) {

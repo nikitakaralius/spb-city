@@ -23,7 +23,8 @@ pub struct RaisedBridge {
 }
 
 impl RaisedBridge {
-    fn is_over_gap(&self, x: f64, y: f64) -> bool {
+    /// Точка над крыльями.
+    pub fn is_over_gap(&self, x: f64, y: f64) -> bool {
         let (a, b) = (self.start_bank, self.end_bank);
         let along = ((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / self.length;
         along > self.leaf_start && along < self.leaf_end
