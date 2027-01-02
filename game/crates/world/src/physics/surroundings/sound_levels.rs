@@ -1,3 +1,5 @@
+use std::borrow::Cow;
+
 use shared::city::tile_index_at;
 use shared::js::{cos, max, min, sin};
 use shared::math::length2;
@@ -13,10 +15,10 @@ const ENOUGH_TREES: f64 = 22.0;
 const FORT: [f64; 2] = [37.0, 1240.0];
 
 /// Деревья плитки: её угол и пары «вправо и вниз от него».
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub struct Trees<'a> {
     pub origin: [f64; 2],
-    pub places: &'a [f32],
+    pub places: Cow<'a, [f32]>,
 }
 
 impl Trees<'_> {

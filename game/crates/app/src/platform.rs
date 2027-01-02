@@ -1,3 +1,5 @@
+use sound::files::Files as Records;
+use sound::graph::Context;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -12,6 +14,9 @@ pub trait Clock {
 
     /// Миллисекунды с 1970 года: по ним помнят, давно ли была прошлая игра.
     fn date(&self) -> f64;
+
+    /// Часы и минуты на стене у игрока: по ним бьют куранты.
+    fn time_of_day(&self) -> (u32, u32);
 }
 
 /// Ответ на просьбу о файле.
@@ -26,6 +31,11 @@ pub enum FileAnswer {
 /// Файлы игры: `data/city.bin`, `models/...`, `sounds/...`. Первый вопрос о файле начинает загрузку.
 pub trait Files {
     fn read(&self, path: &str) -> FileAnswer;
+}
+
+/// Колонки. Открываются один раз, когда игрок что-нибудь нажал: раньше браузер звук не даёт.
+pub trait Speakers {
+    fn open(&self) -> Result<(Context, Records), String>;
 }
 
 /// Память игрока между запусками. Имена те же, что в `localStorage` старой игры.
@@ -59,6 +69,8 @@ pub struct Platform {
     pub files: Rc<dyn Files>,
     pub storage: Rc<dyn Storage>,
     pub threads: Rc<dyn Threads>,
+    /// нет у съёмки, замера и проверок: они молчат
+    pub speakers: Option<Rc<dyn Speakers>>,
     /// управляют пальцем
     pub is_mobile: bool,
     /// питание от батареи; вход обновляет сам

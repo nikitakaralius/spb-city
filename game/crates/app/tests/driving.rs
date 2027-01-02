@@ -1,54 +1,11 @@
-//! Езда в игре целиком, без окна: машину привозят, игрок садится, едет и выходит. Картинки ложатся в папку для проверок.
+//! Езда в игре целиком, без окна: машину привозят, игрок садится, едет, врезается и выходит. Картинки ложатся в папку для проверок.
 
-use std::path::Path;
-use std::time::{Duration, Instant};
+mod common;
 
-use app::game::Game;
-use app::input::InputEvent;
-use app::launch::Command;
-use app::native::hidden_game;
+use common::{board, draw, key, listen, load, open, release, save};
 use shared::motion::PlayerMode;
 
-const LONGEST_LOAD: Duration = Duration::from_secs(120);
-
-fn open(args: &str) -> Game {
-    let command = Command::parse(args.split_whitespace().map(str::to_owned)).expect("строка запуска верная");
-    hidden_game(&command, (1280, 720), false).expect("видеокарта и карта города на месте")
-}
-
-fn draw(game: &mut Game, frames: u32) {
-    for _ in 0..frames {
-        let now = game.world.moment.now + 1000. / 60.;
-        game.step(now, 1. / 60.);
-        game.stage.renderer.wait_pipelines();
-        game.stage.renderer.read_frame();
-    }
-}
-
-fn load(game: &mut Game) {
-    let (started, mut quiet) = (Instant::now(), 0);
-    while quiet < 12 {
-        draw(game, 1);
-        quiet = if game.left() == 0 { quiet + 1 } else { 0 };
-        assert!(started.elapsed() < LONGEST_LOAD, "окружение не догрузилось, осталось {}", game.left());
-        std::thread::sleep(Duration::from_millis(1));
-    }
-    game.lift_veil();
-}
-
-fn press(code: &str) -> InputEvent {
-    InputEvent::KeyDown { code: code.into(), is_repeat: false }
-}
-
-fn save(game: &mut Game, name: &str) {
-    let picture = game.stage.renderer.read_frame().expect("кадр нарисован");
-    let path = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
-    let mut encoder = png::Encoder::new(std::fs::File::create(&path).unwrap(), picture.width, picture.height);
-    encoder.set_color(png::ColorType::Rgba);
-    let bytes: Vec<u8> = picture.bytes.as_chunks::<4>().0.iter().flat_map(|&[red, green, blue, _]| [red, green, blue, 255]).collect();
-    encoder.write_header().and_then(|mut writer| writer.write_image_data(&bytes)).unwrap();
-    println!("{}", path.display());
-}
+const PLACE: &str = "--seed 1 --at 201.375,-311.5 --look 258,0 --time 14:00 --weather clear --quality 2";
 
 #[test]
 fn step_player_boards_delivered_car_drives_and_leaves_it() {
@@ -59,20 +16,20 @@ fn step_player_boards_delivered_car_drives_and_leaves_it() {
     let parked = game.world.car.vehicle.own.parked.and_then(|id| game.world.streets.standing.get(id)).copied().expect("машину привезли");
 
     // Act
-    game.handle(&press("KeyF"));
+    game.handle(&key("KeyF"));
     let advice = game.world.car.said.take();
     (game.world.player.x, game.world.player.y) = (parked.x, parked.y);
-    game.handle(&press("KeyF"));
+    game.handle(&key("KeyF"));
     draw(&mut game, 30);
     let boarded = game.world.player.mode;
     save(&mut game, "game-car-inside.png");
-    game.handle(&press("KeyL"));
-    game.handle(&press("KeyW"));
+    game.handle(&key("KeyL"));
+    game.handle(&key("KeyW"));
     draw(&mut game, 150);
     let driven = game.world.car.vehicle.distance;
     save(&mut game, "game-car-outside.png");
-    game.handle(&InputEvent::KeyUp { code: "KeyW".into() });
-    game.handle(&press("KeyF"));
+    game.handle(&release("KeyW"));
+    game.handle(&key("KeyF"));
     draw(&mut game, 30);
     save(&mut game, "game-car-left.png");
 
@@ -80,5 +37,54 @@ fn step_player_boards_delivered_car_drives_and_leaves_it() {
     assert!(advice.as_ref().is_some_and(|text| text.starts_with("Машина в ")), "{advice:?}");
     assert_eq!((boarded, game.world.player.mode), (PlayerMode::Car, PlayerMode::Walk));
     assert!(driven > 8., "проехал {driven}");
+    assert_eq!(game.stage.renderer.take_errors(), Vec::<String>::new());
+}
+
+#[test]
+fn step_driver_passes_block_hits_traffic_and_gets_out() {
+    // Arrange
+    let mut game = open(PLACE);
+    load(&mut game);
+    let mut ear = listen(&mut game);
+    ear.play(&mut game, 200);
+    board(&mut game);
+    ear.play(&mut game, 30);
+
+    // Act
+    game.handle(&key("KeyW"));
+    let ride = ear.play(&mut game, 300);
+    save(&mut game, "game-ride-inside.png");
+    game.handle(&key("KeyL"));
+    ear.play(&mut game, 60);
+    save(&mut game, "game-ride-outside.png");
+    let mut blow = None;
+    for _ in 0..600 {
+        let heard = ear.play(&mut game, 1);
+        if game.world.car.vehicle.hits > 0 {
+            blow = Some((heard, game.world.car.vehicle.distance, game.world.car.crunches.len()));
+            break;
+        }
+    }
+    let after = ear.play(&mut game, 20);
+    save(&mut game, "game-ride-crash.png");
+    game.handle(&release("KeyW"));
+    game.handle(&key("KeyS"));
+    while game.world.car.vehicle.state.speed > 0.5 {
+        draw(&mut game, 1);
+    }
+    game.handle(&release("KeyS"));
+    game.handle(&key("KeyF"));
+    draw(&mut game, 60);
+    save(&mut game, "game-ride-left.png");
+
+    // Assert
+    let (_, driven, crunches) = blow.expect("впереди стоят и едут машины");
+    println!("проехал {driven:.1}, скрежетов {crunches}, езда {ride:?}, удар {after:?}");
+    assert!(driven > 100., "проехал {driven}");
+    assert!(crunches > 0);
+    assert!(after.peak > ride.peak, "{ride:?} {after:?}");
+    assert!(after.peak <= 1.);
+    assert_eq!(game.world.player.mode, PlayerMode::Walk);
+    assert!(game.world.car.vehicle.own.parked.is_some(), "машина осталась на улице");
     assert_eq!(game.stage.renderer.take_errors(), Vec::<String>::new());
 }

@@ -14,13 +14,16 @@ use render::shared_uniforms::SharedUniforms;
 use std::process::ExitCode;
 use std::rc::Rc;
 
-pub use platform::{DiskStorage, FolderFiles, SystemClock, ThreadPool};
+pub use platform::{DiskStorage, FolderFiles, SystemClock, SystemSpeakers, ThreadPool};
 
 /// Платформа этого компьютера. is_lasting: помнить выбор игрока между запусками.
 fn platform_of(command: &Command, is_lasting: bool) -> Result<Platform, String> {
+    let files = FolderFiles::find(command.files.as_deref())?;
+    let speakers = SystemSpeakers(files.folder().join("sounds"));
     Ok(Platform {
         clock: Rc::new(SystemClock::default()),
-        files: Rc::new(FolderFiles::find(command.files.as_deref())?),
+        files: Rc::new(files),
+        speakers: is_lasting.then(|| Rc::new(speakers) as _),
         storage: if is_lasting { Rc::new(DiskStorage::open()) } else { Rc::new(ShortMemory::default()) },
         threads: Rc::new(ThreadPool::new()),
         is_mobile: false,

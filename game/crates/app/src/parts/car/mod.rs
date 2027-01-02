@@ -19,6 +19,7 @@ use shared::driving::drive::PedalKeys;
 use shared::js;
 use shared::math::clamp;
 use shared::motion::PlayerMode;
+use sound::car::SlidingBody;
 use world::physics::driving::Crew;
 use world::physics::loose::StreetCar;
 use world::player::edge_slowdown;
@@ -86,7 +87,7 @@ impl Car {
         (self.vehicle.drawing(&mut self.looks.lights), self.tiles.drawn_parked())
     }
 
-    fn is_inside(&self) -> bool {
+    pub fn is_inside(&self) -> bool {
         self.vehicle.own.is_driving && self.vehicle.car.camera.is_inside()
     }
 }
@@ -122,6 +123,11 @@ fn on_street<T>(world: &mut World, act: impl FnOnce(&mut Seat<'_>, &mut CarStree
     let answer = act(&mut seat, &mut street, random);
     (player.yaw, player.pitch) = (seat.look.yaw, seat.look.pitch);
     answer
+}
+
+/// Битые машины, которые ещё несёт: визг их шин.
+pub fn sliding(world: &mut World) -> Vec<SlidingBody> {
+    on_street(world, |seat, street, _| seat.crash.sliding(street))
 }
 
 fn pedestrian(player: &Player) -> Pedestrian {

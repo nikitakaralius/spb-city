@@ -35,7 +35,7 @@ fn origin_of(tile: usize) -> [f64; 2] {
 
 fn levels_print(ground: &CityGround, trees: &HashMap<usize, Vec<f32>>, dice: &mut Dice) -> String {
     let mut digest = Digest::new();
-    let trees_in = |tile: usize| trees.get(&tile).map(|places| Trees { origin: origin_of(tile), places });
+    let trees_in = |tile: usize| trees.get(&tile).map(|places| Trees { origin: origin_of(tile), places: places.into() });
     for i in 0..20000 {
         let road = &ground.city.roads[dice.below(ground.city.roads.len() as u32) as usize].points;
         let at = dice.below(road.len() as u32 / 2) as usize * 2;

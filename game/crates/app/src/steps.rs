@@ -41,6 +41,7 @@ pub fn connect(world: &mut World, stage: &mut Stage) {
 
 /// Кому достаётся ввод: сначала меню и приборам, последним городу.
 pub fn handle(world: &mut World, stage: &mut Stage, event: &InputEvent) {
+    world.sound.wake_by(event);
     let order: [fn(&mut World, &mut Stage, &InputEvent) -> bool; 13] = [
         Screen::handle,
         Battle::handle,

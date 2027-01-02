@@ -1,6 +1,8 @@
 use super::window;
-use crate::platform::{Clock, FileAnswer, Files, Storage};
+use crate::platform::{Clock, FileAnswer, Files, Speakers, Storage};
 use js_sys::{ArrayBuffer, Date, Uint8Array};
+use sound::files::{Files as Records, Library};
+use sound::graph::Context;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -21,6 +23,23 @@ impl Clock for PageClock {
 
     fn date(&self) -> f64 {
         Date::now()
+    }
+
+    fn time_of_day(&self) -> (u32, u32) {
+        let now = Date::new_0();
+        (now.get_hours(), now.get_minutes())
+    }
+}
+
+/// Звук страницы; записи она качает сама.
+#[derive(Clone, Copy, Debug)]
+pub struct PageSpeakers;
+
+impl Speakers for PageSpeakers {
+    fn open(&self) -> Result<(Context, Records), String> {
+        let context = Context::speakers()?;
+        let records = Library::new(&context, "sounds/");
+        Ok((context, Rc::new(records)))
     }
 }
 

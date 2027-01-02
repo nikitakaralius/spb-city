@@ -1,10 +1,14 @@
-use crate::platform::{Clock, FileAnswer, Files, Storage, Threads};
+use crate::platform::{Clock, FileAnswer, Files, Speakers, Storage, Threads};
+use chrono::Timelike;
+use sound::files::{Files as Records, Folder, Library};
+use sound::graph::Context;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::fs;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -30,6 +34,23 @@ impl Clock for SystemClock {
 
     fn date(&self) -> f64 {
         SystemTime::now().duration_since(UNIX_EPOCH).map_or(0., |since| since.as_secs_f64() * 1000.)
+    }
+
+    fn time_of_day(&self) -> (u32, u32) {
+        let now = chrono::Local::now();
+        (now.hour(), now.minute())
+    }
+}
+
+/// Колонки компьютера и папка с записями.
+#[derive(Debug)]
+pub struct SystemSpeakers(pub PathBuf);
+
+impl Speakers for SystemSpeakers {
+    fn open(&self) -> Result<(Context, Records), String> {
+        let context = Context::speakers()?;
+        let records = Library::new(&context, Folder(self.0.clone()));
+        Ok((context, Rc::new(records)))
     }
 }
 

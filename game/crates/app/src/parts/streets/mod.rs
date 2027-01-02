@@ -10,6 +10,7 @@ use crate::pacing::Chore;
 use crate::part::{Part, Setup};
 use crate::world::World;
 use extras::Extras;
+pub use extras::step_gulls;
 use render::camera::Camera;
 use render::frame::MovingVehicle;
 use render::frame_view::FrameView;

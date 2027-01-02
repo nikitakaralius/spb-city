@@ -1,6 +1,6 @@
 use super::crew::Workers;
 use super::listen::listen;
-use super::platform::{BrowserStorage, PageClock, SiteFiles, is_mobile, watch_battery};
+use super::platform::{BrowserStorage, PageClock, PageSpeakers, SiteFiles, is_mobile, watch_battery};
 use super::{Luggage, complain, window};
 use crate::game::{Game, WindowSize};
 use crate::input::{InputEvent, MouseButton};
@@ -278,6 +278,7 @@ pub async fn open(canvas: HtmlCanvasElement, luggage: Luggage) -> Result<(), Str
         files: Rc::new(SiteFiles::default()),
         storage: Rc::new(BrowserStorage),
         threads: Rc::new(Workers::new(luggage, is_mobile)),
+        speakers: Some(Rc::new(PageSpeakers)),
         is_mobile,
         is_on_battery: watch_battery(),
         screen_rate: None,
