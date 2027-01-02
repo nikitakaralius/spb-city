@@ -23,6 +23,7 @@ mod drawing;
 mod fingerprint;
 mod font_spec;
 mod fonts;
+mod letters;
 mod matrix;
 mod outline;
 mod raster;

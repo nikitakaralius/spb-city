@@ -13,7 +13,11 @@ dejavu = "2.37.0"
 harfrust = "0.16.2"
 libm.workspace = true
 pdf-substitute-fonts = "1.2.0"
+read-fonts = "0.47.0"
 tiny-skia = "0.12.0"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 fontdb = { version = "0.24.0", default-features = false, features = ["fs"] }
+
+[dev-dependencies]
+serde_json.workspace = true

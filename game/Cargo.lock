@@ -247,6 +247,8 @@ dependencies = [
  "harfrust",
  "libm",
  "pdf-substitute-fonts",
+ "read-fonts",
+ "serde_json",
  "tiny-skia 0.12.0",
 ]
 

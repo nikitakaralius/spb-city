@@ -1,12 +1,13 @@
 use std::sync::{Arc, OnceLock};
 
 use tiny_skia::{
-    BlendMode, FillRule, FilterQuality, GradientStop, LinearGradient, Mask, Paint, Pattern, Pixmap, PixmapRef, PremultipliedColorU8, Rect,
-    Shader, SpreadMode, Stroke, StrokeDash, Transform,
+    BlendMode, FillRule, FilterQuality, GradientStop, LinearGradient, Mask, Paint, Pattern, Pixmap, PixmapPaint, PixmapRef,
+    PremultipliedColorU8, Rect, Shader, SpreadMode, Stroke, StrokeDash, Transform,
 };
 
 use crate::font_spec::FontSpec;
 use crate::fonts::Fonts;
+use crate::letters;
 use crate::matrix::{Matrix, Point};
 use crate::outline::{Outline, arc_sweep};
 use crate::style::{Blend, Gradient, LineCap, LineJoin, Rgba, Smoothing, Style, TextAlign, TextBaseline};
@@ -252,13 +253,18 @@ impl Raster {
     }
 
     pub fn fill_text(&mut self, text: &str, at: Point, max_width: Option<f64>) {
-        let Some(path) = self.text(text, at, max_width).and_then(|outline| outline.to_skia(&Matrix::IDENTITY)) else { return };
+        let Some(path) = self.text(text, at, max_width, true).and_then(|outline| outline.to_skia(&Matrix::IDENTITY)) else { return };
         self.halves.take();
-        fill_path(&mut self.pixels, &self.state, &path, FillRule::Winding);
+        match &self.state.fill {
+            Style::Color(color) => {
+                letters::fill(&mut self.pixels, &path, *color, &letters_paint(&self.state), self.state.clip.as_deref());
+            }
+            _ => fill_path(&mut self.pixels, &self.state, &path, FillRule::Winding),
+        }
     }
 
     pub fn stroke_text(&mut self, text: &str, at: Point) {
-        let Some(outline) = self.text(text, at, None) else { return };
+        let Some(outline) = self.text(text, at, None, false) else { return };
         self.halves.take();
         stroke_outline(&mut self.pixels, &self.state, &outline);
     }
@@ -274,23 +280,39 @@ impl Raster {
         if !shrink.is_finite() || shrink == 0.0 {
             return;
         }
+        let (image_width, image_height) = (f64::from(image.pixels.width()), f64::from(image.pixels.height()));
+        // часть куска за краем картинки браузер не рисует
+        let (left, top) = (sx.min(sx + swidth).max(0.0), sy.min(sy + sheight).max(0.0));
+        let (right, bottom) = (sx.max(sx + swidth).min(image_width), sy.max(sy + sheight).min(image_height));
+        if left >= right || top >= bottom {
+            return;
+        }
+        // соседние с куском точки не должны подмешиваться в его края
+        let (first, above) = (left.floor(), top.floor());
+        let (columns, rows) = (right.ceil() - first, bottom.ceil() - above);
+        if (columns, rows) != (image_width, image_height) {
+            let mut piece = Self::new(columns as u32, rows as u32, self.fonts.clone());
+            piece.pixels.draw_pixmap(
+                -(first as i32),
+                -(above as i32),
+                image.pixels.as_ref(),
+                &PixmapPaint { blend_mode: BlendMode::Source, ..PixmapPaint::default() },
+                Transform::identity(),
+                None,
+            );
+            return self.draw_image(&piece, [sx - first, sy - above, swidth, sheight], [x, y, width, height]);
+        }
         let level = if self.state.smoothing == Smoothing::Low { 0 } else { image.level_for(shrink) };
         let source = image.half(level);
         let quality =
             if self.state.smoothing == Smoothing::High && shrink > 1.0 { FilterQuality::Bicubic } else { FilterQuality::Bilinear };
-        let (image_width, image_height) = (f64::from(image.pixels.width()), f64::from(image.pixels.height()));
         let step = Matrix::stretch(image_width / f64::from(source.width()), image_height / f64::from(source.height()));
         let paint = Paint {
             shader: Pattern::new(source, SpreadMode::Pad, quality, self.state.alpha as f32, matrix.times(&step).to_skia()),
             blend_mode: blend_mode(self.state.blend),
             ..Paint::default()
         };
-        // часть куска за краем картинки браузер не рисует
-        let (left, top) = (sx.min(sx + swidth).max(0.0), sy.min(sy + sheight).max(0.0));
-        let (right, bottom) = (sx.max(sx + swidth).min(image_width), sy.max(sy + sheight).min(image_height));
-        if left < right && top < bottom {
-            self.paint_device_rect(&matrix, [left, top, right - left, bottom - top], &paint);
-        }
+        self.paint_device_rect(&matrix, [left, top, right - left, bottom - top], &paint);
     }
 
     pub fn image_data(&self, x: i32, y: i32, width: u32, height: u32) -> Vec<u8> {
@@ -325,7 +347,7 @@ impl Raster {
         self.pixels.encode_png().expect("PNG пишется в память")
     }
 
-    fn text(&self, text: &str, [x, y]: Point, max_width: Option<f64>) -> Option<Outline> {
+    fn text(&self, text: &str, [x, y]: Point, max_width: Option<f64>, is_filled: bool) -> Option<Outline> {
         let line = self.fonts.line(&self.state.font, text);
         let squeeze = match max_width {
             Some(limit) if limit.is_nan() || limit <= 0.0 => return None,
@@ -338,8 +360,23 @@ impl Raster {
             TextAlign::Right => line.width * squeeze,
         };
         let down = if self.state.baseline == TextBaseline::Middle { line.middle } else { 0.0 };
+        let matrix = self.state.matrix.times(&Matrix { a: squeeze, e: x - back, f: y + down, ..Matrix::IDENTITY });
+        let size =
+            self.state.font.size * (self.state.matrix.a * self.state.matrix.d - self.state.matrix.b * self.state.matrix.c).abs().sqrt();
+        let swell = if is_filled { letters::swell(size) } else { 0.0 };
         let mut outline = Outline::default();
-        outline.append(&line.outline, &self.state.matrix.times(&Matrix { a: squeeze, e: x - back, f: y + down, ..Matrix::IDENTITY }));
+        for letter in &line.letters {
+            let [x, y] = matrix.apply(letter.at);
+            // строка вдоль осей стоит на целой точке, а буквы на четвертях
+            let [x, y] = if matrix.keeps_axes() { [(x * 4.0).round() / 4.0, (y + 0.5).floor()] } else { [x, y] };
+            let mut shape = Outline::default();
+            shape.append(&letter.outline, &Matrix { e: x, f: y, ..matrix });
+            if swell > 0.0 {
+                shape.swell(swell);
+            }
+            // утолщение растёт вверх: низ букв остаётся на базовой линии
+            outline.append(&shape, &Matrix::shift(0.0, -swell));
+        }
         Some(outline)
     }
 
@@ -375,7 +412,7 @@ impl Raster {
 
     fn level_for(&self, shrink: f64) -> usize {
         let deepest = self.pixels.width().min(self.pixels.height()).ilog2() as usize;
-        ((1.0 / shrink).log2().round().max(0.0) as usize).min(deepest)
+        ((1.0 / shrink).log2().floor().max(0.0) as usize).min(deepest)
     }
 
     fn half(&self, level: usize) -> PixmapRef<'_> {
@@ -439,6 +476,10 @@ fn stroke_outline(pixels: &mut Pixmap, state: &State, outline: &Outline) {
         dash: StrokeDash::new(state.dash.iter().map(|&length| length as f32).collect(), 0.0),
     };
     pixels.stroke_path(&path, &paint, &stroke, pen.to_skia(), state.clip.as_deref());
+}
+
+fn letters_paint(state: &State) -> PixmapPaint {
+    PixmapPaint { opacity: state.alpha as f32, blend_mode: blend_mode(state.blend), quality: FilterQuality::Nearest }
 }
 
 /// Краска под контур, который ещё предстоит провести обратной к `back` матрицей.

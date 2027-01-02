@@ -3,6 +3,7 @@ use std::sync::{Mutex, PoisonError};
 
 use harfrust::font::glyph::outline::{DrawMemory, DrawOptions, PathSink};
 use harfrust::{Buffer, Font, GlyphId, ShapeOptions, ShaperFont, shape};
+use read_fonts::TableProvider;
 
 use crate::font_spec::FontSpec;
 use crate::matrix::{Matrix, Point};
@@ -38,11 +39,12 @@ impl Builtin {
         let sans = pick(Self::Sans, Self::SansBold);
         let serif = pick(Self::Serif, Self::SerifBold);
         Some(match family {
-            "arial" | "helvetica" | "helvetica neue" | "sans-serif" | "system-ui" | "segoe ui" | "trebuchet ms" => (sans, 1.0),
+            "arial" | "helvetica" | "helvetica neue" | "sans-serif" | "system-ui" | "segoe ui" => (sans, 1.0),
+            "trebuchet ms" => (sans, 0.96),
             "arial narrow" => (sans, 0.82),
-            "arial black" => (Self::SansBold, 1.2),
+            "arial black" => (Self::SansBold, 1.15),
             "verdana" => (pick(Self::Wide, Self::WideBold), 1.0),
-            "georgia" => (serif, 1.1),
+            "georgia" => (serif, 1.2),
             "times" | "times new roman" | "serif" => (serif, 1.0),
             _ => return None,
         })
@@ -65,12 +67,18 @@ struct Face {
     is_slanted: bool,
 }
 
-/// Набранная строка: контур в точках CSS от начала базовой линии, вниз положительно.
+/// Набранная строка, размеры в точках CSS.
 pub struct Line {
     pub width: f64,
-    pub outline: Outline,
+    pub letters: Vec<Letter>,
     /// насколько опустить базовую линию, чтобы середина букв попала в заданную высоту
     pub middle: f64,
+}
+
+/// Буква: контур от её начала на базовой линии, вниз положительно, и место этого начала в строке.
+pub struct Letter {
+    pub outline: Outline,
+    pub at: Point,
 }
 
 /// Шрифты студии. Читаются при первой надписи и остаются в памяти.
@@ -109,7 +117,7 @@ impl Fonts {
     }
 
     pub fn line(&self, spec: &FontSpec, text: &str) -> Line {
-        let mut line = Line { width: 0.0, outline: Outline::default(), middle: self.middle(spec) };
+        let mut line = Line { width: 0.0, letters: Vec::new(), middle: self.middle(spec) };
         for run in self.runs(spec, text) {
             let glyphs = run.face.font.outline_glyphs();
             let scale = spec.size / f64::from(run.face.font.units_per_em());
@@ -121,8 +129,9 @@ impl Fonts {
                     // испорченная буква останется пустым местом, как в браузере
                     let _ = shape.draw(&DrawOptions::new(), DrawMemory::from(memory.as_mut_slice()), &mut pen);
                 }
-                let place = Matrix { a: scale * run.face.stretch, b: 0.0, c: lean, d: -scale, e: line.width + x, f: y };
-                line.outline.append(&pen.0, &place);
+                let mut outline = Outline::default();
+                outline.append(&pen.0, &Matrix { a: scale * run.face.stretch, b: 0.0, c: lean, d: -scale, e: 0.0, f: 0.0 });
+                line.letters.push(Letter { outline, at: [line.width + x, y] });
             }
             line.width += run.width;
         }
@@ -132,9 +141,13 @@ impl Fonts {
     /// Высота середины `textBaseline = 'middle'`: посередине кегельной площадки.
     fn middle(&self, spec: &FontSpec) -> f64 {
         let Some(face) = self.faces(spec).next() else { return 0.0 };
-        let metrics = face.font.metrics();
-        let Some(line) = metrics.typo_line.or(metrics.hhea_line) else { return 0.0 };
-        let (up, down) = (line.ascender.to_f64(), -line.descender.to_f64());
+        let typographic = face.font.tables().os2().ok().map(|os2| (f64::from(os2.s_typo_ascender()), -f64::from(os2.s_typo_descender())));
+        let (up, down) = typographic.filter(|&(up, down)| up > 0.0 && down >= 0.0).unwrap_or_else(|| {
+            // у Arial Black спуск записан с ошибкой, и Chrome берёт высоту строки в целых точках
+            let scale = spec.size / f64::from(face.font.units_per_em());
+            let line = face.font.metrics().hhea_line.unwrap_or_default();
+            ((line.ascender.to_f64() * scale).round(), (-line.descender.to_f64() * scale).round())
+        });
         if up + down > 0.0 { (up - down) / (up + down) / 2.0 * spec.size } else { 0.0 }
     }
 
@@ -175,18 +188,17 @@ impl Fonts {
     /// Шрифты из строки по порядку, за ними запас для букв, которых в них нет.
     fn faces(&self, spec: &FontSpec) -> impl Iterator<Item = Face> {
         let is_bold = spec.weight >= 600;
-        let listed = spec.families.iter().filter_map(move |family| {
-            self.installed_face(family, spec).or_else(|| {
-                let (face, stretch) = Builtin::for_family(family, is_bold)?;
-                Some(Face { font: self.font(Source::Builtin(face))?, stretch, is_slanted: spec.is_italic })
-            })
+        let installed = spec.families.iter().filter_map(move |family| self.installed_face(family, spec));
+        let alike = spec.families.iter().filter_map(move |family| {
+            let (face, stretch) = Builtin::for_family(family, is_bold)?;
+            Some(Face { font: self.font(Source::Builtin(face))?, stretch, is_slanted: spec.is_italic })
         });
         let rest = if is_bold { [Builtin::SansBold, Builtin::WideBold] } else { [Builtin::Sans, Builtin::Wide] };
         let spare = rest.into_iter().filter_map(move |face| {
             let font = self.font(Source::Builtin(face))?;
             Some(Face { font, stretch: 1.0, is_slanted: spec.is_italic })
         });
-        listed.chain(spare)
+        installed.chain(alike).chain(spare)
     }
 
     #[cfg(target_arch = "wasm32")]
@@ -260,20 +272,29 @@ struct Run {
 impl Run {
     fn shape(face: &Face, size: f64, text: &str) -> Self {
         let scale = size / f64::from(face.font.units_per_em());
-        let mut buffer = Buffer::new();
-        buffer.push_str(text);
-        buffer.guess_segment_properties();
+        let font = ShaperFont::new(&face.font);
         let mut run = Self { face: face.clone(), width: 0.0, glyphs: Vec::new() };
-        if shape(&ShaperFont::new(&face.font), &mut buffer, ShapeOptions::new().point_size(Some(size as f32))).is_err() {
-            return run;
-        }
-        for (info, place) in buffer.glyph_infos().iter().zip(buffer.glyph_positions()) {
-            let x = run.width + f64::from(place.x_offset) * scale * face.stretch;
-            run.glyphs.push((GlyphId::new(info.glyph_id), [x, -f64::from(place.y_offset) * scale]));
-            run.width += f64::from(place.x_advance) * scale * face.stretch;
+        // Chrome набирает каждое слово отдельно, поэтому буквы с пробелом не сближаются
+        for word in text.split_inclusive(' ').flat_map(split_space) {
+            let mut buffer = Buffer::new();
+            buffer.push_str(word);
+            buffer.guess_segment_properties();
+            if shape(&font, &mut buffer, ShapeOptions::new().point_size(Some(size as f32))).is_err() {
+                continue;
+            }
+            for (info, place) in buffer.glyph_infos().iter().zip(buffer.glyph_positions()) {
+                let x = run.width + f64::from(place.x_offset) * scale * face.stretch;
+                run.glyphs.push((GlyphId::new(info.glyph_id), [x, -f64::from(place.y_offset) * scale]));
+                run.width += f64::from(place.x_advance) * scale * face.stretch;
+            }
         }
         run
     }
+}
+
+fn split_space(word: &str) -> impl Iterator<Item = &str> {
+    let end = word.trim_end_matches(' ').len();
+    [&word[..end], &word[end..]].into_iter().filter(|part| !part.is_empty())
 }
 
 /// Принимает контур буквы в единицах шрифта.
