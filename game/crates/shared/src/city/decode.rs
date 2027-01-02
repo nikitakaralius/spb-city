@@ -26,7 +26,7 @@ use crate::js;
 use crate::landmarks::nevsky_bridge::add_bridge_roads;
 
 /// Город целиком.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct City {
     pub buildings: Buildings,
     /// Цвета стен и крыш, у домов номера с единицы.
