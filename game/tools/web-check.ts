@@ -164,7 +164,9 @@ const learnMouse = async (page: Page) => {
 
 /** Вход, ходьба, стрельба, машина, меню и память после перезагрузки. */
 const walkCity = async () => {
-  const page = await openPage('?server=&t=day&at=52,-60,318');
+  // ник спрашивают, только когда есть с кем играть
+  const server = await startBattleServer();
+  const page = await openPage(`?server=${server.url}&t=day&at=52,-60,318`);
   try {
     await page.arrive();
     check((await page.state()).page === 'Start', 'сначала начальный экран');
@@ -195,7 +197,7 @@ const walkCity = async () => {
     await page.press('KeyF');
     await page.wait('машина рядом', 5000, ({ parked }) => parked !== null);
     const { parked } = await page.state();
-    if (parked) await page.walk(parked[0], parked[1], 2.5);
+    if (parked) await page.walk(parked[0], parked[1], 1.8);
     await page.press('KeyF');
     check(await page.wait('машина', 5000, ({ mode }) => mode === 'Car'), 'садится в машину');
     await sleep(1500);
@@ -250,6 +252,7 @@ const walkCity = async () => {
 
     page.complain();
   } finally {
+    await server.close();
     await page.close();
   }
 };
