@@ -1,0 +1,13 @@
+[package]
+name = "city"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+shared.workspace = true
+canvas.workspace = true
+indexmap.workspace = true

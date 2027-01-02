@@ -1,0 +1,38 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace.dependencies]
+app = { path = "crates/app" }
+canvas = { path = "crates/canvas" }
+city = { path = "crates/city" }
+gpu = { path = "crates/gpu" }
+play = { path = "crates/play" }
+render = { path = "crates/render" }
+shared = { path = "crates/shared" }
+sound = { path = "crates/sound" }
+world = { path = "crates/world" }
+bytemuck = { version = "1.25", features = ["derive"] }
+indexmap = "2"
+libm = "0.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+# город собирается тысячами сеток: без оптимизации тесты и запуск ждать невозможно
+[profile.dev]
+opt-level = 1
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+lto = "thin"

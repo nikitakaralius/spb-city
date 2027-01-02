@@ -1,0 +1,15 @@
+[package]
+name = "play"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+world.workspace = true
+render.workspace = true
+gpu.workspace = true
+sound.workspace = true
+shared.workspace = true
