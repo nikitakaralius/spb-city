@@ -85,7 +85,7 @@ pub fn before_frame(world: &mut World, stage: &mut Stage, dt: f64) {
 
 /// Всё, что после картинки города: подписки `everyFrame` из `game.ts`, в том же порядке.
 pub fn after_frame(world: &mut World, stage: &mut Stage, dt: f64) {
-    in_order!(step(world, stage, dt): People, Car, Player, Weapon, Police, Battle, Net, Streets, Town, Sights, Outdoors, Sound, Screen);
+    in_order!(step(world, stage, dt): People, Car, Player, Weapon, Police, Net, Battle, Streets, Town, Sights, Outdoors, Sound, Screen);
     // руки с оружием под приборами
     in_order!(draw_over(world, stage, dt): Weapon, Battle, Net, Screen);
 }

@@ -41,8 +41,8 @@ wasm-bindgen-futures = "0.4"
 [target.'cfg(target_arch = "wasm32")'.dependencies.web-sys]
 version = "0.3.109"
 features = [
-  "AddEventListenerOptions", "DedicatedWorkerGlobalScope", "Document", "DomRect", "Element", "Event", "EventTarget", "FocusEvent",
-  "HtmlCanvasElement", "HtmlElement", "HtmlInputElement", "KeyboardEvent", "Location", "MediaQueryList", "MessageEvent", "MouseEvent", "Navigator", "Node",
+  "AddEventListenerOptions", "Clipboard", "DedicatedWorkerGlobalScope", "Document", "DomRect", "Element", "Event", "EventTarget", "FocusEvent",
+  "HtmlCanvasElement", "HtmlElement", "HtmlInputElement", "History", "KeyboardEvent", "Location", "MediaQueryList", "MessageEvent", "MouseEvent", "Navigator", "Node",
   "Performance", "PointerEvent", "Response", "Storage", "VisibilityState", "WheelEvent", "Window", "Worker", "WorkerOptions",
   "WorkerType", "console",
 ]

@@ -90,6 +90,13 @@ impl<'a> Field<'a> {
         (0..stage.people().len()).find(|&slot| stage.person_id(slot) == id)
     }
 
+    /// Номер полицейского, который гонится за игроком. Пусто, если это не он.
+    pub fn officer_number(&self, person: PersonId) -> Option<u8> {
+        let slot = self.cop_slot(person)?;
+        let police = self.world.police.police.as_ref()?;
+        police.patrol.cops.get(slot)?.as_ref().map(|cop| cop.number)
+    }
+
     fn listener(&self) -> Listener {
         let player = &self.world.player;
         Listener { x: player.x, y: player.y, eye_height: player.eye_height, yaw: player.yaw }

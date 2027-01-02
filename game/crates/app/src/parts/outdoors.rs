@@ -33,8 +33,13 @@ pub struct Outdoors {
     pub flood_news: FloodNews,
     /// гром: громкость, если ударило в этом кадре
     pub thunder: Option<f64>,
+    /// сколько секунд осталось салюту, 0: его нет
+    pub salute_left: f64,
     piers: Vec<WaterBox>,
 }
+
+/// Столько идёт салют, который запустил игрок.
+pub const SALUTE: f64 = 62.;
 
 /// Город глазами воды и травы.
 struct Banks<'a> {
@@ -138,6 +143,7 @@ impl Outdoors {
             boat_speed: None,
             flood_news: FloodNews::default(),
             thunder: None,
+            salute_left: 0.,
             piers: vec![],
         }
     }
@@ -157,6 +163,16 @@ impl Outdoors {
     /// false: вода уже там, куда просят.
     pub fn set_flood(&mut self, is_on: bool) -> bool {
         self.flood.set(is_on, &mut self.day, &mut self.drawing.weather)
+    }
+
+    /// Вода сразу там, куда шла.
+    pub fn finish_flood(&mut self) {
+        self.flood.finish();
+    }
+
+    /// Салют на столько секунд, 0: остановить.
+    pub fn play_salute(&mut self, seconds: f64) {
+        self.salute_left = seconds;
     }
 
     /// Вода сразу уходит с улиц.
@@ -228,6 +244,9 @@ impl Part for Outdoors {
 
     fn handle(world: &mut World, _: &mut Stage, event: &InputEvent) -> bool {
         let InputEvent::KeyDown { code, is_repeat: false } = event else { return false };
+        if world.launch.is_battle {
+            return false;
+        }
         let outdoors = &mut world.outdoors;
         match code.as_str() {
             "KeyT" => {
@@ -245,6 +264,7 @@ impl Part for Outdoors {
 
     fn live(world: &mut World, _: &mut Stage, dt: f64) {
         let World { outdoors, player, ground, .. } = world;
+        outdoors.salute_left = shared::js::max(0., outdoors.salute_left - dt);
         outdoors.flood_news = match player.mode {
             PlayerMode::Intro => FloodNews::default(),
             mode => outdoors.flood.step(dt, mode, || ground.is_water(player.x, player.y)),

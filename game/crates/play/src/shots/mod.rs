@@ -4,7 +4,7 @@ mod ballistics;
 mod impacts;
 mod instances;
 mod pools;
-mod ropes;
+pub mod ropes;
 
 pub use ballistics::{BodyId, Hit, LooseThing, RANGE, SolidCar, Surface, Trace, is_stone, trace, wall_normal};
 pub use impacts::{Blow, Push, Strike, Thud, strike};

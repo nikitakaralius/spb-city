@@ -1,6 +1,8 @@
 //! Общее для сценариев: город без окна, кадры, клавиши и звук в память.
 #![allow(dead_code, reason = "каждый сценарий берёт своё")]
 
+pub mod server;
+
 use std::path::Path;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
@@ -21,6 +23,34 @@ pub fn open(args: &str) -> Game {
     let alone = ["--server".to_owned(), String::new()];
     let command = Command::parse(args.split_whitespace().map(str::to_owned).chain(alone)).expect("строка запуска верная");
     hidden_game(&command, (1280, 720), false).expect("видеокарта и карта города на месте")
+}
+
+/// Город с местным сервером, игрока зовут `name`.
+pub fn join(args: &str, name: &str, server: &str, size: (u32, u32)) -> Game {
+    let asked = ["--server".to_owned(), server.to_owned()];
+    let command = Command::parse(args.split_whitespace().map(str::to_owned).chain(asked)).expect("строка запуска верная");
+    let game = hidden_game(&command, size, false).expect("видеокарта и карта города на месте");
+    game.world.platform.storage.set(play::net::nickname::KEY, name);
+    game
+}
+
+/// Несколько игр идут вместе по настоящим часам: у сервера время своё.
+pub fn live(games: &mut [&mut Game], seconds: f64, mut watch: impl FnMut(&mut [&mut Game])) {
+    let (started, mut last) = (Instant::now(), Instant::now());
+    while started.elapsed().as_secs_f64() < seconds {
+        let passed = last.elapsed().as_secs_f64();
+        if passed < FRAME {
+            std::thread::sleep(Duration::from_secs_f64(FRAME - passed));
+            continue;
+        }
+        last = Instant::now();
+        for game in games.iter_mut() {
+            let now = game.world.moment.now + 1000. * passed;
+            game.step(now, passed.min(0.1));
+            game.stage.renderer.read_frame();
+        }
+        watch(games);
+    }
 }
 
 pub fn draw(game: &mut Game, frames: u32) {

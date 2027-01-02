@@ -63,6 +63,8 @@ pub struct Player {
     pub news: Vec<News>,
     /// камеру ведёт замер или съёмка, а не игрок
     pub is_led: bool,
+    /// летит на истребителе
+    pub is_jet: bool,
     /// в этом кадре игрока уже подвинул другой: самолёт, сервер гонки
     pub is_moved: bool,
     fresh: Vec<News>,
@@ -104,6 +106,7 @@ impl Player {
             scene: Scene::default(),
             news: vec![],
             is_led: false,
+            is_jet: false,
             is_moved: false,
             fresh: vec![],
             expected_at: None,
@@ -139,15 +142,21 @@ impl Player {
 
     /// Тело для правил боя, здоровья и оружия.
     pub fn as_body(&self) -> PlayerBody {
-        body_of(self, &self.feet)
+        PlayerBody { is_jet: self.is_jet, ..body_of(self, &self.feet) }
     }
 
     /// Меняет тело правилами боя или сети.
     pub fn change<T>(&mut self, work: impl FnOnce(&mut PlayerBody, &mut Health, &Scene) -> T) -> T {
         let (mut body, scene) = (self.as_body(), self.scene());
         let answer = work(&mut body, &mut self.health, &scene);
-        take_body(self, &body);
+        self.take(&body);
         answer
+    }
+
+    /// Ставит тело таким, каким его оставили правила боя или сети.
+    pub fn take(&mut self, body: &PlayerBody) {
+        self.is_jet = body.is_jet;
+        take_body(self, body);
     }
 
     /// Что сейчас с игрой вокруг тела.

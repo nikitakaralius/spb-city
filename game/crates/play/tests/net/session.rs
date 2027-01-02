@@ -14,6 +14,7 @@ use play::weapon::crates::Cell;
 use shared::math::Vec3;
 use shared::motion::{PlayerMode, Stance as OwnStance};
 use shared::random::SeededRandom;
+use std::cell::RefCell;
 use world::physics::standing::StandingCars;
 
 use crate::connection::Sockets;
@@ -61,7 +62,7 @@ struct Stand {
     health: f64,
     stars: u8,
     car: Car,
-    standing: StandingCars,
+    standing: RefCell<StandingCars>,
     sky: Sky,
     town: Town,
     random: SeededRandom,
@@ -93,7 +94,7 @@ impl Stand {
             health: 100.0,
             stars: 0,
             car: Car::new(false),
-            standing: StandingCars::default(),
+            standing: RefCell::default(),
             sky: Sky(Scene { daytime: Daytime::Day, weather: Weather::Clear, flooded: false, raised: false }),
             town: Town::default(),
             random: SeededRandom::new(1),
@@ -123,7 +124,7 @@ impl Stand {
             health: self.health,
             stars: self.stars,
             car: &mut self.car,
-            standing: &mut self.standing,
+            yard: &self.standing,
             town: &mut self.sky,
             city: &mut self.town,
             random: &mut self.random,
@@ -207,7 +208,7 @@ fn step_neighbor_drives_stands_among_cars_and_his_ram_shoves_own_car() {
     let events = stand.step(16.0);
 
     // Assert
-    assert_eq!(stand.standing.iter().filter(|(_, car)| car.is_foreign).count(), 1);
+    assert_eq!(stand.standing.borrow().iter().filter(|(_, car)| car.is_foreign).count(), 1);
     assert!(events.contains(&NetEvent::Shove { car: 0, push: Push { x: 3.0, y: 0.0, spin: 0.5 } }));
     assert!(stand.net.is_settled(0, CarOwner { target: 2, officer: 0 }, stand.now));
 }

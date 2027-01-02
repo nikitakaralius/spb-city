@@ -62,6 +62,27 @@ pub trait Threads {
     }
 }
 
+/// Где открыта игра: её адрес, буфер обмена и перезапуск.
+pub trait Home {
+    /// Имя сайта. У программы на компьютере его нет.
+    fn host(&self) -> String;
+
+    /// Адрес, по которому эту же игру откроет другой.
+    fn address(&self) -> String;
+
+    /// Меняет адрес страницы, не загружая её заново.
+    fn set_address(&self, address: &str);
+
+    /// Кладёт текст в буфер обмена. Чем кончилось, скажет [`Home::copied`].
+    fn copy(&self, text: &str);
+
+    /// Удалось ли последнее копирование. Ответ отдаёт один раз.
+    fn copied(&self) -> Option<bool>;
+
+    /// Открывает игру заново: на сервере уже другая версия. false: новую версию надо скачать.
+    fn reload(&self) -> bool;
+}
+
 /// Компьютер или телефон под игрой.
 #[derive(Clone)]
 pub struct Platform {
@@ -75,6 +96,7 @@ pub struct Platform {
     pub is_mobile: bool,
     /// питание от батареи; вход обновляет сам
     pub is_on_battery: Arc<AtomicBool>,
+    pub home: Rc<dyn Home>,
     /// частота экрана, если вход её знает; иначе игра узнает её сама
     pub screen_rate: Option<f64>,
 }

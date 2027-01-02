@@ -1,6 +1,7 @@
-mod fleet;
+pub mod fleet;
 mod look;
 mod panel;
+pub mod seats;
 
 pub use fleet::with_fleet;
 
@@ -62,6 +63,10 @@ pub struct Car {
     pub asked: Option<u8>,
     /// с какого расстояния показывать общие машины; пишет бой
     pub advice: Advice,
+    /// игрок пересел со своего руля на другое место: машина стоит вместе с ним
+    pub is_wheel_free: bool,
+    /// игрок просится за руль: салон пора собирать
+    pub wants_cockpit: bool,
     obstacles: Obstacles,
     looks: CarLooks,
     /// короткие нажатия живут до ближайшего шага
@@ -85,6 +90,8 @@ impl Car {
             fleet: CityFleet::default(),
             asked: None,
             advice: Advice::default(),
+            is_wheel_free: false,
+            wants_cockpit: false,
             obstacles: Obstacles::default(),
             looks: CarLooks::new(&mut setup.stage.scene),
             handbrake_tap: false,
@@ -102,8 +109,13 @@ impl Car {
         (self.vehicle.drawing(&mut self.looks.lights), self.tiles.drawn_parked())
     }
 
+    /// Игрок сам за рулём, а не рядом с пустым.
+    pub fn is_at_wheel(&self) -> bool {
+        self.vehicle.own.is_driving && !self.is_wheel_free
+    }
+
     pub fn is_inside(&self) -> bool {
-        self.vehicle.own.is_driving && self.vehicle.car.camera.is_inside()
+        self.is_at_wheel() && self.vehicle.car.camera.is_inside()
     }
 }
 
@@ -120,7 +132,8 @@ struct Seat<'a> {
 
 /// Даёт машине улицу. Взгляд водителя и взгляд игрока одно и то же.
 fn on_street<T>(world: &mut World, act: impl FnOnce(&mut Seat<'_>, &mut CarStreet<'_>, &mut dyn shared::random::Random) -> T) -> T {
-    let World { car, streets, ground, player, outdoors, random, people, props, .. } = world;
+    let World { car, streets, ground, player, outdoors, random, people, props, net, police, moment, .. } = world;
+    let mut blows = net.blows(police, moment.now);
     let mut own_random = fork(random);
     let viewer = [player.x, player.y, player.yaw];
     let people = Crossing::new(people, ground, outdoors.flood.water_level(), &mut props.particles.cloud, viewer, &mut own_random);
@@ -137,7 +150,7 @@ fn on_street<T>(world: &mut World, act: impl FnOnce(&mut Seat<'_>, &mut CarStree
         scenery: None,
         is_winter: outdoors.day.sky().winter > 0.5,
         own_parked: vehicle.own.parked,
-        blows: None,
+        blows: blows.as_mut().map(|blows| blows as _),
     };
     let mut seat = Seat { vehicle, boarding, crash, crew, look: DriverLook { yaw: player.yaw, pitch: player.pitch }, people };
     let answer = act(&mut seat, &mut street, random);
@@ -271,7 +284,7 @@ impl Part for Car {
             switch(world);
             return true;
         }
-        world.car.vehicle.own.is_driving && press_at_wheel(world, code)
+        world.car.is_at_wheel() && press_at_wheel(world, code)
     }
 
     fn walk(world: &mut World, stage: &mut Stage, dt: f64) {
@@ -280,10 +293,10 @@ impl Part for Car {
         car.crunches.clear();
         car.people_hit = 0;
         // посадили в другое место: по воздуху, катером или телепортом
-        if car.vehicle.own.is_driving && world.player.mode != PlayerMode::Car {
+        if car.is_at_wheel() && world.player.mode != PlayerMode::Car {
             car.vehicle.leave(&mut world.streets.standing);
         }
-        if world.car.vehicle.own.is_driving && !world.player.is_led {
+        if world.car.is_at_wheel() && !world.player.is_led {
             drive(world, stage, dt);
         }
         let Car { vehicle: PlayerCar { own, state, .. }, .. } = &world.car;
@@ -300,7 +313,7 @@ impl Part for Car {
 
     fn live(world: &mut World, stage: &mut Stage, dt: f64) {
         let person = pedestrian(&world.player);
-        if play::car::can_board(&world.car.vehicle, &world.streets.standing, &person) {
+        if std::mem::take(&mut world.car.wants_cockpit) || play::car::can_board(&world.car.vehicle, &world.streets.standing, &person) {
             let (date, clock) = (world.platform.clock.date(), world.moment.now);
             world.car.vehicle.is_ready |= world.car.looks.prepare(stage, &world.studio, date, clock);
         }
@@ -322,7 +335,7 @@ impl Part for Car {
 
     fn place_camera(world: &mut World, pose: &mut CameraPose, dt: f64) {
         let World { car, player, ground, .. } = world;
-        if !car.vehicle.own.is_driving {
+        if !car.is_at_wheel() {
             return;
         }
         let look = DriverLook { yaw: player.yaw, pitch: player.pitch };

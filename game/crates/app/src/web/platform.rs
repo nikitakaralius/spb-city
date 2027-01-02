@@ -1,9 +1,9 @@
 use super::window;
-use crate::platform::{Clock, FileAnswer, Files, Speakers, Storage};
+use crate::platform::{Clock, FileAnswer, Files, Home, Speakers, Storage};
 use js_sys::{ArrayBuffer, Date, Uint8Array};
 use sound::files::{Files as Records, Library};
 use sound::graph::Context;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -157,4 +157,39 @@ pub fn has_much_memory() -> bool {
 /// Управляют пальцем.
 pub fn is_mobile() -> bool {
     window().match_media("(pointer:coarse)").ok().flatten().is_some_and(|query| query.matches())
+}
+
+/// Страница, на которой открыта игра.
+#[derive(Debug, Default)]
+pub struct PageHome {
+    copied: Rc<Cell<Option<bool>>>,
+}
+
+impl Home for PageHome {
+    fn host(&self) -> String {
+        window().location().hostname().unwrap_or_default()
+    }
+
+    fn address(&self) -> String {
+        window().location().href().unwrap_or_default()
+    }
+
+    fn set_address(&self, address: &str) {
+        if let Ok(history) = window().history() {
+            let _ = history.replace_state_with_url(&JsValue::NULL, "", Some(address));
+        }
+    }
+
+    fn copy(&self, text: &str) {
+        let (written, copied) = (window().navigator().clipboard().write_text(text), Rc::clone(&self.copied));
+        spawn_local(async move { copied.set(Some(JsFuture::from(written).await.is_ok())) });
+    }
+
+    fn copied(&self) -> Option<bool> {
+        self.copied.take()
+    }
+
+    fn reload(&self) -> bool {
+        window().location().reload().is_ok()
+    }
 }

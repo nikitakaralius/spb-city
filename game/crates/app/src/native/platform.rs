@@ -1,13 +1,14 @@
-use crate::platform::{Clock, FileAnswer, Files, Speakers, Storage, Threads};
+use crate::platform::{Clock, FileAnswer, Files, Home, Speakers, Storage, Threads};
 use chrono::Timelike;
 use sound::files::{Files as Records, Folder, Library};
 use sound::graph::Context;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 use std::fs;
+use std::io::Write as _;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
@@ -230,6 +231,54 @@ impl Threads for ThreadPool {
     fn tile_builder(&self, office: &Arc<Office>, builders: usize) -> Box<dyn TileBuilder> {
         let office = Arc::clone(office);
         Box::new(BuilderThreads::open(move || office.generator(), builders))
+    }
+}
+
+/// Игра открыта программой: своего адреса у неё нет, друзей зовут на сайт.
+#[derive(Debug)]
+pub struct NativeHome {
+    has_clipboard: bool,
+    copied: Cell<Option<bool>>,
+}
+
+impl NativeHome {
+    /// `has_clipboard`: съёмка и проверки чужой буфер обмена не трогают.
+    pub const fn new(has_clipboard: bool) -> Self {
+        Self { has_clipboard, copied: Cell::new(None) }
+    }
+}
+
+const SITE: &str = "https://nikitakaralius.github.io/spb-city/?battle";
+
+fn copy(text: &str) -> std::io::Result<bool> {
+    let mut copier = Command::new("pbcopy").stdin(Stdio::piped()).spawn()?;
+    if let Some(mut inlet) = copier.stdin.take() {
+        inlet.write_all(text.as_bytes())?;
+    }
+    Ok(copier.wait()?.success())
+}
+
+impl Home for NativeHome {
+    fn host(&self) -> String {
+        String::new()
+    }
+
+    fn address(&self) -> String {
+        SITE.to_owned()
+    }
+
+    fn set_address(&self, _: &str) {}
+
+    fn copy(&self, text: &str) {
+        self.copied.set(Some(self.has_clipboard && copy(text).unwrap_or(false)));
+    }
+
+    fn copied(&self) -> Option<bool> {
+        self.copied.take()
+    }
+
+    fn reload(&self) -> bool {
+        false
     }
 }
 

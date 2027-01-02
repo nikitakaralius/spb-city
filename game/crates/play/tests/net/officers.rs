@@ -6,6 +6,7 @@ use play::net::protocol::{Mode, Motion, Officer, Patrol, ServerMessage, Weapon};
 use play::net::rams::CarOwner;
 use play::people::{Guest, Target, Who};
 use play::police::chase::Ear;
+use std::cell::RefCell;
 use world::physics::standing::StandingCars;
 use world::traffic::models::VehicleKind;
 
@@ -26,7 +27,7 @@ fn officer(number: u8, at: f64, mode: Mode, health: u8) -> Officer {
 
 struct Stand {
     officers: Officers,
-    standing: StandingCars,
+    standing: RefCell<StandingCars>,
     now: f64,
     sirens: usize,
     killed: usize,
@@ -34,7 +35,7 @@ struct Stand {
 
 impl Stand {
     fn new() -> Self {
-        Self { officers: Officers::default(), standing: StandingCars::default(), now: 1000.0, sirens: 0, killed: 0 }
+        Self { officers: Officers::default(), standing: RefCell::default(), now: 1000.0, sirens: 0, killed: 0 }
     }
 
     fn send(&mut self, officers: Vec<Officer>) {
@@ -44,12 +45,12 @@ impl Stand {
     fn run(&mut self, seconds: f64) {
         for _ in 0..(seconds * 20.0) as usize {
             self.now += 50.0;
-            self.sirens += usize::from(self.officers.step(&mut self.standing, &Town::default(), EAR, [self.now; 2], 0.05).siren.is_some());
+            self.sirens += usize::from(self.officers.step(&self.standing, &Town::default(), EAR, [self.now; 2], 0.05).siren.is_some());
         }
     }
 
     fn cars(&self) -> usize {
-        self.standing.iter().count()
+        self.standing.borrow().iter().count()
     }
 }
 
@@ -94,7 +95,7 @@ fn receive_police_car_stands_among_cars_with_siren_and_lights() {
     stand.run(0.5);
 
     // Assert
-    let kinds: Vec<_> = stand.standing.iter().map(|(_, car)| (car.kind, car.is_foreign)).collect();
+    let kinds: Vec<_> = stand.standing.borrow().iter().map(|(_, car)| (car.kind, car.is_foreign)).collect();
     assert!(kinds == [(Some(VehicleKind::PoliceSedan), true)] || kinds == [(Some(VehicleKind::PoliceCrossover), true)], "{kinds:?}");
     assert!(stand.sirens > 0 && stand.officers.targets().is_empty());
     assert_eq!(stand.officers.lights(EAR), Some([[5.0, -10.0]; 2]));
@@ -148,7 +149,7 @@ fn receive_officer_dies_is_counted_only_after_own_shot() {
 #[test]
 fn officers_random_patrol_matches_old_game() {
     matches_reference("officers", &["officers"], |_, digest, dice| {
-        let (mut officers, mut standing) = (Officers::default(), StandingCars::default());
+        let (mut officers, standing) = (Officers::default(), RefCell::<StandingCars>::default());
         let mut cops = [1_u8, 2, 3, 17].map(|number| (number, Wanderer::new(&[Mode::Walk])));
         let (mut now, mut falls) = (1000.0, 0);
         for i in 0..400 {
@@ -167,9 +168,9 @@ fn officers_random_patrol_matches_old_game() {
             let dt = dice.between(0.0, 0.05);
             now += dt * 1000.0;
             if i == 0 {
-                officers.step(&mut standing, &Town::default(), EAR, [now, now], 0.0);
+                officers.step(&standing, &Town::default(), EAR, [now, now], 0.0);
             }
-            falls += officers.step(&mut standing, &Town::default(), EAR, [now, now], dt).fallen.len();
+            falls += officers.step(&standing, &Town::default(), EAR, [now, now], dt).fallen.len();
             for (slot, man) in officers.troupe.stage.people().iter().enumerate().filter(|(_, man)| man.figure.y > DOWN) {
                 digest.numbers(&[slot as f64]);
                 man.figure.bones.iter().for_each(|bone| _ = digest.numbers(&bone.elements));

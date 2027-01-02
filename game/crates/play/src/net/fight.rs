@@ -6,11 +6,10 @@ use shared::js::hypot;
 use shared::math::Vec3;
 use shared::random::Random;
 use world::physics::driving::Crew;
-use world::physics::standing::StandingCars;
 
 use super::Movement;
 use super::figures::Figures;
-use super::guest_cars::GuestCars;
+use super::guest_cars::{GuestCars, Yard};
 use super::guests::{guest_of, person_of};
 use super::officers::Officers;
 use super::peers::Peers;
@@ -46,7 +45,7 @@ pub struct FightScene<'a> {
     pub peers: &'a mut Peers,
     pub figures: &'a Figures,
     pub cars: &'a GuestCars,
-    pub standing: &'a StandingCars,
+    pub yard: &'a dyn Yard,
     pub crew: &'a Crew,
     pub officers: &'a mut Officers,
     /// Полиция, которая гонится за этим игроком.
@@ -145,7 +144,10 @@ impl FightScene<'_> {
             return own.map_or_else(CarOwner::default, |officer| CarOwner { target: self.peers.own().unwrap_or_default(), officer });
         }
         let is_car = hit.surface == Some(Surface::Metal);
-        let owner = is_car.then(|| self.cars.owner_at(self.standing, self.crew, hit.point)).flatten();
+        let mut owner = None;
+        if is_car {
+            self.yard.lend(&mut |standing| owner = self.cars.owner_at(standing, self.crew, hit.point));
+        }
         CarOwner { target: owner.unwrap_or_default(), officer: 0 }
     }
 

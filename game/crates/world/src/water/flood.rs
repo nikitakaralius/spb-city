@@ -84,6 +84,11 @@ impl Flood {
         }
     }
 
+    /// Вода сразу там, куда шла: так её видит тот, кто вошёл в общий город.
+    pub fn finish(&mut self) {
+        self.water_level = if self.is_flooding { FLOOD_WATER_LEVEL } else { NORMAL_WATER_LEVEL };
+    }
+
     /// Двигает воду. `is_over_water`: под игроком река или залив, а не затопленная улица.
     pub fn step(&mut self, dt: f64, mode: PlayerMode, is_over_water: impl FnOnce() -> bool) -> FloodNews {
         let mut news = FloodNews::default();

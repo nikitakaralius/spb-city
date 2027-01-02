@@ -15,6 +15,7 @@ use play::health::life::LifeBar;
 use play::health::screen::HealthView;
 use play::jet::Panel;
 use play::kill::KillMark;
+use play::net::cabin::SeatPanel;
 use play::net::roster::RosterTable;
 use play::net::screen::{KillLine, Label};
 use play::police::screen::{LifeBar as Wounded, Stars};
@@ -98,6 +99,8 @@ pub struct Shown {
     pub kills: Vec<KillLine>,
     pub online: Option<Online>,
     pub roster: Option<RosterTable>,
+    /// Места в машине, своей или ближайшей.
+    pub seats: Option<SeatPanel>,
     pub battle: Option<BattleView>,
     /// Игрок победил: карточка итога жёлтая.
     pub is_victory: bool,

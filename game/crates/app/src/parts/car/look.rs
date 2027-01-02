@@ -126,7 +126,7 @@ fn show_cockpit(world: &mut World, stage: &mut Stage, view: &FrameView, camera: 
 
 fn show_bodies(world: &mut World, stage: &mut Stage, view: &FrameView) {
     let is_inside = world.car.is_inside();
-    let World { car, streets, platform, .. } = world;
+    let World { car, streets, platform, net, .. } = world;
     let Car { vehicle, looks: CarLooks { bodies, close_cars, .. }, crew, .. } = car;
     bodies.load(&*platform.files);
     let Bodies::Ready(meshes) = bodies else { return };
@@ -136,7 +136,7 @@ fn show_bodies(world: &mut World, stage: &mut Stage, view: &FrameView) {
         is_inside,
         model: vehicle.car.garage.model(),
         own: vehicle.own_body(&streets.standing, view.clock),
-        has_proxy: &|_| false,
+        has_proxy: &|driver| net.has_car_of(driver),
     };
     let shown = close_cars.step(crew, &close);
     meshes.show(&mut stage.scene, &shown);

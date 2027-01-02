@@ -2,12 +2,11 @@
 
 use indexmap::IndexMap;
 use shared::people::Pose;
-use world::physics::standing::StandingCars;
 use world::traffic::cars::BodyScale;
 
 use super::Movement;
 use super::gait::Walking;
-use super::guest_cars::{CarLook, GuestCars};
+use super::guest_cars::{CarLook, GuestCars, Yard};
 use super::guests;
 use super::protocol::{Mode, Officer, Patrol, PlayerId, Weapon};
 use super::rams::CarOwner;
@@ -142,7 +141,7 @@ impl Officers {
     }
 
     /// `now` по своим часам, `time` по часам сервера.
-    pub fn step(&mut self, standing: &mut StandingCars, land: &dyn Terrain, ear: Ear, [now, time]: [f64; 2], dt: f64) -> OfficersFrame {
+    pub fn step(&mut self, yard: &dyn Yard, land: &dyn Terrain, ear: Ear, [now, time]: [f64; 2], dt: f64) -> OfficersFrame {
         let silent: Vec<PlayerId> = self.heard.iter().filter(|&(_, at)| now - at > SILENCE).map(|(&owner, _)| owner).collect();
         for owner in silent {
             self.forget(owner);
@@ -170,7 +169,7 @@ impl Officers {
         if self.near.is_empty() {
             self.troupe.stage.dismiss();
         }
-        self.cars.show(standing, &drivers);
+        yard.lend(&mut |standing| self.cars.show(standing, &drivers));
         let siren = self.siren.step(ear, true, drivers.iter().map(|(_, place, _)| [place.x, place.y]), dt);
         OfficersFrame { fallen, siren }
     }

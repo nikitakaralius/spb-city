@@ -19,6 +19,7 @@ use play::weapon::gun::ShotReport;
 use play::weapon::names::WeaponName;
 use shared::math::Vec3;
 use shared::random::SeededRandom;
+use std::cell::RefCell;
 use world::physics::driving::Crew;
 use world::physics::standing::StandingCars;
 
@@ -38,7 +39,7 @@ struct Stand {
     random: SeededRandom,
     peers: Peers,
     officers: Officers,
-    standing: StandingCars,
+    standing: RefCell<StandingCars>,
     cars: GuestCars,
 }
 
@@ -54,7 +55,8 @@ impl Stand {
         cars.show(&mut standing, &[(CarOwner { target: DRIVER, officer: 0 }, driver, player_look(DRIVER, &Crew::default()))]);
         let cop = Officer { number: 4, health: 100, motion: Motion::from(&at(Mode::Walk, 0.0, 30.0)) };
         officers.receive(&Patrol { id: WALKER, officers: vec![cop] }, 0.0);
-        officers.step(&mut standing, &Town::default(), EAR, [0.0, 0.0], 0.0);
+        let standing = RefCell::new(standing);
+        officers.step(&standing, &Town::default(), EAR, [0.0, 0.0], 0.0);
         let random = SeededRandom::new(1);
         Self { fight: Fight::default(), town: Town::default(), random, peers, officers, standing, cars }
     }
@@ -68,7 +70,7 @@ impl Stand {
             peers: &mut self.peers,
             figures: &Figures::default(),
             cars: &self.cars,
-            standing: &self.standing,
+            yard: &self.standing,
             crew: &Crew::default(),
             officers: &mut self.officers,
             own_force: &[own],

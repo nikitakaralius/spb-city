@@ -2,14 +2,13 @@
 
 use shared::js::{clamp, max, min};
 use shared::random::Random;
-use world::physics::standing::StandingCars;
 
 use super::cabin::{Cabin, CabinOrder, Driver, OwnCar};
 use super::city::{Author, CitySync, SharedCity};
 use super::clock::Clock;
 use super::fight::{Fight, FightEvent, FightScene};
 use super::figures::{Figure, Figures, SLOTS};
-use super::guest_cars::{CarLook, GuestCars, player_look};
+use super::guest_cars::{CarLook, GuestCars, Yard, player_look};
 use super::guests;
 use super::link::{Connector, Link, LinkEvent};
 use super::officers::Officers;
@@ -54,7 +53,7 @@ pub struct NetScene<'a> {
     /// Сколько звёзд розыска.
     pub stars: u8,
     pub car: &'a mut dyn OwnCar,
-    pub standing: &'a mut StandingCars,
+    pub yard: &'a dyn Yard,
     /// Погода, вода и мост.
     pub town: &'a mut dyn SharedCity,
     /// Во что попадают пули.
@@ -189,7 +188,7 @@ impl<C: Connector> Net<C> {
             peers: &mut self.peers,
             figures: &self.figures,
             cars: &self.cars,
-            standing: &*scene.standing,
+            yard: scene.yard,
             crew: &self.cabin.crew,
             officers: &mut self.officers,
             own_force: scene.force,
@@ -221,6 +220,13 @@ impl<C: Connector> Net<C> {
                 }
             }
         }
+    }
+
+    /// Просьбы о местах, которые игрок сделал клавишами.
+    pub fn obey(&mut self, orders: Vec<CabinOrder>) -> Vec<NetEvent> {
+        let mut events = Vec::new();
+        self.answer(orders, &mut events);
+        events
     }
 
     fn open_crate(&self, taken: &Taken, is_fresh: bool, now: f64) -> NetEvent {
@@ -311,6 +317,15 @@ impl<C: Connector> Net<C> {
         self.ropes.clear();
     }
 
+    /// Уходит совсем: пассажир выходит, чужие машины пропадают с улиц.
+    pub fn leave(&mut self, scene: &mut NetScene) {
+        self.drop_all(scene);
+        scene.yard.lend(&mut |standing| {
+            self.cars.show(standing, &[]);
+            self.officers.cars.show(standing, &[]);
+        });
+    }
+
     fn tell(&mut self, scene: &NetScene) {
         let now = scene.now;
         let time = self.clock.now(now);
@@ -364,11 +379,11 @@ impl<C: Connector> Net<C> {
         let owner = |peer: &Peer| CarOwner { target: peer.id, officer: 0 };
         let look = |peer: &Peer| -> CarLook { player_look(peer.id, &self.cabin.crew) };
         let guests: Vec<_> = in_cars().map(|peer| (owner(peer), peer.place, look(peer))).collect();
-        self.cars.show(scene.standing, &guests);
+        scene.yard.lend(&mut |standing| self.cars.show(standing, &guests));
 
         let Ear { x, y, yaw } = scene.ear();
         events.extend(self.slides.step(&self.shown, [x, y], yaw).into_iter().map(NetEvent::Scrape));
-        let officers = self.officers.step(scene.standing, &*scene.city, scene.ear(), [scene.now, time], dt);
+        let officers = self.officers.step(scene.yard, &*scene.city, scene.ear(), [scene.now, time], dt);
         events.extend(fallen.into_iter().chain(officers.fallen).map(NetEvent::Bleed));
         events.extend(officers.siren.map(NetEvent::Siren));
         self.pilot = Some(pilot);

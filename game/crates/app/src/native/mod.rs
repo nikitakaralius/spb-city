@@ -14,7 +14,7 @@ use render::shared_uniforms::SharedUniforms;
 use std::process::ExitCode;
 use std::rc::Rc;
 
-pub use platform::{DiskStorage, FolderFiles, SystemClock, SystemSpeakers, ThreadPool};
+pub use platform::{DiskStorage, FolderFiles, NativeHome, SystemClock, SystemSpeakers, ThreadPool};
 
 /// Платформа этого компьютера. is_lasting: помнить выбор игрока между запусками.
 fn platform_of(command: &Command, is_lasting: bool) -> Result<Platform, String> {
@@ -29,6 +29,7 @@ fn platform_of(command: &Command, is_lasting: bool) -> Result<Platform, String> 
         is_mobile: false,
         is_on_battery: platform::watch_battery(),
         screen_rate: None,
+        home: Rc::new(NativeHome::new(is_lasting)),
     })
 }
 
@@ -42,6 +43,8 @@ pub fn hidden_game(command: &Command, size: (u32, u32), has_governor: bool) -> R
     let mut options = command.options.clone();
     options.is_quality_fixed |= !has_governor;
     options.first_page.get_or_insert(FirstPage::Bare);
+    // съёмка и проверки сами ни к кому не подключаются
+    options.server.get_or_insert_default();
     Ok(Game::new(renderer, shared, city, platform, options, window))
 }
 

@@ -1,5 +1,7 @@
 //! Машины из других игр среди стоящих машин города. Физика их не двигает: ими управляет хозяин.
 
+use std::cell::RefCell;
+
 use indexmap::IndexMap;
 use shared::driving::vehicles::vehicles;
 use shared::js::{cos, sin};
@@ -38,6 +40,17 @@ pub fn player_look(id: PlayerId, crew: &Crew) -> CarLook {
     let (classic, own) = (&vehicles()[0], &vehicles()[model]);
     let scale = BodyScale { height: 1.0, width: own.width / classic.width, length: own.length() / classic.length() };
     CarLook { kind: VehicleKind::Classic, color_seed: f64::from(id) * GOLDEN % 1.0, scale, mass: 1.0 }
+}
+
+/// Улица, с которой на время берут стоящие машины. Пока они взяты, город о них спрашивать нельзя.
+pub trait Yard {
+    fn lend(&self, work: &mut dyn FnMut(&mut StandingCars));
+}
+
+impl Yard for RefCell<StandingCars> {
+    fn lend(&self, work: &mut dyn FnMut(&mut StandingCars)) {
+        work(&mut self.borrow_mut());
+    }
 }
 
 /// Машины гостей: игроков или полиции, которая за ними гонится.

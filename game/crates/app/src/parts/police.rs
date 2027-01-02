@@ -80,6 +80,11 @@ impl Police {
         }
     }
 
+    /// Мигают ли огни своей погони.
+    pub const fn has_lights(&self) -> bool {
+        self.lights.is_some()
+    }
+
     /// Сколько звёзд.
     pub fn level(&self) -> usize {
         self.police.as_ref().map_or(0, |police| police.wanted.level)

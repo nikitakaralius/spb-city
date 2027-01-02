@@ -1,7 +1,7 @@
 use super::crew::Workers;
 use super::listen::listen;
 use super::phone_keyboard::PhoneKeyboard;
-use super::platform::{BrowserStorage, PageClock, PageSpeakers, SiteFiles, is_mobile, watch_battery};
+use super::platform::{BrowserStorage, PageClock, PageHome, PageSpeakers, SiteFiles, is_mobile, watch_battery};
 use super::{Luggage, complain, window};
 use crate::game::{Game, WindowSize};
 use crate::input::{InputEvent, MouseButton};
@@ -321,6 +321,7 @@ pub async fn open(canvas: HtmlCanvasElement, luggage: Luggage) -> Result<(), Str
         is_mobile,
         is_on_battery: watch_battery(),
         screen_rate: None,
+        home: Rc::new(PageHome::default()),
     };
     // держим до первого кадра, чтобы за страницей сразу стояла та же картинка
     let _hero = wait_for_hero(&*platform.files, &size).await;

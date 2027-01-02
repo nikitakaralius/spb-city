@@ -38,7 +38,7 @@ impl Car {
         }
         let (vehicle, at) = (&car.vehicle, [player.x, player.y]);
         screen.shown.car = Some(vehicle.car.garage.profile.id);
-        if vehicle.own.is_driving {
+        if car.is_at_wheel() {
             screen.shown.dash = Some(Dash::new(&vehicle.state, vehicle.car.camera.is_inside()));
             return;
         }
