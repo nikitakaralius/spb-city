@@ -1,5 +1,6 @@
 use crate::pacing::Chore;
 use crate::part::{Part, Setup};
+use crate::parts::town::is_nearby_built;
 use crate::world::World;
 use render::camera::Camera;
 use render::frame_view::FrameView;
@@ -133,7 +134,7 @@ impl Part for Props {
     fn show(world: &mut World, stage: &mut Stage, view: &FrameView, camera: &Camera, _: f64) {
         world.props.fov = camera.fov();
         // шейдеры предметов собираются, пока город закрыт
-        if view.is_veiled && !world.props.is_warm && world.town.around.waiting() + world.town.around.streaming.missing() == 0 {
+        if view.is_veiled && !world.props.is_warm && is_nearby_built(world, stage) {
             world.props.is_warm = true;
             if !stage.scene.graphics.care.is_weak {
                 step_loose(world, stage, 0.05);

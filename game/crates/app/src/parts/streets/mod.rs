@@ -8,6 +8,7 @@ mod requests;
 
 use crate::pacing::Chore;
 use crate::part::{Part, Setup};
+use crate::parts::town::is_nearby_built;
 use crate::world::World;
 use extras::Extras;
 pub use extras::step_gulls;
@@ -196,7 +197,7 @@ impl Part for Streets {
     }
 
     fn show(world: &mut World, stage: &mut Stage, view: &FrameView, _: &Camera, dt: f64) {
-        if view.is_veiled && !world.streets.is_warm && world.town.around.waiting() + world.town.around.streaming.missing() == 0 {
+        if view.is_veiled && !world.streets.is_warm && is_nearby_built(world, stage) {
             world.streets.is_warm = true;
             life::step(world, stage, 0.05);
         }

@@ -64,6 +64,8 @@ pub struct Sights {
     retries: u32,
     has_failed: bool,
     is_ready: bool,
+    /// грубые памятники, которые стоят, пока строятся настоящие, уже приехали
+    has_preview: bool,
 }
 
 impl Sights {
@@ -85,6 +87,7 @@ impl Sights {
             retries: 0,
             has_failed: false,
             is_ready: false,
+            has_preview: false,
         }
     }
 
@@ -106,6 +109,11 @@ impl Sights {
         usize::from(!self.is_ready) + self.streamer.left(viewer)
     }
 
+    /// Вокруг места запуска памятники уже стоят, хотя бы грубые.
+    pub fn is_shown_nearby(&self) -> bool {
+        self.is_ready || self.has_preview || self.has_failed
+    }
+
     /// Ставит всё, что построилось. В первый раз заказывает памятники вокруг точки.
     pub fn receive(&mut self, scene: &mut Scene, ground: &mut CityGround, at: [f64; 2]) {
         if !self.streamer.is_started() && !self.workshop.is_busy() && !self.has_failed {
@@ -123,6 +131,10 @@ impl Sights {
             self.streamer.finish_unpacking(scene, unpacked.entry, unpacked.level, unpacked.mesh);
         }
         self.streamer.install_sent(scene);
+        // грубые уходят, когда на их месте уже стоят настоящие
+        if self.is_ready && self.streamer.is_all_installed() {
+            self.preview.drain(..).for_each(|mesh| scene.drop_mesh(mesh));
+        }
     }
 
     fn fail(&mut self) {
@@ -137,7 +149,10 @@ impl Sights {
 
     fn accept(&mut self, scene: &mut Scene, ground: &mut CityGround, reply: Reply) {
         match reply {
-            Reply::Preview(cells) => self.preview = cells.into_iter().flat_map(|cell| add_preview(scene, cell)).collect(),
+            Reply::Preview(cells) => {
+                self.preview = cells.into_iter().flat_map(|cell| add_preview(scene, cell)).collect();
+                self.has_preview = true;
+            }
             Reply::Core(core) => self.add_core(scene, ground, *core),
             Reply::Distant(BuiltDistant { cells, batches, solids, tops }) => {
                 ground.add_landmark_segments(solids.iter().map(|wall| WallSegment::from_slice(wall)));
@@ -146,12 +161,7 @@ impl Sights {
             }
             Reply::Boxes(areas) => self.streamer.set_areas(areas),
             Reply::Shape { entry, level, shape } => self.streamer.add_shape(scene, entry, level, shape),
-            Reply::NearReady => {
-                for mesh in self.preview.drain(..) {
-                    scene.drop_mesh(mesh);
-                }
-                self.is_ready = true;
-            }
+            Reply::NearReady => self.is_ready = true,
         }
     }
 

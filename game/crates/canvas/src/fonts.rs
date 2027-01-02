@@ -85,7 +85,7 @@ pub struct Letter {
 pub struct Fonts {
     loaded: Mutex<HashMap<Source, Option<Font>>>,
     #[cfg(not(target_arch = "wasm32"))]
-    installed: Option<std::sync::LazyLock<fontdb::Database>>,
+    installed: Option<std::sync::Arc<std::sync::LazyLock<fontdb::Database>>>,
 }
 
 impl Fonts {
@@ -104,12 +104,16 @@ impl Fonts {
 
     #[cfg(not(target_arch = "wasm32"))]
     pub fn system() -> Self {
-        let read = || {
+        let read: fn() -> fontdb::Database = || {
             let mut fonts = fontdb::Database::new();
             fonts.load_system_fonts();
             fonts
         };
-        Self { loaded: Mutex::default(), installed: Some(std::sync::LazyLock::new(read)) }
+        let installed = std::sync::Arc::new(std::sync::LazyLock::new(read));
+        // искать шрифты по всему компьютеру долго: пусть к первой надписи они уже найдутся
+        let ahead = std::sync::Arc::clone(&installed);
+        std::thread::spawn(move || ahead.faces().count());
+        Self { loaded: Mutex::default(), installed: Some(installed) }
     }
 
     pub fn measure(&self, spec: &FontSpec, text: &str) -> f64 {

@@ -12,9 +12,13 @@ use render::frame_view::{FrameView, PlayerMode};
 use render::scene::Scene;
 use render::settings::Setting;
 use render::stage::Stage;
+use render::tiles::TileLayer;
 use std::rc::Rc;
 use world::props::greenery::{GreenMoment, Greenery, TownLand};
-use world::town::{BuiltTile, LocalDetails, Machine, Site, StreamMoment, TileBuilder, TileGuest, Town as Tiles, TownTile};
+use world::town::{
+    BuiltTile, LocalDetails, Machine, Site, StreamMoment, TileBuilder, TileGuest, TileJob, Town as Tiles, TownTile,
+    first_ready_radii, tiles_around,
+};
 use world::traffic::drawing::VehicleMeshes;
 
 /// Раз в столько кадров туман узнаёт, докуда построен город.
@@ -90,6 +94,12 @@ impl TileGuest for Guests<'_> {
     }
 }
 
+/// Плитки, без которых город не показывают, уже собраны.
+pub fn is_nearby_built(world: &World, stage: &Stage) -> bool {
+    let World { town, player, .. } = world;
+    town.around.is_ready_around(player.x, player.y, first_ready_radii(&stage.scene.graphics))
+}
+
 impl Part for Town {
     fn stream(world: &mut World, stage: &mut Stage, _: f64) {
         let view = viewer(world);
@@ -157,5 +167,20 @@ impl Part for Town {
         let tiles = &stage.scene.tiles;
         let uploading = tiles.city.values().chain(tiles.detail.values()).filter(|tile| !tile.is_ready).count();
         around.streaming.missing() + around.waiting() + uploading + usize::from(paint.is_drawing()) + usize::from(*frames == 0)
+    }
+
+    fn left_to_enter(world: &World, stage: &Stage) -> usize {
+        let World { town: Town { around, paint, frames, .. }, player, .. } = world;
+        let tiles = &stage.scene.tiles;
+        let [far, near] = first_ready_radii(&stage.scene.graphics);
+        let is_missing = |job: &TileJob| {
+            let drawn = match job.layer {
+                TileLayer::City => tiles.city.get(&(job.tile as i32)),
+                TileLayer::Detail => tiles.detail.get(&(job.tile as i32)),
+            };
+            !around.has(*job) || drawn.is_some_and(|tile| !tile.is_ready)
+        };
+        let missing = tiles_around(player.x, player.y, far, near).iter().filter(|job| is_missing(job)).count();
+        missing + usize::from(paint.is_drawing()) + usize::from(*frames == 0)
     }
 }

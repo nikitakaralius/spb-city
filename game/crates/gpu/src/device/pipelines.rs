@@ -222,11 +222,15 @@ impl Order {
     }
 }
 
-/// Сборка в фоне: в программе отдельный поток, в вебе сам браузер.
+/// Сборка в фоне: в программе отдельные потоки, в вебе сам браузер.
 #[cfg(not(target_arch = "wasm32"))]
 mod background {
     use super::{Order, PipelineId, RenderPipeline};
     use std::sync::mpsc::{Receiver, Sender, channel};
+    use std::sync::{Arc, Mutex, PoisonError};
+
+    /// Поток почти всё время ждёт, пока шейдер соберёт сама система, а она собирает по нескольку сразу.
+    const THREADS: usize = 4;
 
     pub struct Builder {
         orders: Sender<(PipelineId, Order)>,
@@ -237,19 +241,24 @@ mod background {
         pub fn new() -> Self {
             let (orders, work) = channel::<(PipelineId, Order)>();
             let (done, ready) = channel();
-            std::thread::spawn(move || {
-                for (id, order) in work {
-                    if done.send((id, order.build())).is_err() {
-                        break;
+            let work = Arc::new(Mutex::new(work));
+            for _ in 0..THREADS {
+                let (work, done) = (Arc::clone(&work), done.clone());
+                let next = move || work.lock().unwrap_or_else(PoisonError::into_inner).recv();
+                std::thread::spawn(move || {
+                    while let Ok((id, order)) = next() {
+                        if done.send((id, order.build())).is_err() {
+                            break;
+                        }
                     }
-                }
-            });
+                });
+            }
             Self { orders, ready }
         }
 
         pub fn start(&mut self, id: PipelineId, order: Order) {
-            // поток живёт, пока жив отправитель
-            self.orders.send((id, order)).expect("поток сборки конвейеров остановился");
+            // потоки живут, пока жив отправитель
+            self.orders.send((id, order)).expect("потоки сборки конвейеров остановились");
         }
 
         pub fn take(&mut self) -> Option<(PipelineId, RenderPipeline)> {

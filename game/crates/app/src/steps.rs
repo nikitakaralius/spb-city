@@ -90,23 +90,19 @@ pub fn after_frame(world: &mut World, stage: &mut Stage, dt: f64) {
     in_order!(draw_over(world, stage, dt): Weapon, Battle, Net, Screen);
 }
 
+/// Складывает ответы всех частей.
+macro_rules! sum_of {
+    ($hook:ident $arguments:tt: $($part:ident),+ $(,)?) => {
+        0 $(+ <$part as Part>::$hook $arguments)+
+    };
+}
+
 pub fn left(world: &World, stage: &Stage) -> usize {
-    let order: [fn(&World, &Stage) -> usize; 13] = [
-        Town::left,
-        Sights::left,
-        Outdoors::left,
-        Player::left,
-        Car::left,
-        Streets::left,
-        People::left,
-        Weapon::left,
-        Police::left,
-        Battle::left,
-        Net::left,
-        Sound::left,
-        Screen::left,
-    ];
-    order.iter().map(|count| count(world, stage)).sum()
+    sum_of!(left(world, stage): Town, Sights, Outdoors, Player, Car, Streets, People, Weapon, Police, Battle, Net, Sound, Screen)
+}
+
+pub fn left_to_enter(world: &World, stage: &Stage) -> usize {
+    sum_of!(left_to_enter(world, stage): Town, Sights, Outdoors, Player, Car, Streets, People, Weapon, Police, Battle, Net, Sound, Screen)
 }
 
 pub fn arrive(world: &mut World, stage: &mut Stage) {

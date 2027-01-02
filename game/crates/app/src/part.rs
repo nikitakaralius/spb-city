@@ -84,6 +84,11 @@ pub trait Part {
         0
     }
 
+    /// Сколько догрузить до входа в город: даль может доехать и на ходу.
+    fn left_to_enter(world: &World, stage: &Stage) -> usize {
+        Self::left(world, stage)
+    }
+
     /// Игрок оказался в новом месте: прежние прохожие и машины здесь ни к чему.
     fn arrive(_world: &mut World, _stage: &mut Stage) {}
 

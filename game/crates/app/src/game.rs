@@ -168,6 +168,14 @@ impl Game {
             + usize::from(self.stage.renderer.is_busy())
     }
 
+    /// Сколько догружать, пока город нельзя показать.
+    pub fn left_to_enter(&mut self) -> usize {
+        steps::left_to_enter(&self.world, &self.stage)
+            + self.patterns.left()
+            + self.stage.scene.unsent()
+            + usize::from(self.stage.renderer.is_busy())
+    }
+
     /// Шаг мира и кадр. now: миллисекунды на часах игры. false: рисовать рано, вернуться чуть позже.
     pub fn frame(&mut self, now: f64) -> bool {
         let since = self.last_frame_at.map_or(0., |last| now - last);
@@ -182,7 +190,7 @@ impl Game {
         self.govern(now, since, &scene);
         self.step(now, js::clamp(since / 1000., 0., LONGEST_STEP));
         if self.world.is_veiled {
-            self.world.left = self.left();
+            self.world.left = self.left_to_enter();
             if self.world.left == 0 && !self.world.holds_veil && !self.probe() {
                 self.lift_veil();
             }

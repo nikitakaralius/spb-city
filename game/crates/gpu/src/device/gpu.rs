@@ -409,7 +409,9 @@ impl Gpu {
         copy.slice(..).map_async(MapMode::Read, |_| {});
         self.device.poll(PollType::wait_indefinitely()).expect("видеокарта отвечает");
         let view = copy.slice(..).get_mapped_range().expect("буфер открыт на чтение");
-        view.chunks(stride as usize).flat_map(|line| &line[..row as usize]).copied().collect()
+        let mut bytes = Vec::with_capacity((row * height) as usize);
+        view.chunks(stride as usize).for_each(|line| bytes.extend_from_slice(&line[..row as usize]));
+        bytes
     }
 }
 

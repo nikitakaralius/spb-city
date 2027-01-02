@@ -61,4 +61,8 @@ impl Part for Sights {
     fn left(world: &World, _: &Stage) -> usize {
         world.sights.landmarks.left(&viewer(world))
     }
+
+    fn left_to_enter(world: &World, _: &Stage) -> usize {
+        usize::from(!world.sights.landmarks.is_shown_nearby())
+    }
 }

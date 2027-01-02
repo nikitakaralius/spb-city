@@ -285,6 +285,10 @@ impl Streamer {
         self.install_sent(scene);
     }
 
+    pub fn is_all_installed(&self) -> bool {
+        self.sending.is_empty()
+    }
+
     /// Ставит виды, которые уже в видеокарте.
     pub fn install_sent(&mut self, scene: &mut Scene) {
         let is_sent = |sending: &Sending| sending.shapes.iter().filter_map(ready).all(|geometry| scene.is_sent(geometry));
