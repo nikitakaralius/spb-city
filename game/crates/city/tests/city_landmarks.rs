@@ -10,7 +10,7 @@ use city::landmarks::city_landmarks::kit::add_stroke_text;
 use city::landmarks::city_landmarks::palace_bridge::{PalaceBridge, build_palace_bridge};
 use city::landmarks::city_landmarks::sign_text::add_sign_text;
 use city::landmarks::city_landmarks::{self as sights, is_at_new_station_site};
-use city::landmarks::{elagin_palace, konstantinovsky_palace, petrograd_monument, petrogradsky_islands, tall_masts};
+use city::landmarks::{elagin_palace, konstantinovsky_palace, lakhta_center, petrograd_monument, petrogradsky_islands, tall_masts};
 use serde::Deserialize;
 use shared::city::District;
 use shared::digest::{Dice, Digest};
@@ -134,6 +134,7 @@ fn landmarks_each_matches_old_game() {
         ("victory_square", Box::new(sights::victory_square::add_victory_square)),
         ("new_metro_sites", Box::new(sights::new_metro_sites::add_new_metro_sites)),
         ("elagin_palace", Box::new(elagin_palace::add_elagin_palace)),
+        ("lakhta_podiums", Box::new(lakhta_center::add_lakhta_podiums)),
         ("petrograd_monument", Box::new(petrograd_monument::add_petrograd_monument)),
         ("island_landmarks", Box::new(petrogradsky_islands::add_island_landmarks)),
         ("tall_masts", Box::new(tall_masts::add_tall_masts)),

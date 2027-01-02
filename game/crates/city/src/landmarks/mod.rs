@@ -10,6 +10,7 @@ pub mod historic_buildings;
 pub mod ioannovsky_convent;
 mod kit;
 pub mod konstantinovsky_palace;
+pub mod lakhta_center;
 pub mod nakhimov_school;
 pub mod petrograd_monument;
 pub mod petrogradsky_islands;
