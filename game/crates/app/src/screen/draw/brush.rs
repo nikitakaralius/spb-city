@@ -13,11 +13,23 @@ pub struct Ink {
     pub weight: u32,
     pub color: &'static str,
     pub align: TextAlign,
+    /// Сколько добавлять после каждой буквы, в долях размера.
+    pub spacing: f64,
+    /// Все цифры одной ширины: строка не дрожит, когда число меняется.
+    pub has_even_digits: bool,
 }
 
 impl Ink {
     pub const fn new(size: f64, weight: u32, color: &'static str) -> Self {
-        Self { size, weight, color, align: TextAlign::Left }
+        Self { size, weight, color, align: TextAlign::Left, spacing: 0.0, has_even_digits: false }
+    }
+
+    pub const fn spaced(self, spacing: f64) -> Self {
+        Self { spacing, ..self }
+    }
+
+    pub const fn with_even_digits(self) -> Self {
+        Self { has_even_digits: true, ..self }
     }
 
     pub const fn centered(self) -> Self {
@@ -94,16 +106,54 @@ impl Brush {
         self.canvas.set_fill_style(ink.color);
     }
 
+    /// Место каждой буквы от начала строки и ширина всей строки.
+    fn letters(&self, text: &str, ink: &Ink) -> (Vec<(String, f64)>, f64) {
+        let step = ink.spacing * ink.size;
+        let digit = if ink.has_even_digits {
+            ('0'..='9').map(|digit| self.canvas.measure_text(&digit.to_string())).fold(0.0, f64::max)
+        } else {
+            0.0
+        };
+        let (mut places, mut at, mut run) = (Vec::new(), 0.0, String::new());
+        for letter in text.chars() {
+            if ink.has_even_digits && letter.is_ascii_digit() {
+                let own = self.canvas.measure_text(&letter.to_string());
+                places.push((letter.to_string(), at + (digit - own) / 2.0));
+                at += digit + step;
+                run.clear();
+                continue;
+            }
+            let before = self.canvas.measure_text(&run);
+            run.push(letter);
+            places.push((letter.to_string(), at));
+            at += self.canvas.measure_text(&run) - before + step;
+        }
+        (places, at)
+    }
+
     pub fn width_of(&mut self, text: &str, ink: &Ink) -> f64 {
         self.take(ink);
-        self.canvas.measure_text(text)
+        if ink.spacing == 0.0 && !ink.has_even_digits { self.canvas.measure_text(text) } else { self.letters(text, ink).1 }
     }
 
     /// Строка, середина которой на высоте `y`. Возвращает ширину.
     pub fn text(&mut self, text: &str, x: f64, y: f64, ink: &Ink) -> f64 {
         self.take(ink);
-        self.canvas.fill_text(text, x, y);
-        self.canvas.measure_text(text)
+        if ink.spacing == 0.0 && !ink.has_even_digits {
+            self.canvas.fill_text(text, x, y);
+            return self.canvas.measure_text(text);
+        }
+        let (letters, width) = self.letters(text, ink);
+        let start = match ink.align {
+            TextAlign::Center => x - width / 2.0,
+            TextAlign::Right => x - width,
+            TextAlign::Left => x,
+        };
+        self.canvas.set_text_align(TextAlign::Left);
+        for (letter, at) in letters {
+            self.canvas.fill_text(&letter, start + at, y);
+        }
+        width
     }
 
     /// Строка не шире `room`: лишнее отрезается многоточием.
@@ -139,6 +189,22 @@ impl Brush {
             }
         }
         lines
+    }
+
+    /// Делит текст на строки почти равной длины, их не больше, чем нужно.
+    pub fn balance(&mut self, text: &str, room: f64, ink: &Ink) -> Vec<String> {
+        let usual = self.wrap(text, room, ink);
+        let (mut narrow, mut wide) = (0.0, room);
+        while usual.len() > 1 && wide - narrow > 1.0 {
+            let middle = f64::midpoint(narrow, wide);
+            let lines = self.wrap(text, middle, ink);
+            if lines.len() <= usual.len() && lines.iter().all(|line| self.width_of(line, ink) <= middle) {
+                wide = middle;
+            } else {
+                narrow = middle;
+            }
+        }
+        self.wrap(text, wide, ink)
     }
 
     pub fn fill(&mut self, frame: Frame, radius: f64, color: &str) {
@@ -212,7 +278,7 @@ impl KeyLook {
     pub const ACTION: Self = Self { ink: Ink::new(13.0, 700, DARK), ground: YELLOW, height: 22.0, padding: 7.0, radius: 6.0 };
     /// Серая клавиша в строке подсказок.
     pub const HINT: Self =
-        Self { ink: Ink::new(11.0, 600, WHITE), ground: "rgba(255,255,255,.16)", height: 20.0, padding: 5.0, radius: 5.0 };
+        Self { ink: Ink::new(12.0, 500, WHITE), ground: "rgba(255,255,255,.16)", height: 20.0, padding: 5.0, radius: 5.0 };
 
     pub const fn on(self, ground: &'static str) -> Self {
         Self { ground, ..self }

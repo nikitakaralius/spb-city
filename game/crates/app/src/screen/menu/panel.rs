@@ -28,6 +28,10 @@ const SOFT: &str = "rgba(255,255,255,.08)";
 const PADDING: f64 = 14.0;
 const GAP: f64 = 4.0;
 const BAR: f64 = 44.0;
+const VOLUME: f64 = 210.0;
+/// Ряд плиток с подписями в одну строку и в две.
+const LOW: f64 = 64.0;
+const TALL: f64 = 77.8;
 
 /// Значки плиток по их именам в разметке.
 static ICONS: LazyLock<HashMap<String, Icon>> = LazyLock::new(|| {
@@ -82,7 +86,7 @@ impl Face for Percent {
     }
 
     fn paint(&self, brush: &mut Brush) {
-        brush.text(&format!("{}%", self.0), 0.0, 10.0, &Ink::new(13.0, 400, WHITE));
+        brush.text(&format!("{}%", self.0), 0.0, 10.0, &Ink::new(13.0, 500, WHITE).with_even_digits());
     }
 }
 
@@ -104,7 +108,7 @@ struct Tiles<'a, 'b> {
 impl Tiles<'_, '_> {
     fn row(&mut self, [x, y]: [f64; 2], width: f64, height: f64, tiles: Vec<TileSpec>) {
         let own = (width - GAP * (tiles.len() as f64 - 1.0)) / tiles.len() as f64;
-        let is_big = height > 77.0;
+        let is_big = height > TALL;
         for (index, spec) in tiles.into_iter().enumerate() {
             let frame = Frame::new(x + index as f64 * (own + GAP), y, own, height);
             let tile = Tile {
@@ -232,7 +236,7 @@ fn put_icon(desk: &mut Desk, spots: &mut Spots<Hit>, index: usize, frame: Frame,
         icon: Some(icon),
         radius: 12.0,
         ground: Some(if is_hot { "rgba(255,255,255,.18)" } else { SOFT }),
-        ..Button::plain([frame.width, frame.height], "", Ink::new(13.0, 400, WHITE))
+        ..Button::plain([frame.width, frame.height], "", Ink::new(13.0, 500, WHITE))
     });
 }
 
@@ -257,10 +261,10 @@ fn put_volume(desk: &mut Desk, spots: &mut Spots<Hit>, frame: Frame, view: &Menu
         icon: Some(icon),
         radius: 12.0,
         ground: is_hot.then_some("rgba(255,255,255,.1)"),
-        ..Button::plain([BAR, BAR], "", Ink::new(13.0, 400, WHITE))
+        ..Button::plain([BAR, BAR], "", Ink::new(13.0, 500, WHITE))
     });
-    let slider = Frame::new(frame.x + BAR + 6.0, frame.y + 9.0, frame.width - BAR - 58.0, 26.0);
-    desk.put("menu-loud", Slider { width: slider.width, part: view.volume }, Place::new(slider.x, slider.y, [0.0, 0.0]));
+    let slider = Frame::new(frame.x + BAR + 6.0, frame.y + 9.0, frame.width - BAR - 56.0, 26.0);
+    desk.put("menu-loud", Slider { width: slider.width, part: view.volume, knob: 18.0 }, Place::new(slider.x, slider.y, [0.0, 0.0]));
     spots.add(Frame { y: frame.y, height: frame.height, ..slider }, Hit::Volume(slider));
     desk.put("menu-percent", Percent(round(view.volume * 100.0) as u32), Place::new(slider.right() + 6.0, frame.y + 12.0, [0.0, 0.0]));
 }
@@ -276,7 +280,7 @@ fn show_city(desk: &mut Desk, spots: &mut Spots<Hit>, search: &mut SearchBox, gr
     let inner = width - PADDING * 2.0;
     let keys = KeyRows { tips: legend(&view.situation), room: inner, gap: 16.0, is_single: false };
     let keys_height = keys.size(desk.ruler())[1];
-    let rows = [78.0, 64.0, 76.0, 76.0, 64.0];
+    let rows = [78.0, LOW, TALL, TALL, LOW];
     let full = PADDING * 2.0 + BAR + rows.iter().map(|row| row + 21.0).sum::<f64>() + 23.0 + keys_height;
     let is_searching = search.typing.is_focused;
     let room = (page[1] - 32.0).min(full) - PADDING * 2.0 - BAR - 6.0;
@@ -286,7 +290,7 @@ fn show_city(desk: &mut Desk, spots: &mut Spots<Hit>, search: &mut SearchBox, gr
     spots.add(menu, Hit::Nothing);
 
     let (left, top) = (menu.x + PADDING, menu.y + PADDING);
-    let volume = Frame::new(menu.right() - PADDING - BAR * 2.0 - 16.0 - 220.0, top, 220.0, BAR);
+    let volume = Frame::new(menu.right() - PADDING - BAR * 2.0 - 16.0 - VOLUME, top, VOLUME, BAR);
     let list = "rgba(255,255,255,.06)";
     let look = BoxLook { at: [left, top], width: volume.x - 8.0 - left, list_width: inner, field: SOFT, list, room };
     search.show(desk, spots, ground, &look, (Hit::Search, Hit::Result));

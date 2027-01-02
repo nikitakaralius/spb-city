@@ -15,6 +15,7 @@ use render::stage::Stage;
 use std::rc::Rc;
 use world::props::greenery::{GreenMoment, Greenery, TownLand};
 use world::town::{BuiltTile, LocalDetails, Machine, Site, StreamMoment, TileBuilder, TileGuest, Town as Tiles, TownTile};
+use world::traffic::drawing::VehicleMeshes;
 
 /// Раз в столько кадров туман узнаёт, докуда построен город.
 const REACH_STEP: u64 = 20;
@@ -103,6 +104,7 @@ impl Part for Town {
         if can_be_full && !around.has_right_walls(&scene.graphics) {
             around.upgrade_walls(scene);
             Tiles::upgrade_ground(scene);
+            VehicleMeshes::upgrade_cars(scene);
         }
         around.collect(&mut **builder);
         let site = &mut Site { scene, ground, guest: &mut Guests { greenery, car: &mut car.tiles } };

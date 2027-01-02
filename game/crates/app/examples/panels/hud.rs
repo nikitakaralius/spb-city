@@ -37,7 +37,7 @@ pub fn shoot(gallery: &mut Gallery, wanted: &str) {
     let is_wanted = |name: &str| name.contains(wanted);
     if is_wanted("weapon") {
         let hud = armed();
-        gallery.shoot("weapon", PAGE, 2.0, 0.0, |desk| weapon::show(desk, &hud, false));
+        gallery.shoot("weapon", PAGE, 2.0, 0.0, |desk| weapon::show(desk, &hud, weapon::Cover { has_list: true, has_finds: true }));
     }
     if is_wanted("fight") {
         let mut mark = KillMark::default();

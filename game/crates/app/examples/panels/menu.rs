@@ -76,12 +76,12 @@ pub fn shoot(gallery: &mut Gallery, wanted: &str) {
             [("tips-walk", PlayerMode::Walk, 1600.0), ("tips-car", PlayerMode::Car, 1600.0), ("tips-narrow", PlayerMode::Walk, 900.0)];
         for (name, mode, width) in places {
             gallery.shoot(name, [width, 300.0], 1.0, 5000.0, |desk| {
-                tips::show(desk, &situation(mode, false));
+                tips::show(desk, &situation(mode, false), false);
             });
         }
     }
     if is_wanted("graphics") {
-        let news = FrameNews { fps: 118.0, frame: 8.4, processor: 2.3, size: [2800, 1800], card: "Apple M4 Pro".into() };
+        let news = FrameNews { fps: 118.0, frame: 8.4, processor: 2.3, triangles: 1.4e6, calls: 391, size: [2800, 1800], card: "Apple M4 Pro".into() };
         for (name, down) in [("graphics", 0.0), ("graphics-end", 5000.0)] {
             let mut settings = GraphicsPanel::default();
             gallery.shoot(name, PAGE, 1.0, 5000.0, |desk| {

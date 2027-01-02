@@ -15,6 +15,7 @@ use shared::math::{Depth, Mat4, Quat, Vec3};
 use shared::motion::PlayerMode;
 use shared::view::CameraMatrices;
 use world::physics::ground::CityGround;
+use world::sights::labels::Labels;
 
 use crate::gallery::Gallery;
 
@@ -75,10 +76,10 @@ pub fn shoot(gallery: &mut Gallery, wanted: &str) {
             world: Mat4::compose(Vec3::new(-200.0, 260.0, 1400.0), Quat::default(), Vec3::ONE),
             projection: Mat4::perspective([-0.08, 0.08, 0.05, -0.05], 0.1, 30000.0, Depth::Symmetric),
         };
-        let mut labels = LandmarkLabels::default();
+        let (mut labels, mut names) = (LandmarkLabels::default(), Labels::default());
         // имена проявляются не сразу
         for now in [1000.0, 1100.0, 1200.0, 1300.0] {
-            gallery.shoot("landmarks", [1280.0, 800.0], 1.0, now, |desk| labels.show(desk, &camera, PlayerMode::Fly, true));
+            gallery.shoot("landmarks", [1280.0, 800.0], 1.0, now, |desk| labels.show(desk, &mut names, &camera, PlayerMode::Fly, true));
         }
     }
 }

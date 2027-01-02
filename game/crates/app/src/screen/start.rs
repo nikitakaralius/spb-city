@@ -50,19 +50,25 @@ struct Title {
     size: f64,
 }
 
+impl Title {
+    const fn ink(&self) -> Ink {
+        Ink::new(self.size, 750, WHITE).spaced(-0.045)
+    }
+}
+
 impl Face for Title {
     const SHADOW: Option<Shadow> = Some(Shadow { down: 4.0, blur: 40.0, strength: 0.35 });
 
     fn size(&self, ruler: &mut Brush) -> [f64; 2] {
-        [ruler.width_of(self.text, &Ink::new(self.size, 750, WHITE)), self.size * 1.3]
+        [ruler.width_of(self.text, &self.ink()), self.size * 1.3]
     }
 
     fn paint(&self, brush: &mut Brush) {
-        brush.text(self.text, 0.0, self.size * 0.65, &Ink::new(self.size, 750, WHITE));
+        brush.text(self.text, 0.0, self.size * 0.65, &self.ink());
     }
 }
 
-/// Слова по середине, в несколько строк, если не влезли.
+/// Слова по середине, в несколько почти равных строк, если не влезли.
 #[derive(Clone, PartialEq)]
 struct Words {
     text: String,
@@ -71,15 +77,13 @@ struct Words {
 }
 
 impl Face for Words {
-    const SHADOW: Option<Shadow> = Some(Shadow::TEXT);
-
     fn size(&self, ruler: &mut Brush) -> [f64; 2] {
-        [self.room, ruler.wrap(&self.text, self.room, &self.ink).len() as f64 * self.ink.size * 1.4]
+        [self.room, ruler.wrap(&self.text, self.room, &self.ink).len() as f64 * self.ink.size * 1.35]
     }
 
     fn paint(&self, brush: &mut Brush) {
-        for (row, line) in brush.wrap(&self.text, self.room, &self.ink).iter().enumerate() {
-            brush.text(line, self.room / 2.0, (row as f64 + 0.5) * self.ink.size * 1.4, &self.ink.centered());
+        for (row, line) in brush.balance(&self.text, self.room, &self.ink).iter().enumerate() {
+            brush.text(line, self.room / 2.0, (row as f64 + 0.5) * self.ink.size * 1.35, &self.ink.centered());
         }
     }
 }
@@ -224,7 +228,7 @@ pub fn show(desk: &mut Desk, spots: &mut Spots<Hit>, nickname: &Typing, view: &S
     let middle = page[0] / 2.0;
     let mut bottom = page[1] * 0.91;
     if let Some((part, words)) = &view.loading {
-        let text = Words { text: words.clone(), ink: Ink::new(14.0, 400, WHITE), room: 400.0 };
+        let text = Words { text: words.clone(), ink: Ink::new(14.0, 500, WHITE), room: 400.0 };
         bottom = desk.put("start-words", text, Place::new(middle, bottom, [0.5, 1.0])).y - 10.0;
         let glint = (desk.now / 1300.0).fract();
         let progress = Progress { width: 320.0, part: *part, glint };
@@ -241,7 +245,7 @@ pub fn show(desk: &mut Desk, spots: &mut Spots<Hit>, nickname: &Typing, view: &S
         };
         entries.extend(view.way_back.iter().map(|title| (entry(title, "", false), Hit::Return)));
         bottom = put_entries(desk, spots, bottom, entries) - 14.0;
-        if !(view.is_battle && view.is_alone) {
+        if !view.is_alone {
             let field = Nickname {
                 text: nickname.text.clone(),
                 is_focused: nickname.is_focused,
@@ -259,7 +263,7 @@ pub fn show(desk: &mut Desk, spots: &mut Spots<Hit>, nickname: &Typing, view: &S
         (true, true) => ("Батл-рояль", "Бой идёт по сети, а сейчас она выключена. По городу можно гулять и без неё"),
     };
     let about = if cfg!(target_arch = "wasm32") { about } else { about.trim_end_matches(" прямо в браузере") };
-    let words = Words { text: about.to_owned(), ink: Ink::new(18.0, 400, WHITE), room: 612.0_f64.min(page[0] - 40.0) };
+    let words = Words { text: about.to_owned(), ink: Ink::new(18.0, 500, WHITE), room: 612.0_f64.min(page[0] - 40.0) };
     bottom = desk.put("start-about", words, Place::new(middle, bottom - 24.0, [0.5, 1.0])).y;
     let size = (page[0] * 0.11).clamp(54.0, 150.0);
     desk.put("start-title", Title { text: title, size }, Place::new(middle, bottom - 6.0, [0.5, 1.0]));

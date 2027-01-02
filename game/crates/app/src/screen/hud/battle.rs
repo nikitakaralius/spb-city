@@ -127,7 +127,7 @@ struct TableFace {
 }
 
 const HEADING: Ink = Ink::new(14.0, 600, "rgba(255,255,255,.8)");
-const SMALL: Ink = Ink::new(13.0, 400, "rgba(255,255,255,.75)");
+const SMALL: Ink = Ink::new(13.0, 500, "rgba(255,255,255,.75)");
 
 impl TableFace {
     const fn number(is_main: bool) -> Ink {
@@ -343,9 +343,9 @@ struct Sheet {
 
 impl Sheet {
     const HEADING: Ink = Ink::new(17.0, 600, "rgba(255,255,255,.8)");
-    const TEXT: Ink = Ink::new(17.0, 400, "rgba(255,255,255,.85)");
+    const TEXT: Ink = Ink::new(17.0, 500, "rgba(255,255,255,.85)");
     const VALUE: Ink = Ink::new(22.0, 700, WHITE);
-    const LABEL: Ink = Ink::new(14.0, 400, "rgba(255,255,255,.7)");
+    const LABEL: Ink = Ink::new(14.0, 500, "rgba(255,255,255,.7)");
 
     const fn big(&self) -> Ink {
         if self.is_victory { Ink::new(72.0, 750, YELLOW) } else { Ink::new(52.0, 750, WHITE) }

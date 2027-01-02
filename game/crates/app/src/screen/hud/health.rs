@@ -83,7 +83,7 @@ impl Face for DeathFace {
         let [width, height] = self.page;
         brush.fill(Frame::new(0.0, 0.0, width, height), 0.0, "#0b0c0e");
         brush.text("Вы погибли", width / 2.0, height / 2.0 - 15.0, &Ink::new(40.0, 700, WHITE).centered());
-        brush.text(&self.cause, width / 2.0, height / 2.0 + 27.0, &Ink::new(16.0, 400, "rgba(255,255,255,.7)").centered());
+        brush.text(&self.cause, width / 2.0, height / 2.0 + 27.0, &Ink::new(16.0, 500, "rgba(255,255,255,.7)").centered());
     }
 }
 

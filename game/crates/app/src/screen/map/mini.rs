@@ -112,6 +112,11 @@ pub struct MiniMap {
 }
 
 impl MiniMap {
+    /// Сколько места занимает миникарта.
+    pub const fn width(view: &MiniView) -> f64 {
+        if view.is_battle { BATTLE_WIDTH } else { CITY_WIDTH }
+    }
+
     fn back(&mut self, studio: &Studio, ground: &CityGround, view: &MiniView, size: f64, scale: f64) -> &Back {
         let side = if view.is_battle { round(size * 1.6) } else { CITY_BACK };
         let is_fit = self.back.as_ref().is_some_and(|back| {
@@ -167,7 +172,7 @@ impl MiniMap {
 
     /// Ставит миникарту левым нижним углом в точку. Возвращает её место: нажатие открывает карту города.
     pub fn show(&mut self, desk: &mut Desk, [x, bottom]: [f64; 2], ground: &CityGround, view: &MiniView, marks: Marks) -> Frame {
-        let width = if view.is_battle { BATTLE_WIDTH } else { CITY_WIDTH };
+        let width = Self::width(view);
         let pause = if view.is_battle { BATTLE_PAUSE } else { CITY_PAUSE };
         if self.shown.is_none() || desk.now - self.painted_at > pause || desk.now < self.painted_at {
             self.painted_at = desk.now;

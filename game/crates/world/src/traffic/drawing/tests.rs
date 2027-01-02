@@ -190,3 +190,22 @@ fn hide_shown_cars_turns_their_meshes_off() {
     assert!(was_on);
     assert!(!is_any_on(&scene));
 }
+
+#[test]
+fn upgrade_cars_replaces_light_shader_of_every_copy() {
+    // Arrange
+    let mut scene = bare_scene(false);
+    let meshes = VehicleMeshes::new(&mut scene, &VehicleDrawing::new());
+    let is_light = |scene: &Scene| {
+        let materials = meshes.pools.iter().map(|copies| scene.meshes[copies.mesh].main);
+        materials.map(|material| scene.store[material].fragment().contains("#define LITE\n")).collect::<Vec<_>>()
+    };
+    let was_light = is_light(&scene);
+
+    // Act
+    VehicleMeshes::upgrade_cars(&mut scene);
+
+    // Assert
+    assert!(was_light.iter().all(|is_light| *is_light));
+    assert!(!is_light(&scene).contains(&true));
+}

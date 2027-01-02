@@ -6,7 +6,7 @@ use crate::screen::desk::Desk;
 use crate::screen::draw::{Brush, Frame, Ink, KeyLook};
 use crate::screen::layer::{Face, Place};
 
-const INK: Ink = Ink::new(12.0, 400, "#dfe3e7");
+const INK: Ink = Ink::new(12.0, 500, "#dfe3e7");
 const ROW: f64 = 27.0;
 const TIP_KEYS: usize = 5;
 /// Ходьбу и мышь знает каждый, а у E своя кнопка на экране.
@@ -213,21 +213,57 @@ struct More {
     details: &'static str,
 }
 
-const MORE_KEY: KeyLook = KeyLook { ink: Ink::new(12.0, 700, "#14171a"), ..KeyLook::ACTION };
+const MORE_KEY: KeyLook = KeyLook { ink: Ink::new(12.0, 700, "#14171a"), padding: 8.0, ..KeyLook::ACTION };
+
+impl More {
+    const HEIGHT: f64 = 22.0;
+}
+
+/// Расходящееся жёлтое кольцо вокруг клавиши: меню ещё ни разу не открывали.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Call {
+    key: f64,
+    /// Доля одного круга.
+    part: f64,
+}
+
+impl Call {
+    const PERIOD: f64 = 1800.0;
+    const REACH: f64 = 9.0;
+
+    fn at(now: f64, key: f64) -> Self {
+        let part = (now / Self::PERIOD).fract() / 0.7;
+        Self { key, part: 1.0 - (1.0 - part.min(1.0)).powi(2) }
+    }
+}
+
+impl Face for Call {
+    fn size(&self, _: &mut Brush) -> [f64; 2] {
+        [self.key + Self::REACH * 2.0, More::HEIGHT + Self::REACH * 2.0]
+    }
+
+    fn paint(&self, brush: &mut Brush) {
+        let spread = Self::REACH * self.part;
+        let key = Frame::new(Self::REACH, Self::REACH, self.key, More::HEIGHT);
+        brush.canvas.set_global_alpha(0.7 * (1.0 - self.part));
+        brush.border(key.shrunk(-spread), 6.0 + spread, spread, "#ffce54");
+        brush.canvas.set_global_alpha(1.0);
+    }
+}
 
 impl Face for More {
     fn size(&self, ruler: &mut Brush) -> [f64; 2] {
         let key = ruler.key_width("Tab", &MORE_KEY) + 9.0;
-        let details = ruler.width_of(self.details, &Ink::new(12.0, 400, "#fff"));
+        let details = ruler.width_of(self.details, &Ink::new(12.0, 500, "#fff"));
         let title = ruler.width_of(self.title, &Ink::new(13.0, 650, "#fff"));
-        [key + title + if details > 0.0 { details + 9.0 } else { 0.0 }, 22.0]
+        [key + title + if details > 0.0 { details + 9.0 } else { 0.0 }, Self::HEIGHT]
     }
 
     fn paint(&self, brush: &mut Brush) {
         let x = brush.key("Tab", 0.0, 11.0, &MORE_KEY) + 9.0;
         let x = x + brush.text(self.title, x, 11.0, &Ink::new(13.0, 650, "#fff")) + 9.0;
         brush.canvas.set_global_alpha(0.75);
-        brush.text(self.details, x, 11.0, &Ink::new(12.0, 400, "#fff"));
+        brush.text(self.details, x, 11.0, &Ink::new(12.0, 500, "#fff"));
         brush.canvas.set_global_alpha(1.0);
     }
 }
@@ -246,7 +282,7 @@ impl Face for TipsGround {
 }
 
 /// Подсказка внизу экрана: как открыть меню и главные клавиши.
-pub fn show(desk: &mut Desk, now: &Situation) -> Frame {
+pub fn show(desk: &mut Desk, now: &Situation, is_calling: bool) -> Frame {
     let more = if now.is_battle {
         More { title: "Меню", details: "" }
     } else {
@@ -254,17 +290,26 @@ pub fn show(desk: &mut Desk, now: &Situation) -> Frame {
     };
     let page = [desk.width(), desk.height()];
     let [more_width, more_height] = more.size(desk.ruler());
+    let key_width = desk.ruler().key_width("Tab", &MORE_KEY);
+    let call = move |desk: &mut Desk, more: Frame| {
+        let call = Call::at(desk.now, key_width);
+        if is_calling && call.part > 0.0 && call.part < 1.0 {
+            desk.put("tips-call", call, Place::new(more.x - Call::REACH, more.y - Call::REACH, [0.0, 0.0]));
+        }
+    };
     if page[0] <= 1180.0 {
         let size = [more_width + 24.0, more_height + 16.0];
         let frame = desk.put("tips-ground", TipsGround(size), Place::new(page[0] - 24.0, 20.0, [1.0, 0.0]));
-        desk.put("tips-more", more, Place::new(frame.center()[0], frame.center()[1], [0.5, 0.5]));
+        let more = desk.put("tips-more", more, Place::new(frame.center()[0], frame.center()[1], [0.5, 0.5]));
+        call(desk, more);
         return frame;
     }
     let keys = KeyRows { tips: short(now), room: (page[0] - 770.0).min(640.0) - 28.0, gap: 12.0, is_single: true };
     let [keys_width, keys_height] = keys.size(desk.ruler());
-    let size = [more_width.max(keys_width) + 28.0 + 18.0, 12.0 + more_height + 14.0 + keys_height + 11.0];
+    let size = [(more_width + 18.0).max(keys_width) + 28.0, 12.0 + more_height + 14.0 + keys_height + 11.0];
     let frame = desk.put("tips-ground", TipsGround(size), Place::new(page[0] / 2.0, page[1] - 24.0, [0.5, 1.0]));
-    desk.put("tips-more", more, Place::new(page[0] / 2.0, frame.y + 12.0, [0.5, 0.0]));
+    let more = desk.put("tips-more", more, Place::new(page[0] / 2.0, frame.y + 12.0, [0.5, 0.0]));
+    call(desk, more);
     desk.put("tips-keys", keys, Place::new(page[0] / 2.0, frame.bottom() - 11.0, [0.5, 1.0]));
     frame
 }

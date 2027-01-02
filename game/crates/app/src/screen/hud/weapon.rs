@@ -50,7 +50,7 @@ impl AmmoFace {
     fn inks(&self) -> [Ink; 2] {
         let loaded = if self.0.is_low() { ORANGE } else { WHITE };
         let reserve = if self.0.is_out() { ORANGE } else { "rgba(255,255,255,.7)" };
-        [Ink::new(38.0, 700, loaded), RESERVE.colored(reserve)]
+        [Ink::new(38.0, 700, loaded).spaced(-0.02).with_even_digits(), RESERVE.colored(reserve).with_even_digits()]
     }
 
     fn texts(&self) -> [String; 2] {
@@ -124,7 +124,7 @@ struct KitsFace {
 }
 
 impl KitsFace {
-    const COUNT: Ink = Ink::new(17.0, 700, WHITE);
+    const COUNT: Ink = Ink::new(17.0, 700, WHITE).with_even_digits();
 
     const fn key(&self) -> KeyLook {
         let ground = if self.is_offered { GREEN } else { WHITE };
@@ -208,15 +208,23 @@ fn show_arms(desk: &mut Desk, hud: &Hud, list: &ArmsList) {
     }
 }
 
-/// Оружие целиком. `is_open`: игрок в меню, метка ящика и находка прячутся.
-pub fn show(desk: &mut Desk, hud: &Hud, is_open: bool) {
+/// Что из оружия видно рядом с открытыми окнами.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Cover {
+    /// Список оружия и патроны.
+    pub has_list: bool,
+    /// Метка ящика и находка под рукой.
+    pub has_finds: bool,
+}
+
+pub fn show(desk: &mut Desk, hud: &Hud, cover: Cover) {
     if hud.is_armed && hud.crosshair.opacity > 0.0 {
         show_crosshair(desk, hud.crosshair.opacity, hud.crosshair.gap);
     }
-    if let Some(list) = &hud.arms {
+    if let Some(list) = hud.arms.as_ref().filter(|_| cover.has_list) {
         show_arms(desk, hud, list);
     }
-    if is_open {
+    if !cover.has_finds {
         return;
     }
     if let Some(mark) = &hud.mark {

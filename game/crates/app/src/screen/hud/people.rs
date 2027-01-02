@@ -104,7 +104,7 @@ impl Online {
     }
 }
 
-const ONLINE: Ink = Ink::new(13.0, 400, WHITE);
+const ONLINE: Ink = Ink::new(13.0, 500, WHITE);
 const ONLINE_KEY: KeyLook =
     KeyLook { ink: Ink::new(11.0, 600, WHITE), ground: "rgba(255,255,255,.22)", height: 18.0, padding: 5.0, radius: 5.0 };
 

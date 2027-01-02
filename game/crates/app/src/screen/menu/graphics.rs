@@ -21,9 +21,11 @@ const SOFT: &str = "rgba(255,255,255,.1)";
 const HOT: &str = "rgba(255,255,255,.12)";
 const PALE: &str = "#c3c8cd";
 const HEAVY: &str = "#ff8a4c";
-const OPTION: Ink = Ink::new(13.0, 400, WHITE);
-const TITLE: Ink = Ink::new(14.0, 400, WHITE);
-const FOOTER: f64 = 78.0;
+const OPTION: Ink = Ink::new(13.0, 500, WHITE);
+const TITLE: Ink = Ink::new(14.0, 500, WHITE);
+const FOOTER: f64 = 77.25;
+/// Отсюда начинается список: выше заголовок, наборы и состояние.
+const HEADER: f64 = 141.0;
 
 /// Значок из исходника панели: его линия записана между `makeSvgIcon('` и кавычкой.
 fn source_icon(name: &str) -> Icon {
@@ -44,6 +46,9 @@ pub struct FrameNews {
     pub frame: f64,
     pub processor: f64,
     pub size: [u32; 2],
+    /// Сколько нарисовано за кадр.
+    pub triangles: f64,
+    pub calls: u32,
     pub card: String,
 }
 
@@ -147,7 +152,7 @@ impl Row {
         let rows = options.len().div_ceil(columns) as f64;
         let usual = widths.iter().sum::<f64>() + 2.0 * (options.len() as f64 - 1.0) + 6.0;
         let own = if is_wide { ROOM } else { usual };
-        let top = if is_wide { 33.0 } else { 2.5 };
+        let top = if is_wide { 33.0 } else { 4.0 };
         let group = Frame::new(ROOM - own, top, own, rows * 31.0 + 4.0);
         let extra = if rows > 1.0 { 0.0 } else { (own - usual) / options.len() as f64 };
         let mut x = group.x + 3.0;
@@ -161,9 +166,9 @@ impl Row {
             places.push(Frame::new(x, group.y + 3.0 + (index / columns) as f64 * 31.0, width, 29.0));
             x += width + 2.0;
         }
-        let title_line = if is_wide { 16.0 } else { 20.0 };
+        let title_line = if is_wide { 16.0 } else { 21.5 };
         RowPlan {
-            height: if is_wide { group.bottom() + 4.0 } else { 40.0 },
+            height: group.bottom() + 4.0,
             title: title_line,
             undo: Frame::new(title + 6.0, title_line - 12.0, 24.0, 24.0),
             group,
@@ -194,7 +199,7 @@ impl Face for Row {
             if self.setting.heavy_from().is_some() {
                 brush.disc([written + 9.0, plan.title], 3.0, HEAVY);
             }
-            brush.text(&self.text, ROOM, 20.0, &TITLE.right());
+            brush.text(&self.text, ROOM, 20.0, &TITLE.with_even_digits().right());
             brush.canvas.restore();
             return;
         }
@@ -263,7 +268,7 @@ impl GraphicsPanel {
     fn show_levels(desk: &mut Desk, spots: &mut Spots<Hit>, [x, y]: [f64; 2], graphics: &Graphics) {
         let width = WIDTH - 28.0;
         desk.put("graphics-levels", Strip([width, 42.0]), Place::new(x + 14.0, y, [0.0, 0.0]));
-        let own = (width - 6.0 - 8.0) / 5.0;
+        let mut places = Vec::new();
         for index in 0..=LEVEL_NAMES.len() {
             let level = index.checked_sub(1);
             let name = level.map_or("авто", |level| LEVEL_NAMES[level]);
@@ -272,11 +277,20 @@ impl GraphicsPanel {
                 .enumerate()
                 .flat_map(|(at, letter)| if at == 0 { letter.to_uppercase().collect() } else { vec![letter] })
                 .collect();
+            places.push((level, name));
+        }
+        let ink = Ink::new(14.0, 600, WHITE);
+        let texts: Vec<f64> = places.iter().map(|(_, name)| desk.ruler().width_of(name, &ink) + 8.0).collect();
+        let spare = (width - 6.0 - 2.0 * (texts.len() as f64 - 1.0) - texts.iter().sum::<f64>()) / texts.len() as f64;
+        let mut left = x + 17.0;
+        for (index, ((level, name), text)) in places.into_iter().zip(texts).enumerate() {
+            let own = text + spare;
             let is_on = level.map_or(graphics.is_auto, |level| !graphics.is_auto && level == graphics.requested);
-            let frame = Frame::new(x + 17.0 + index as f64 * (own + 2.0), y + 3.0, own, 36.0);
+            let frame = Frame::new(left, y + 3.0, own, 36.0);
+            left += own + 2.0;
             put_button(desk, spots, ("graphics-level", index), frame, Some(Hit::Do(Command::Quality(level))), |is_hot| Button {
                 ground: if is_on { Some(WHITE) } else { is_hot.then_some(HOT) },
-                ..Button::plain([own, 36.0], name, Ink::new(14.0, 600, if is_on { DARK } else { WHITE }))
+                ..Button::plain([own, 36.0], name, ink.colored(if is_on { DARK } else { WHITE }))
             });
         }
     }
@@ -297,11 +311,11 @@ impl GraphicsPanel {
             if group != Some(own) {
                 group = Some(own);
                 y += 16.0;
-                if let Some(seen) = Seen::of(list, y, 20.0) {
+                if let Some(seen) = Seen::of(list, y, 17.55) {
                     let line = Line { text: own.label().to_owned(), ink: Ink::new(13.0, 600, YELLOW), room: ROOM, has_dot: false, seen };
                     desk.put_one("graphics-group", index, line, Place::new(list.x, y, [0.0, 0.0]));
                 }
-                y += 24.0;
+                y += 21.55;
             }
             let mut row = Self::row_of(setting, settings);
             let plan = row.plan(desk.ruler());
@@ -329,7 +343,7 @@ impl GraphicsPanel {
                         desk.put_one(
                             "graphics-slider",
                             index,
-                            Slider { width: frame.width, part },
+                            Slider { width: frame.width, part, knob: Slider::KNOB },
                             Place::new(frame.x, frame.y, [0.0, 0.0]),
                         );
                     }
@@ -342,7 +356,7 @@ impl GraphicsPanel {
         if let Some(seen) = Seen::of(list, y, 19.0) {
             let line =
                 Line {
-                    text: "заметно грузит видеокарту".to_owned(), ink: Ink::new(12.5, 400, PALE), room: ROOM, has_dot: true, seen
+                    text: "заметно грузит видеокарту".to_owned(), ink: Ink::new(12.5, 500, PALE), room: ROOM, has_dot: true, seen
                 };
             desk.put("graphics-heavy", line, Place::new(list.x, y, [0.0, 0.0]));
         }
@@ -359,58 +373,99 @@ impl GraphicsPanel {
         let title =
             Line { text: "Графика".to_owned(), ink: Ink::new(18.0, 650, WHITE), room: 120.0, has_dot: false, seen: Seen::ALL };
         desk.put("graphics-title", title, at(16.0, 18.0));
-        let hide = Frame::new(panel.right() - 48.0 - 8.0 - 150.0, panel.y + 14.0, 150.0, 34.0);
+        let ink = Ink::new(14.0, 500, "#e4e7ea");
+        let wide = desk.ruler().width_of("Убрать кнопки", &ink) + desk.ruler().width_of("H", &ink) + 27.0;
+        let hide = Frame::new(panel.right() - 48.0 - 8.0 - wide, panel.y + 14.0, wide, 34.0);
         put_button(desk, spots, ("graphics-hide", 0), hide, Some(Hit::Hide), |is_hot| Button {
             key: "H",
             ground: is_hot.then_some(HOT),
-            ..Button::plain([150.0, 34.0], "Убрать кнопки", Ink::new(14.0, 400, "#e4e7ea"))
+            ..Button::plain([wide, 34.0], "Убрать кнопки", ink)
         });
         let close = Frame::new(panel.right() - 48.0, panel.y + 12.0, 38.0, 38.0);
         put_button(desk, spots, ("graphics-close", 0), close, Some(Hit::Graphics), |is_hot| Button {
             icon: Some(CLOSE.clone()),
             ground: is_hot.then_some(HOT),
-            ..Button::plain([38.0, 38.0], "", Ink::new(14.0, 400, WHITE))
+            ..Button::plain([38.0, 38.0], "", Ink::new(14.0, 500, WHITE))
         });
         Self::show_levels(desk, spots, [panel.x, panel.y + 58.0], graphics);
 
         let changed = Setting::all().filter(|setting| graphics.settings.is_chosen(*setting)).count();
         let mut state = if graphics.is_auto {
-            format!("Город сам подбирает. Сейчас {}", LEVEL_NAMES[graphics.requested])
+            format!("Город · Город сам подбирает. Сейчас {}", LEVEL_NAMES[graphics.requested])
         } else {
-            format!("Набор: {}", LEVEL_NAMES[graphics.requested])
+            format!("Город · Набор: {}", LEVEL_NAMES[graphics.requested])
         };
         if changed > 0 {
             state += &format!(", {changed} {}", plural(changed, ["пункт изменён", "пункта изменено", "пунктов изменено"]));
         }
         let room = if changed > 0 { ROOM - 104.0 } else { ROOM };
-        let ink = Ink::new(13.0, 400, PALE);
+        let ink = Ink::new(13.0, 500, PALE);
         let lines = desk.ruler().wrap(&state, room, &ink);
-        let top = if lines.len() > 1 { 105.0 } else { 113.0 };
+        let top = if lines.len() > 1 { 105.0 } else { 113.25 };
         for (index, text) in lines.into_iter().enumerate() {
             let line = Line { text, ink, room, has_dot: false, seen: Seen::ALL };
             desk.put_one("graphics-state", index, line, at(LEFT, top + index as f64 * 17.0));
         }
         if changed > 0 {
-            let reset = Frame::new(panel.right() - 14.0 - 100.0, panel.y + 106.0, 100.0, 34.0);
+            let ink = Ink::new(13.0, 500, "#e4e7ea");
+            let wide = desk.ruler().width_of("Сбросить всё", &ink) + 20.0;
+            let reset = Frame::new(panel.right() - 14.0 - wide, panel.y + 106.0, wide, 34.0);
             put_button(desk, spots, ("graphics-reset", 0), reset, Some(Hit::Do(Command::ResetSettings)), |is_hot| Button {
                 ground: is_hot.then_some(HOT),
-                ..Button::plain([100.0, 34.0], "Сбросить всё", Ink::new(13.0, 400, "#e4e7ea"))
+                ..Button::plain([wide, 34.0], "Сбросить всё", ink)
             });
         }
-        desk.put_one("graphics-rule", 0, Hairline, at(0.0, 146.0));
-        let list = Frame::new(panel.x + LEFT, panel.y + 147.0, ROOM, panel.height - 147.0 - FOOTER);
+        desk.put_one("graphics-rule", 0, Hairline, at(0.0, HEADER - 1.0));
+        let list = Frame::new(panel.x + LEFT, panel.y + HEADER, ROOM, panel.height - HEADER - FOOTER);
         self.show_list(desk, spots, list, &graphics.settings);
         desk.put_one("graphics-rule", 1, Hairline, at(0.0, panel.height - FOOTER));
-        let [width, height] = news.size;
-        let lines = [
-            format!("{} к/с, кадр {} мс, процессор {}", round(news.fps), russian(news.frame, 1), russian(news.processor, 1)),
-            format!("{width}×{height} точек"),
-            news.card.clone(),
-        ];
-        for (index, text) in lines.into_iter().enumerate() {
-            let line = Line { text, ink: Ink::new(12.5, 400, PALE), room: ROOM, has_dot: false, seen: Seen::ALL };
-            desk.put_one("graphics-news", index, line, at(LEFT, panel.height - FOOTER + 9.0 + index as f64 * 19.0));
+        for (index, parts) in news.lines().into_iter().enumerate() {
+            desk.put_one("graphics-news", index, NewsLine(parts), at(LEFT, panel.height - FOOTER + 10.0 + index as f64 * 18.75));
         }
+    }
+}
+
+/// Строка подвала: слова и яркие числа вперемешку.
+#[derive(Clone, Debug, PartialEq)]
+struct NewsLine(Vec<(String, bool)>);
+
+impl Face for NewsLine {
+    fn size(&self, _: &mut Brush) -> [f64; 2] {
+        [ROOM, 18.75]
+    }
+
+    fn paint(&self, brush: &mut Brush) {
+        brush.clip(Frame::new(0.0, 0.0, ROOM, 18.75), 0.0);
+        let mut x = 0.0;
+        for (text, is_number) in &self.0 {
+            let ink = if *is_number { Ink::new(12.5, 600, WHITE) } else { Ink::new(12.5, 500, PALE) };
+            x += brush.text(text, x, 9.375, &ink.with_even_digits());
+        }
+        brush.canvas.restore();
+    }
+}
+
+impl FrameNews {
+    fn lines(&self) -> [Vec<(String, bool)>; 3] {
+        let word = |text: &str| (text.to_owned(), false);
+        let number = |text: String| (text, true);
+        let [width, height] = self.size;
+        [
+            vec![
+                number(round(self.fps).to_string()),
+                word(" к/с, кадр "),
+                number(russian(self.frame, 1)),
+                word(" мс, процессор "),
+                number(russian(self.processor, 1)),
+            ],
+            vec![
+                number(format!("{width}×{height}")),
+                word(" точек, "),
+                number(russian(self.triangles / 1e6, 1)),
+                word(&format!(" млн треугольников, вызовов {}", self.calls)),
+            ],
+            vec![word(&self.card)],
+        ]
     }
 }
 

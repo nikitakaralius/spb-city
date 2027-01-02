@@ -33,14 +33,14 @@ impl Face for Results {
         let [width, height] = self.size(brush);
         brush.fill(Frame::new(0.0, 0.0, width, height), 12.0, self.ground);
         if self.titles.is_empty() {
-            brush.text("Такого адреса на карте нет", 16.0, height / 2.0, &Ink::new(15.0, 400, "#c3c8cd"));
+            brush.text("Такого адреса на карте нет", 16.0, height / 2.0, &Ink::new(15.0, 500, "#c3c8cd"));
         }
         for (row, title) in self.titles.iter().enumerate() {
             let frame = Frame::new(PADDING, PADDING + row as f64 * ROW, width - PADDING * 2.0, ROW);
             if self.hot == Some(row) {
                 brush.fill(frame, 8.0, "rgba(255,255,255,.12)");
             }
-            brush.text_in(title, frame.x + 10.0, frame.center()[1], frame.width - 20.0, &Ink::new(15.0, 400, WHITE));
+            brush.text_in(title, frame.x + 10.0, frame.center()[1], frame.width - 20.0, &Ink::new(15.0, 500, WHITE));
         }
     }
 }

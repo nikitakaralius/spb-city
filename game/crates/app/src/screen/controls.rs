@@ -107,7 +107,7 @@ impl Face for Tile {
         let top = if self.icon_height > 24.0 { 15.0 } else { 11.0 };
         let icon = self.icon_height * self.icon.size[0] / self.icon.size[1];
         brush.icon(&self.icon, [(width - icon) / 2.0, top], self.icon_height, color);
-        let ink = Ink::new(self.text, 400, color).centered();
+        let ink = Ink::new(self.text, 500, color).centered();
         let line = self.text * 1.2;
         for (row, text) in brush.wrap(&self.title, width - 6.0, &ink).iter().enumerate() {
             brush.text(text, width / 2.0, top + self.icon_height + 6.0 + line * (row as f64 + 0.5), &ink);
@@ -132,12 +132,14 @@ pub struct Button {
     pub key: &'static str,
     /// Огонёк справа: настройка заметно грузит видеокарту.
     pub is_heavy: bool,
+    /// Высота значка.
+    pub icon_size: f64,
     pub ground: Option<&'static str>,
 }
 
 impl Button {
     pub fn plain(size: [f64; 2], text: impl Into<String>, ink: Ink) -> Self {
-        Self { size, radius: 8.0, icon: None, text: text.into(), ink, key: "", is_heavy: false, ground: None }
+        Self { size, radius: 8.0, icon: None, text: text.into(), ink, key: "", is_heavy: false, icon_size: 21.0, ground: None }
     }
 }
 
@@ -151,19 +153,20 @@ impl Face for Button {
         if let Some(ground) = self.ground {
             brush.fill(Frame::new(0.0, 0.0, width, height), self.radius, ground);
         }
-        let look = crate::screen::draw::KeyLook::HINT;
-        let icon = self.icon.as_ref().map_or(0.0, |_| 24.0);
-        let key = if self.key.is_empty() { 0.0 } else { brush.key_width(self.key, &look) + 7.0 };
+        let icon = self.icon.as_ref().map_or(0.0, |_| self.icon_size);
+        let key = if self.key.is_empty() { 0.0 } else { brush.width_of(self.key, &self.ink) + 7.0 };
         let text = brush.width_of(&self.text, &self.ink);
         let heavy = if self.is_heavy { 11.0 } else { 0.0 };
         let mut x = (width - icon - key - text - heavy) / 2.0;
         if let Some(own) = &self.icon {
-            brush.icon(own, [x, (height - 24.0) / 2.0], 24.0, self.ink.color);
+            brush.icon(own, [x, (height - self.icon_size) / 2.0], self.icon_size, self.ink.color);
             x += icon;
         }
         x += brush.text(&self.text, x, height / 2.0, &self.ink);
         if key > 0.0 {
-            brush.key(self.key, x + 7.0, height / 2.0, &look);
+            brush.canvas.set_global_alpha(0.55);
+            brush.text(self.key, x + 7.0, height / 2.0, &self.ink);
+            brush.canvas.set_global_alpha(1.0);
         }
         if self.is_heavy {
             brush.disc([x + 8.0, height / 2.0], 3.0, "#ff8a4c");
@@ -176,10 +179,12 @@ impl Face for Button {
 pub struct Slider {
     pub width: f64,
     pub part: f64,
+    /// Толщина кружка, за который тянут.
+    pub knob: f64,
 }
 
 impl Slider {
-    const KNOB: f64 = 16.0;
+    pub const KNOB: f64 = 16.0;
 
     /// Какую долю показывает место указателя.
     pub fn part_at(frame: Frame, x: f64) -> f64 {
@@ -195,8 +200,8 @@ impl Face for Slider {
     fn paint(&self, brush: &mut Brush) {
         brush.fill(Frame::new(0.0, 11.0, self.width, 4.0), 2.0, "rgba(255,255,255,.24)");
         brush.fill(Frame::new(0.0, 11.0, self.width * self.part, 4.0), 2.0, WHITE);
-        let knob = Self::KNOB / 2.0 + (self.width - Self::KNOB) * self.part;
-        brush.disc([knob, 13.0], Self::KNOB / 2.0, WHITE);
+        let knob = self.knob / 2.0 + (self.width - self.knob) * self.part;
+        brush.disc([knob, 13.0], self.knob / 2.0, WHITE);
     }
 }
 
@@ -219,7 +224,7 @@ impl Face for Field {
 
     fn paint(&self, brush: &mut Brush) {
         let [width, height] = self.size;
-        let ink = Ink::new(self.text_size, 400, WHITE);
+        let ink = Ink::new(self.text_size, 500, WHITE);
         let frame = Frame::new(0.0, 0.0, width, height);
         brush.fill(frame, 12.0, self.ground);
         let room = width - 28.0;

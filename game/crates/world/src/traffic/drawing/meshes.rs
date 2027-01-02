@@ -177,6 +177,11 @@ impl VehicleMeshes {
         Self { pools, lamps, lamp_geometry, lamp_copies, lamp_origin, lamp_strength, skips_far_shadows }
     }
 
+    /// Машины с салоном за стеклом, спицами и номерами. Зовут один раз, когда город открылся.
+    pub fn upgrade_cars(scene: &mut Scene) {
+        scene.materials.swap_defines(&mut scene.store, CAR_VERT, car_fragment(), LITE_DEFINE, "");
+    }
+
     /// Ставит самую подробную модель вместо упрощённой.
     fn show_hero(&self, scene: &mut Scene, drawing: &VehicleDrawing, kind: VehicleKind) {
         let slot = drawing.pools().iter().position(|pool| pool.model == PoolModel::Hero(kind));

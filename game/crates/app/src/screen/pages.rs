@@ -106,6 +106,8 @@ pub struct Pages {
     is_bare: bool,
     are_labels_on: bool,
     is_roster_open: bool,
+    /// Меню уже открывали: подсказка больше не зовёт.
+    has_opened_menu: bool,
     map: Option<BigMap>,
     search: SearchBox,
     nickname: Typing,
@@ -128,6 +130,7 @@ impl Pages {
             is_bare: false,
             are_labels_on: false,
             is_roster_open: false,
+            has_opened_menu: false,
             map: None,
             search: SearchBox::default(),
             nickname: Typing { text: nickname, is_focused: false, longest: LONGEST },
@@ -144,6 +147,10 @@ impl Pages {
 
     pub const fn page(&self) -> Page {
         self.page
+    }
+
+    pub const fn has_opened_menu(&self) -> bool {
+        self.has_opened_menu
     }
 
     /// Видны ли приборы: в меню и настройках они остаются, на карте нет.
@@ -186,6 +193,7 @@ impl Pages {
 
     fn turn(&mut self, page: Page) {
         self.page = page;
+        self.has_opened_menu |= page == Page::Menu;
         self.grab = None;
         self.search.leave();
         if page != Page::Map {
@@ -596,7 +604,7 @@ impl Pages {
         }
         let close = Plate {
             text: "Закрыть".to_owned(),
-            ink: Ink::new(15.0, 400, WHITE),
+            ink: Ink::new(15.0, 500, WHITE),
             ground: "rgba(18,21,25,.8)",
             padding: [18.0, 11.25],
             radius: 12.0,
@@ -618,7 +626,7 @@ impl Pages {
         }
         let opacity = progress(desk.now, *since, TOAST_FADE).min(1.0 - progress(desk.now, *until, TOAST_FADE));
         let plate =
-            Plate { text: text.clone(), ink: Ink::new(14.0, 400, WHITE), ground: "rgba(18,21,25,.8)", padding: [16.0, 9.0], radius: 12.0 };
+            Plate { text: text.clone(), ink: Ink::new(14.0, 500, WHITE), ground: "rgba(18,21,25,.8)", padding: [16.0, 9.0], radius: 12.0 };
         let y = 24.0 - 10.0 * (1.0 - opacity);
         desk.put("toast", plate, Place::new(desk.width() / 2.0, y, [0.5, 0.0]).faded(opacity));
     }

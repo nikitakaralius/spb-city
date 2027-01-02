@@ -8,6 +8,7 @@ use shared::js::max;
 use shared::motion::PlayerMode;
 use shared::view::CameraMatrices;
 use world::physics::ground::{CityGround, distance_outside_city};
+use world::sights::labels::Labels;
 
 use super::command::Command;
 use super::controls::Spots;
@@ -16,7 +17,7 @@ use super::draw::{Ink, WHITE};
 use super::hud::battle::{self, BattlePanel};
 use super::hud::bench::{self, Pictures};
 use super::hud::health::{Body, HealthPanel};
-use super::hud::label::Label;
+use super::hud::label::Paragraph;
 use super::hud::note::PlaceNote;
 use super::hud::prompt::Prompt;
 use super::hud::wanted::WantedPanel;
@@ -35,6 +36,9 @@ const CAPTION_PAUSE: f64 = 200.0;
 /// У́же этого подсказки переезжают наверх.
 const NARROW: f64 = 1180.0;
 const MARGIN: f64 = 24.0;
+/// У́же этого адрес делится на строки, чтобы не залезть под подсказки.
+const CROWDED: f64 = 1560.0;
+const ADDRESS: f64 = 200.0;
 /// Подсказка действия стоит над подсказками клавиш.
 const ACTION_RISE: f64 = 150.0;
 const BENCH_FADE: f64 = 140.0;
@@ -54,6 +58,10 @@ pub struct Surroundings<'a> {
     pub are_labels_on: bool,
     /// Меню и настройки закрывают середину.
     pub is_paused: bool,
+    /// Открыты настройки: список оружия и миникарта прячутся, само оружие видно.
+    pub is_tuning: bool,
+    /// Меню уже открывали, звать в него больше не надо.
+    pub has_opened_menu: bool,
 }
 
 /// Что бой прячет с экрана.
@@ -98,22 +106,48 @@ fn appeared(since: &mut Option<f64>, is_shown: bool, now: f64, length: f64) -> f
     progress(now, *since.get_or_insert(now), length)
 }
 
+/// Подписи над тем, что стоит в городе.
+fn show_places(desk: &mut Desk, spots: &mut Spots<Hit>, shown: &Shown, is_clear: bool) {
+    if is_clear {
+        people::show_names(desk, &shown.names);
+        shot::show_wounded(desk, &shown.wounded);
+        if let Some(offer) = &shown.car_offer {
+            car::show_offer(desk, offer);
+        }
+        if let Some(words) = shown.action {
+            let place = Place::new(desk.width() / 2.0, desk.height() - ACTION_RISE, [0.5, 1.0]);
+            desk.put("action", Prompt::action("E", words).colored(WHITE), place);
+        }
+        if shown.is_car_stuck {
+            let place = Place::new(desk.width() / 2.0, desk.height() - ACTION_RISE, [0.5, 1.0]);
+            let button = desk.put("road", Prompt::news("Вернуть на дорогу · Backspace").over("#e0006b"), place);
+            spots.add(button, Hit::Resume(Command::ReturnToRoad));
+        }
+        if shown.is_outside {
+            let place = Place::new(desk.width() / 2.0, desk.height() - ACTION_RISE, [0.5, 1.0]);
+            let button = desk.put("edge", Prompt::news("Вернуться в город").over("#1f5fc4"), place);
+            spots.add(button, Hit::Resume(Command::Stand(stand_at_viewpoint(0))));
+        }
+    }
+}
+
 impl Instruments {
-    pub fn show(&mut self, desk: &mut Desk, spots: &mut Spots<Hit>, shown: &mut Shown, around: &Surroundings) {
+    pub fn show(&mut self, desk: &mut Desk, spots: &mut Spots<Hit>, shown: &mut Shown, sights: &mut Labels, around: &Surroundings) {
         let mode = around.situation.mode;
         let covered = Covered::by(shown.battle.as_ref(), mode);
         let is_dead = shown.health.as_ref().is_some_and(|health| health.death.is_some());
         let is_busy = shown.bench.is_some() || shown.search.is_some();
         let is_clear = !is_dead && !around.is_paused && !covered.card;
 
-        self.show_places(desk, spots, shown, around, is_clear);
+        self.labels.show(desk, sights, around.camera, mode, around.are_labels_on);
+        show_places(desk, spots, shown, is_clear);
         self.show_health_edges(desk, shown);
         if let Some(panel) = &shown.jet {
             flight::show_jet(desk, panel);
         }
         flight::show_grapple(desk, shown.rope, shown.grapple.as_deref().filter(|_| is_clear));
         if let Some(hud) = shown.weapon.as_ref().filter(|_| !covered.arms && !is_dead && shown.bench.is_none()) {
-            weapon::show(desk, hud, shown.search.is_some());
+            weapon::show(desk, hud, weapon::Cover { has_list: !around.is_tuning, has_finds: shown.search.is_none() && !around.is_paused });
         }
         self.show_fight(desk, shown);
         if let Some(dash) = &shown.dash {
@@ -125,7 +159,7 @@ impl Instruments {
         }
         people::show_kills(desk, shown.kills.iter());
         if !covered.arms && !is_busy && !is_dead && !around.is_paused {
-            tips::show(desk, &around.situation);
+            tips::show(desk, &around.situation, !around.has_opened_menu);
         }
         if let Some(panel) = shown.seats.as_ref().filter(|_| is_clear) {
             cabin::show(desk, spots, panel);
@@ -133,32 +167,6 @@ impl Instruments {
         self.show_battle(desk, spots, shown, mode, is_clear);
         self.show_details(desk, shown);
         self.health.show_death(desk, shown.health.as_ref().and_then(|health| health.death.as_deref()));
-    }
-
-    /// Подписи над тем, что стоит в городе.
-    fn show_places(&mut self, desk: &mut Desk, spots: &mut Spots<Hit>, shown: &Shown, around: &Surroundings, is_clear: bool) {
-        self.labels.show(desk, around.camera, around.situation.mode, around.are_labels_on);
-        if is_clear {
-            people::show_names(desk, &shown.names);
-            shot::show_wounded(desk, &shown.wounded);
-            if let Some(offer) = &shown.car_offer {
-                car::show_offer(desk, offer);
-            }
-            if let Some(words) = shown.action {
-                let place = Place::new(desk.width() / 2.0, desk.height() - ACTION_RISE, [0.5, 1.0]);
-                desk.put("action", Prompt::action("E", words).colored(WHITE), place);
-            }
-            if shown.is_car_stuck {
-                let place = Place::new(desk.width() / 2.0, desk.height() - ACTION_RISE, [0.5, 1.0]);
-                let button = desk.put("road", Prompt::news("Вернуть на дорогу · Backspace").over("#e0006b"), place);
-                spots.add(button, Hit::Resume(Command::ReturnToRoad));
-            }
-            if shown.is_outside {
-                let place = Place::new(desk.width() / 2.0, desk.height() - ACTION_RISE, [0.5, 1.0]);
-                let button = desk.put("edge", Prompt::news("Вернуться в город").over("#1f5fc4"), place);
-                spots.add(button, Hit::Resume(Command::Stand(stand_at_viewpoint(0))));
-            }
-        }
     }
 
     fn show_health_edges(&mut self, desk: &mut Desk, shown: &Shown) {
@@ -207,11 +215,14 @@ impl Instruments {
                 canvas.restore();
             }
         };
-        let map = self.map.show(desk, [MARGIN, desk.height() - MARGIN], ground, &view, &mut marks);
-        spots.add(map, Hit::Map);
-
-        let x = map.right() + 16.0;
-        let mut bottom = desk.height() - MARGIN;
+        let x = if around.is_tuning {
+            MARGIN + MiniMap::width(&view) + 16.0
+        } else {
+            let map = self.map.show(desk, [MARGIN, desk.height() - MARGIN], ground, &view, &mut marks);
+            spots.add(map, Hit::Map);
+            map.right() + 16.0
+        };
+        let mut bottom = desk.height() - MARGIN - 4.0;
         if let Some(online) = online.clone() {
             let frame = desk.put("online", online, Place::new(x, bottom, [0.0, 1.0]));
             spots.add(frame, Hit::Roster);
@@ -224,13 +235,14 @@ impl Instruments {
                 let walker = Walker { at, yaw, height, mode: situation.mode, outside, water_level, metro: metro.clone() };
                 self.caption = describe(ground, &walker);
             }
+            let room = if desk.width() <= CROWDED { ADDRESS } else { f64::INFINITY };
             let Caption { street, house } = &self.caption;
             if !house.is_empty() {
-                let house = Label { text: house.clone(), ink: Ink::new(13.0, 400, WHITE) };
-                bottom = desk.put("house", house, Place::new(x, bottom, [0.0, 1.0]).faded(0.8)).y - 2.0;
+                let house = Paragraph { text: house.clone(), ink: Ink::new(13.0, 500, WHITE), room, line: 1.35 };
+                bottom = desk.put("house", house, Place::new(x, bottom, [0.0, 1.0]).faded(0.8)).y - 1.0;
             }
             if !street.is_empty() {
-                let street = Label { text: street.clone(), ink: Ink::new(17.0, 650, WHITE) };
+                let street = Paragraph { text: street.clone(), ink: Ink::new(17.0, 650, WHITE), room, line: 1.15 };
                 bottom = desk.put("street", street, Place::new(x, bottom, [0.0, 1.0])).y - 8.0;
             }
         }

@@ -6,7 +6,7 @@ use crate::parts::car::Car;
 use crate::parts::player::Player;
 use crate::screen::command::Command;
 use crate::screen::desk::Desk;
-use crate::screen::draw::{Ink, WHITE};
+use crate::screen::draw::Ink;
 use crate::screen::hero::Hero;
 use crate::screen::hud::label::Label;
 use crate::screen::instruments::{Instruments, Surroundings};
@@ -21,6 +21,7 @@ use crate::screen::shown::Shown;
 use crate::screen::start::StartView;
 use crate::world::{Request, World};
 use canvas::Canvas;
+use gpu::draw::Counters;
 use play::net::nickname;
 use render::camera::Camera;
 use render::frame_view::FrameView;
@@ -43,17 +44,21 @@ const CALM_WATER: f64 = -1.;
 struct FrameCounter {
     since: f64,
     frames: u32,
+    /// Сколько было нарисовано к началу отсчёта.
+    drawn: Counters,
     news: FrameNews,
 }
 
 impl FrameCounter {
-    fn count(&mut self, now: f64, processor: f64) {
+    fn count(&mut self, now: f64, processor: f64, drawn: Counters) {
         self.frames += 1;
         let passed = now - self.since;
         if passed >= COUNT_TIME {
             let frame = passed / f64::from(self.frames);
             (self.news.fps, self.news.frame, self.news.processor) = (round(1000. / frame), frame, processor);
-            (self.since, self.frames) = (now, 0);
+            self.news.calls = drawn.calls.wrapping_sub(self.drawn.calls) / self.frames;
+            self.news.triangles = (drawn.triangles - self.drawn.triangles) / f64::from(self.frames);
+            (self.since, self.frames, self.drawn) = (now, 0, drawn);
         }
     }
 }
@@ -264,7 +269,7 @@ fn write_diary(world: &mut World) {
 
 /// Подпись, которую просит лицензия карты.
 fn show_credit(desk: &mut Desk) {
-    let credit = Label { text: CREDIT.to_owned(), ink: Ink::new(10., 400, WHITE) };
+    let credit = Label { text: CREDIT.to_owned(), ink: Ink::new(10., 500, "rgba(255,255,255,.75)") };
     desk.put("credit", credit, Place::new(desk.width() - 10., desk.height() - 2., [1., 1.]).faded(0.6));
 }
 
@@ -278,7 +283,7 @@ fn lay_out(world: &mut World, stage: &mut Stage) {
         world.screen.can_enter |= world.left == 0;
     }
     let start = start_view(world);
-    let World { screen, player, ground, outdoors, window, is_veiled, platform, .. } = world;
+    let World { screen, player, ground, outdoors, window, is_veiled, platform, sights, .. } = world;
     let Screen { shown, layer, pages, instruments, hero, camera, counter, .. } = screen;
     let is_bare = pages.is_bare() && pages.page() == Page::Game;
     let scene = &mut stage.scene;
@@ -300,8 +305,10 @@ fn lay_out(world: &mut World, stage: &mut Stage) {
             camera,
             are_labels_on: pages.are_labels_on(),
             is_paused: pages.page() != Page::Game,
+            is_tuning: pages.page() == Page::Graphics,
+            has_opened_menu: pages.has_opened_menu(),
         };
-        instruments.show(&mut desk, pages.spots(), shown, &around);
+        instruments.show(&mut desk, pages.spots(), shown, &mut sights.landmarks.labels, &around);
         if let Some(table) = shown.roster.as_ref().filter(|_| pages.is_roster_open()) {
             crate::screen::hud::people::show_roster(&mut desk, table);
         }
@@ -330,10 +337,10 @@ fn lay_out(world: &mut World, stage: &mut Stage) {
         let mut overlay = |canvas: &mut Canvas, sight: &Sight| marks.iter_mut().for_each(|draw| draw(canvas, sight));
         pages.show_map(&mut desk, ground, &view, Some(&mut overlay), situation.is_battle);
     }
+    pages.show_start(&mut desk, &start);
     if !is_bare {
         show_credit(&mut desk);
     }
-    pages.show_start(&mut desk, &start);
     pages.show_toast(&mut desk);
 }
 
@@ -408,12 +415,12 @@ impl Part for Screen {
         world.screen.camera = CameraMatrices { world: camera.world, projection: camera.projection };
     }
 
-    fn step(world: &mut World, _: &mut Stage, _: f64) {
+    fn step(world: &mut World, stage: &mut Stage, _: f64) {
         Car::report(world);
         Player::report(world);
         write_diary(world);
         let processor = world.pacer.cpu_time();
-        world.screen.counter.count(world.moment.now, processor);
+        world.screen.counter.count(world.moment.now, processor, stage.renderer.counters());
         // чего не взяла ни одна часть, то забыто
         world.screen.asked.clear();
     }

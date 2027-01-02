@@ -20,6 +20,32 @@ impl Face for Label {
     }
 }
 
+/// Слова с тенью в несколько строк не шире `room`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Paragraph {
+    pub text: String,
+    pub ink: Ink,
+    pub room: f64,
+    /// Высота строки в долях размера букв.
+    pub line: f64,
+}
+
+impl Face for Paragraph {
+    const SHADOW: Option<Shadow> = Some(Shadow::TEXT);
+
+    fn size(&self, ruler: &mut Brush) -> [f64; 2] {
+        let lines = ruler.wrap(&self.text, self.room, &self.ink);
+        let width = lines.iter().map(|line| ruler.width_of(line, &self.ink)).fold(0.0, f64::max);
+        [width, lines.len() as f64 * self.ink.size * self.line]
+    }
+
+    fn paint(&self, brush: &mut Brush) {
+        for (row, text) in brush.wrap(&self.text, self.room, &self.ink).iter().enumerate() {
+            brush.text(text, 0.0, (row as f64 + 0.5) * self.ink.size * self.line, &self.ink);
+        }
+    }
+}
+
 /// Строка на своей подложке.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Plate {

@@ -152,9 +152,9 @@ impl Weapon {
     }
 }
 
-/// Руки заняты не оружием: открыт экран или карта, игрок ранен насмерть.
+/// Руки заняты не оружием: игра ещё не началась, открыта карта, игрок ранен насмерть. В меню и настройках оружие остаётся видно.
 fn is_occupied(world: &World) -> bool {
-    world.screen.page() != Page::Game || world.is_map_open || !world.player.health.life.has_control()
+    matches!(world.screen.page(), Page::Start | Page::Map) || !world.player.health.life.has_control()
 }
 
 /// Чем и на что смотрит игрок. Камера прошлого кадра, как и в старой игре.
