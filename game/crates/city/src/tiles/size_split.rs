@@ -3,7 +3,7 @@
 use super::TileMeshBuilder;
 
 /// Где в списке номеров точек начинаются части. До `medium_start` идёт мелочь земли, дальше дома от мелкого к крупному.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, wincode::SchemaRead, wincode::SchemaWrite)]
 pub struct SizeSplit {
     /// Конец мелочи земли и мостов.
     pub ground_details_end: usize,

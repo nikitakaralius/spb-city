@@ -18,7 +18,7 @@ const SQUARE_GROVES: [[f64; 4]; 4] = [
 const TREE_STEP: f64 = 5.6;
 
 /// Дерево или куст плитки.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, wincode::SchemaRead, wincode::SchemaWrite)]
 pub struct Plant {
     /// От угла плитки. Вторая координата смотрит на юг, как в сцене.
     pub x: f64,

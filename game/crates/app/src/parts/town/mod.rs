@@ -4,7 +4,6 @@ mod paint;
 use crate::pacing::Chore;
 use crate::part::{Part, Setup};
 use crate::world::World;
-use city::tiles::{CityGenerator, CityPlan};
 use lights::CityGlow;
 use paint::Paint;
 use play::car::CarTiles;
@@ -14,11 +13,8 @@ use render::scene::Scene;
 use render::settings::Setting;
 use render::stage::Stage;
 use std::rc::Rc;
-use std::sync::Arc;
 use world::props::greenery::{GreenMoment, Greenery, TownLand};
-use world::town::{
-    BuiltTile, LocalDetails, Machine, Site, StreamMoment, TileBuilder, TileGuest, Town as Tiles, TownTile, city_surroundings,
-};
+use world::town::{BuiltTile, LocalDetails, Machine, Site, StreamMoment, TileBuilder, TileGuest, Town as Tiles, TownTile};
 
 /// Раз в столько кадров туман узнаёт, докуда построен город.
 const REACH_STEP: u64 = 20;
@@ -40,25 +36,21 @@ pub struct Town {
 
 impl Town {
     pub fn new(setup: &mut Setup) -> Self {
-        let Setup { stage, city, studio, platform, window, .. } = setup;
+        let Setup { stage, office, platform, window, .. } = setup;
         let threads = &platform.threads;
         let scene = &mut stage.scene;
         let machine = Machine { cores: threads.count() + 2, has_much_memory: threads.has_much_memory() };
-        let (city, painter, is_mobile) = (Arc::clone(city), (*studio).clone(), scene.graphics.device.is_mobile);
+        let is_mobile = scene.graphics.device.is_mobile;
         let is_narrow = window.width < NARROW_WINDOW;
         let has_small_leaves = is_mobile || (scene.graphics.level() < 1 && is_narrow);
-        let open = move || {
-            let plan = CityPlan::new((*city).clone(), city_surroundings(is_mobile, false)).expect("данные районов лежат в самой игре");
-            CityGenerator::new(Arc::new(plan), painter)
-        };
         Self {
             around: Tiles::new(),
             greenery: Greenery::new(scene, is_narrow),
             glow: CityGlow::new(scene),
             details: LocalDetails::new(),
-            builder: threads.tile_builder(Box::new(open), machine.first_builders(&scene.graphics)),
+            builder: threads.tile_builder(office, machine.first_builders(&scene.graphics)),
             machine,
-            paint: Paint::start(studio, threads, if has_small_leaves { 1024 } else { 2048 }),
+            paint: Paint::start(office, threads, if has_small_leaves { 1024 } else { 2048 }),
             frames: 0,
         }
     }

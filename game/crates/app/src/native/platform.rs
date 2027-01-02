@@ -1,7 +1,8 @@
-use crate::platform::{Clock, FileAnswer, Files, Job, Storage, Threads};
+use crate::platform::{Clock, FileAnswer, Files, Storage, Threads};
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::fs;
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -9,6 +10,8 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use world::office::{Abandoned, Answers, Errand, Office};
+use world::town::{BuilderThreads, TileBuilder};
 
 /// Часы компьютера.
 #[derive(Debug)]
@@ -149,7 +152,9 @@ pub fn watch_battery() -> Arc<AtomicBool> {
     is_on_battery
 }
 
-/// Потоки для плиток и памятников. Сами выходят, когда игра закрыта.
+type Job = Box<dyn FnOnce() + Send>;
+
+/// Потоки для памятников и рисунков. Сами выходят, когда игра закрыта.
 #[derive(Debug)]
 pub struct ThreadPool {
     jobs: Sender<Job>,
@@ -161,7 +166,7 @@ fn work(jobs: &Mutex<Receiver<Job>>) {
         let job = jobs.lock().unwrap_or_else(PoisonError::into_inner).recv();
         let Ok(job) = job else { return };
         // сломанная работа не должна уносить с собой поток: ответа от неё просто не будет
-        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(job));
+        let _ = catch_unwind(AssertUnwindSafe(job));
     }
 }
 
@@ -179,6 +184,10 @@ impl ThreadPool {
         }
         Self { jobs, count }
     }
+
+    fn start(&self, job: Job) {
+        let _ = self.jobs.send(job);
+    }
 }
 
 impl Threads for ThreadPool {
@@ -186,8 +195,20 @@ impl Threads for ThreadPool {
         self.count
     }
 
-    fn run(&self, job: Job) {
-        let _ = self.jobs.send(job);
+    fn run(&self, office: &Arc<Office>, errand: Errand, answers: Answers) {
+        let office = Arc::clone(office);
+        self.start(Box::new(move || {
+            let mut hand_over = |done| answers.send(Some(done)).map_err(|_| Abandoned);
+            let carried = catch_unwind(AssertUnwindSafe(|| office.carry_out(errand, &mut hand_over)));
+            if carried.is_err() {
+                let _ = answers.send(None);
+            }
+        }));
+    }
+
+    fn tile_builder(&self, office: &Arc<Office>, builders: usize) -> Box<dyn TileBuilder> {
+        let office = Arc::clone(office);
+        Box::new(BuilderThreads::open(move || office.generator(), builders))
     }
 }
 
@@ -220,9 +241,9 @@ mod tests {
 
         // Act
         for _ in 0..pool.count() * 2 {
-            pool.run(Box::new(|| std::panic::resume_unwind(Box::new("так задумано"))));
+            pool.start(Box::new(|| std::panic::resume_unwind(Box::new("так задумано"))));
         }
-        pool.run(Box::new(move || answers.send(7).expect("ответа ждут")));
+        pool.start(Box::new(move || answers.send(7).expect("ответа ждут")));
 
         // Assert
         assert_eq!(received.recv(), Ok(7));

@@ -25,6 +25,7 @@ use render::stage::Stage;
 use shared::city::City;
 use shared::random::SeededRandom;
 use std::sync::Arc;
+use world::office::Office;
 use world::physics::ground::CityGround;
 
 /// Время этого кадра.
@@ -106,7 +107,17 @@ impl World {
     ) -> Self {
         let seed = launch.seed.unwrap_or_else(|| platform.clock.date() as u64 as u32);
         let mut random = SeededRandom::new(seed);
-        let mut setup = Setup { stage, city: &city, studio: &studio, platform: &platform, launch: &launch, window, random: &mut random };
+        let office = Arc::new(Office::new(Arc::clone(&city), studio.clone(), stage.scene.graphics.device.is_mobile));
+        let mut setup = Setup {
+            stage,
+            city: &city,
+            studio: &studio,
+            platform: &platform,
+            office: &office,
+            launch: &launch,
+            window,
+            random: &mut random,
+        };
         Self {
             outdoors: Outdoors::new(&mut setup),
             town: Town::new(&mut setup),

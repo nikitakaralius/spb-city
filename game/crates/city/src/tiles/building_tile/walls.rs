@@ -6,7 +6,7 @@ use crate::geometry::houses::EdgeSpan;
 use crate::tiles::{TileMeshBuilder, Wall};
 
 /// Стены плитки: по четыре числа на стену в каждом списке. Готовый буфер для видеокарты.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, wincode::SchemaRead, wincode::SchemaWrite)]
 pub struct WallSet {
     /// Концы стены: восток и юг от угла плитки, шаг 5 см.
     pub positions: Vec<i16>,

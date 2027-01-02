@@ -30,7 +30,7 @@ mod kind {
 }
 
 /// Парапет, на который игрок не может зайти.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, wincode::SchemaRead, wincode::SchemaWrite)]
 pub struct Parapet {
     pub from: [f64; 2],
     pub to: [f64; 2],
@@ -41,7 +41,7 @@ pub struct Parapet {
 }
 
 /// Спуск к воде.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, wincode::SchemaRead, wincode::SchemaWrite)]
 pub struct WaterStairs {
     pub at: [f64; 2],
     pub normal: [f64; 2],

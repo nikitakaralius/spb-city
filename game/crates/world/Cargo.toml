@@ -16,6 +16,7 @@ sound.workspace = true
 shared.workspace = true
 indexmap.workspace = true
 serde_json.workspace = true
+wincode.workspace = true
 
 [dev-dependencies]
 canvas.workspace = true

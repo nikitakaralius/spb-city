@@ -7,7 +7,7 @@ use super::painter::CrossingSpan;
 use super::signs::RoadSignFace;
 use crate::js::{clamp, cos, max, min, or};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, wincode::SchemaRead, wincode::SchemaWrite)]
 pub enum PostKind {
     TrafficLight,
     /// Знак перехода.

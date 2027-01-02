@@ -12,7 +12,7 @@ use crate::geometry::mesh_processing::{CELL_SIZE, CellRange, EMPTY_BOUNDS, bake_
 pub type CellKey = [i32; 2];
 
 /// Детальности клетки. В подробной два списка вершин: полный и чуть упрощённый.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, wincode::SchemaRead, wincode::SchemaWrite)]
 pub enum CellLevel {
     Detailed,
     Middle,

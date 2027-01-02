@@ -18,9 +18,9 @@ use city::landmarks::construction::PreviewCell;
 use render::meshes::MeshKey;
 use render::night::NightLights;
 use render::scene::Scene;
-use shared::city::{BadPack, City};
 use shared::math::Mat4;
 
+use crate::office::Courier;
 use crate::physics::ground::{CityGround, WallSegment, curb_segments};
 use crate::props::{TowerKind, Towers};
 use bridge::{Bridge, FestivalShip};
@@ -31,7 +31,7 @@ use plan::SightsPlan;
 use shapes::{add_packed, packed_geometries};
 use streamer::Streamer;
 pub use walls::bridge_walls;
-use workshop::{BuiltCore, BuiltDistant, Delivery, Order, Reply, RunJob, Workshop};
+use workshop::{BuiltCore, BuiltDistant, Delivery, Order, Reply, Workshop};
 
 /// Где игрок и какого размера кадр.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -67,14 +67,13 @@ pub struct Sights {
 }
 
 impl Sights {
-    pub fn new(scene: &mut Scene, city: &City, run: RunJob) -> Result<Self, BadPack> {
-        let plan = Arc::new(SightsPlan::new(city, scene.graphics.device.is_mobile)?);
+    pub fn new(scene: &mut Scene, plan: Arc<SightsPlan>, send: Courier) -> Self {
         let towers = TowerGroups {
             pylons: Towers::new(scene, TowerKind::PowerPylon, plan.pylons.clone(), vec![[180.0, 2200.0], [330.0, 3600.0], [450.0, 5000.0]]),
             cranes: Towers::new(scene, TowerKind::TowerCrane, plan.cranes.clone(), vec![[220.0, 3000.0], [420.0, 4500.0], [600.0, 6500.0]]),
         };
-        Ok(Self {
-            workshop: Workshop::new(Arc::clone(&plan), first_ranges(&scene.graphics), run),
+        Self {
+            workshop: Workshop::new(first_ranges(&scene.graphics), send),
             plan,
             streamer: Streamer::new(scene),
             preview: Vec::new(),
@@ -86,7 +85,7 @@ impl Sights {
             retries: 0,
             has_failed: false,
             is_ready: false,
-        })
+        }
     }
 
     /// Памятники рядом с игроком уже стоят.

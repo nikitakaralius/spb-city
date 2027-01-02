@@ -19,7 +19,7 @@ fn cell_at(x: f64, y: f64) -> Cell {
 }
 
 /// Высоты по клеткам одного куска города, в порядке находок.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, wincode::SchemaRead, wincode::SchemaWrite)]
 pub struct TopsPatch {
     pub cells: Vec<(Cell, f32)>,
 }

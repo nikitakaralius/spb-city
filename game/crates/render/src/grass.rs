@@ -264,9 +264,10 @@ impl GrassField {
             let jitter = cell_hash(grid_x, grid_y);
             let x = (f64::from(grid_x) + 0.15 + 0.7 * jitter) * TUFT_STEP;
             let y = (f64::from(grid_y) + 0.15 + 0.7 * cell_hash(grid_x + 9, grid_y - 5)) * TUFT_STEP;
-            let grows =
-                [(0.0, 0.0), (0.5, 0.0), (-0.5, 0.0), (0.0, 0.5), (0.0, -0.5)].iter().all(|(right, up)| is_lawn(|tile| land.lawns(tile), x + right, y + up))
-                    && !roads.iter().any(|road| road.covers(x, y));
+            let grows = [(0.0, 0.0), (0.5, 0.0), (-0.5, 0.0), (0.0, 0.5), (0.0, -0.5)]
+                .iter()
+                .all(|(right, up)| is_lawn(|tile| land.lawns(tile), x + right, y + up))
+                && !roads.iter().any(|road| road.covers(x, y));
             let at = (slot * CELL_TUFTS + tuft) * 4;
             let (place, params) = (&mut self.places[at..at + 4], &mut self.params[at..at + 4]);
             if !grows {

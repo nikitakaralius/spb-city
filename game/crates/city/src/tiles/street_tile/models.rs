@@ -6,7 +6,7 @@ use super::site::Site;
 use crate::tiles::is_on_bridge_approach;
 
 /// Готовая модель, которую плитка только расставляет.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, wincode::SchemaRead, wincode::SchemaWrite)]
 pub enum StreetModel {
     PanelBalcony,
     GlazedBalcony,
@@ -55,7 +55,7 @@ impl StreetModel {
 }
 
 /// Один предмет модели.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, wincode::SchemaRead, wincode::SchemaWrite)]
 pub struct Instance {
     /// Восток, высота, юг от угла плитки.
     pub at: [f64; 3],
@@ -103,7 +103,7 @@ const USUAL: [StreetModel; 21] = [
 ];
 
 /// Предметы плитки по моделям.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, wincode::SchemaRead, wincode::SchemaWrite)]
 pub struct StreetModels(IndexMap<StreetModel, Vec<Instance>>);
 
 impl Default for StreetModels {

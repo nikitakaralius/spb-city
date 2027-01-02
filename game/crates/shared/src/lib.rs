@@ -12,6 +12,7 @@ pub mod js;
 pub mod landmarks;
 pub mod math;
 pub mod motion;
+pub mod parcel;
 pub mod people;
 pub mod places;
 pub mod random;

@@ -13,7 +13,7 @@ use super::city_landmarks::scarlet_sails_ship::add_scarlet_sails_ship;
 use super::historic_buildings::add_historic_landmarks;
 
 /// Подпись памятника: место на карте и как далеко от него искать верхушку.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, wincode::SchemaRead, wincode::SchemaWrite)]
 pub struct LandmarkTag {
     pub x: f64,
     pub y: f64,

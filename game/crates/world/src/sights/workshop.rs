@@ -1,8 +1,6 @@
 //! Стройка памятников не в потоке кадра. За раз идёт один заказ, готовое приходит по кускам.
 
 use std::collections::HashMap;
-use std::panic::{AssertUnwindSafe, catch_unwind};
-use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, Sender, TryRecvError, channel};
 
@@ -16,20 +14,17 @@ use shared::driving::surface::RaisedBridge;
 use shared::geometry::{CompressedMesh, Mesh, MeshBuilder, PackedMesh};
 use shared::landmarks::TopsPatch;
 use shared::math::Vec3;
+use wincode::{SchemaRead, SchemaWrite};
 
 use super::merger::{FarShape, MergedBatch, merge_far_shapes};
 use super::plan::SightsPlan;
-
-/// Работа для фонового потока.
-pub type Job = Box<dyn FnOnce() + Send>;
-/// Кто выполняет работу: потоки программы или что-то своё у веба.
-pub type RunJob = Rc<dyn Fn(Job)>;
+use crate::office::{Abandoned, Courier, Done, Errand};
 
 /// Далёкая группа и прямоугольники, вблизи которых её пора строить: от и до по x, от и до по z.
 pub type DistantArea = (LandmarkSource, Vec<[f64; 4]>);
 
 /// Клетки, которые надо достроить подробно.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, SchemaRead, SchemaWrite)]
 pub struct CellOrder {
     pub source: LandmarkSource,
     /// номер памятника и его клетка
@@ -39,7 +34,7 @@ pub struct CellOrder {
 }
 
 /// Что построить.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, SchemaRead, SchemaWrite)]
 pub enum Order {
     /// Центр города, храмы, Дворцовый мост и корабль. `preview`: сперва показать то, что рядом.
     Core {
@@ -56,8 +51,24 @@ pub enum Order {
     Cells(CellOrder),
 }
 
+/// Заказ вместе с местом, вокруг которого строить подробно.
+#[derive(Clone, Debug, PartialEq, SchemaRead, SchemaWrite)]
+pub struct SightsOrder {
+    pub order: Order,
+    pub at: [f64; 2],
+    pub ranges: [f64; 2],
+}
+
+/// Распаковать вид памятника.
+#[derive(Clone, Debug, SchemaRead, SchemaWrite)]
+pub struct UnpackOrder {
+    pub entry: usize,
+    pub level: CellLevel,
+    pub mesh: Arc<CompressedMesh>,
+}
+
 /// Памятник одной клетки: его виды приходят отдельно.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, SchemaRead, SchemaWrite)]
 pub struct BuiltCell {
     pub key: CellKey,
     pub source: LandmarkSource,
@@ -69,7 +80,7 @@ pub struct BuiltCell {
 }
 
 /// Грубый вид клетки.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, SchemaRead, SchemaWrite)]
 pub enum FarView {
     Missing,
     /// лежит в общей сетке
@@ -78,7 +89,7 @@ pub enum FarView {
 }
 
 /// Дворцовый мост: пролёты, крылья и вокруг чего они поворачиваются.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, SchemaRead, SchemaWrite)]
 pub struct BuiltBridge {
     pub fixed_span: Mesh,
     pub leaves: [Mesh; 2],
@@ -87,6 +98,7 @@ pub struct BuiltBridge {
     pub place: RaisedBridge,
 }
 
+#[derive(Clone, Debug, SchemaRead, SchemaWrite)]
 pub struct BuiltCore {
     pub cells: Vec<BuiltCell>,
     pub batches: Vec<MergedBatch>,
@@ -98,6 +110,7 @@ pub struct BuiltCore {
     pub ship: Mesh,
 }
 
+#[derive(Clone, Debug, SchemaRead, SchemaWrite)]
 pub struct BuiltDistant {
     pub cells: Vec<BuiltCell>,
     pub batches: Vec<MergedBatch>,
@@ -106,11 +119,13 @@ pub struct BuiltDistant {
 }
 
 /// Вид памятника: готовый к показу или сжатый про запас.
+#[derive(Clone, Debug, SchemaRead, SchemaWrite)]
 pub enum BuiltShape {
     Ready(PackedMesh),
     Packed(Arc<CompressedMesh>),
 }
 
+#[derive(Clone, Debug, SchemaRead, SchemaWrite)]
 pub enum Reply {
     Preview(Vec<PreviewCell>),
     Core(Box<BuiltCore>),
@@ -125,6 +140,7 @@ pub enum Reply {
     NearReady,
 }
 
+#[derive(Clone, Debug, SchemaRead, SchemaWrite)]
 pub struct Unpacked {
     pub entry: usize,
     pub level: CellLevel,
@@ -142,17 +158,16 @@ pub enum Delivery {
 }
 
 pub struct Workshop {
-    plan: Arc<SightsPlan>,
     ranges: [f64; 2],
-    run: RunJob,
+    send: Courier,
     /// ответы на заказ, который сейчас строится; None внутри: заказ не удался
-    replies: Option<Receiver<Option<Reply>>>,
-    unpacked: (Sender<Unpacked>, Receiver<Unpacked>),
+    replies: Option<Receiver<Option<Done>>>,
+    unpacked: (Sender<Option<Done>>, Receiver<Option<Done>>),
 }
 
 impl Workshop {
-    pub fn new(plan: Arc<SightsPlan>, ranges: [f64; 2], run: RunJob) -> Self {
-        Self { plan, ranges, run, replies: None, unpacked: channel() }
+    pub fn new(ranges: [f64; 2], send: Courier) -> Self {
+        Self { ranges, send, replies: None, unpacked: channel() }
     }
 
     pub fn is_busy(&self) -> bool {
@@ -165,13 +180,7 @@ impl Workshop {
             return false;
         }
         let (sender, receiver) = channel();
-        let (plan, view) = (Arc::clone(&self.plan), NearView { at, ranges: self.ranges });
-        (self.run)(Box::new(move || {
-            let desk = Desk { sender, plan: &plan, view };
-            if catch_unwind(AssertUnwindSafe(|| _ = desk.build(order))).is_err() {
-                _ = desk.sender.send(None);
-            }
-        }));
+        (self.send)(Errand::Sights(SightsOrder { order, at, ranges: self.ranges }), sender);
         self.replies = Some(receiver);
         true
     }
@@ -184,9 +193,10 @@ impl Workshop {
     pub fn take(&mut self) -> Delivery {
         let Some(replies) = &self.replies else { return Delivery::Nothing };
         match replies.try_recv() {
-            Ok(Some(reply)) => Delivery::Reply(reply),
+            Ok(Some(Done::Sights(reply))) => Delivery::Reply(reply),
             Err(TryRecvError::Empty) => Delivery::Nothing,
-            Ok(None) => {
+            // другого ответа на заказ памятников не бывает
+            Ok(_) => {
                 self.replies = None;
                 Delivery::Failed
             }
@@ -198,34 +208,40 @@ impl Workshop {
     }
 
     pub fn unpack(&self, entry: usize, level: CellLevel, mesh: Arc<CompressedMesh>) {
-        let sender = self.unpacked.0.clone();
-        (self.run)(Box::new(move || {
-            let mesh = mesh.unpack().ok();
-            _ = sender.send(Unpacked { entry, level, mesh });
-        }));
+        (self.send)(Errand::Unpack(UnpackOrder { entry, level, mesh }), self.unpacked.0.clone());
     }
 
     pub fn take_unpacked(&self) -> Option<Unpacked> {
-        self.unpacked.1.try_recv().ok()
+        self.unpacked.1.try_iter().find_map(|done| if let Some(Done::Unpacked(unpacked)) = done { Some(unpacked) } else { None })
     }
 }
 
-/// Заказ больше никому не нужен.
-struct Abandoned;
+pub(crate) fn unpack(UnpackOrder { entry, level, mesh }: UnpackOrder) -> Unpacked {
+    Unpacked { entry, level, mesh: mesh.unpack().ok() }
+}
+
+/// Строит заказ и отдаёт его по кускам.
+pub(crate) fn build_sights(
+    plan: &SightsPlan,
+    SightsOrder { order, at, ranges }: SightsOrder,
+    hand_over: &mut dyn FnMut(Reply) -> Result<(), Abandoned>,
+) -> Result<(), Abandoned> {
+    Desk { hand_over, plan, view: NearView { at, ranges } }.build(order)
+}
 
 /// Строитель одного заказа.
 struct Desk<'a> {
-    sender: Sender<Option<Reply>>,
+    hand_over: &'a mut dyn FnMut(Reply) -> Result<(), Abandoned>,
     plan: &'a SightsPlan,
     view: NearView,
 }
 
 impl Desk<'_> {
-    fn send(&self, reply: Reply) -> Result<(), Abandoned> {
-        self.sender.send(Some(reply)).map_err(|_| Abandoned)
+    fn send(&mut self, reply: Reply) -> Result<(), Abandoned> {
+        (self.hand_over)(reply)
     }
 
-    fn build(&self, order: Order) -> Result<(), Abandoned> {
+    fn build(&mut self, order: Order) -> Result<(), Abandoned> {
         match order {
             Order::Core { tags, preview } => self.build_core(tags, preview),
             Order::Boxes => self.send(Reply::Boxes(distant_landmark_boxes(&self.plan.landmarks))),
@@ -234,7 +250,7 @@ impl Desk<'_> {
         }
     }
 
-    fn build_core(&self, mut tags: Vec<LandmarkTag>, has_preview: bool) -> Result<(), Abandoned> {
+    fn build_core(&mut self, mut tags: Vec<LandmarkTag>, has_preview: bool) -> Result<(), Abandoned> {
         const PREVIEW_RADIUS: f64 = 450.0;
         if has_preview {
             self.send(Reply::Preview(build_preview(&self.plan.landmarks, self.view.at, PREVIEW_RADIUS)))?;
@@ -263,7 +279,7 @@ impl Desk<'_> {
         self.send_near(shelf)
     }
 
-    fn build_distant(&self, source: LandmarkSource, first: usize) -> Result<(), Abandoned> {
+    fn build_distant(&mut self, source: LandmarkSource, first: usize) -> Result<(), Abandoned> {
         let built = build_distant_landmarks(source, &self.plan.landmarks, self.view);
         let mut shelf = Shelf::new(first, built.cells.into_iter());
         let (cells, batches) = shelf.describe();
@@ -272,7 +288,7 @@ impl Desk<'_> {
     }
 
     /// Виды клеток, которые стоят рядом с игроком.
-    fn send_near(&self, shelf: Shelf) -> Result<(), Abandoned> {
+    fn send_near(&mut self, shelf: Shelf) -> Result<(), Abandoned> {
         for (entry, mut cell) in shelf.cells {
             for level in [CellLevel::Detailed, CellLevel::Middle] {
                 if let Some(mesh) = cell.take(level) {
@@ -283,7 +299,7 @@ impl Desk<'_> {
         self.send(Reply::NearReady)
     }
 
-    fn build_cells(&self, CellOrder { source, cells, circle }: CellOrder) -> Result<(), Abandoned> {
+    fn build_cells(&mut self, CellOrder { source, cells, circle }: CellOrder) -> Result<(), Abandoned> {
         let entries: HashMap<CellKey, usize> = cells.into_iter().map(|(entry, key)| (key, entry)).collect();
         let wanted = WantedCells { source, keys: entries.keys().copied().collect(), circle, has_occlusion: true };
         for built in build_wanted_cells(&self.plan.landmarks, wanted) {

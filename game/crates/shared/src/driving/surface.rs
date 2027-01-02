@@ -13,7 +13,7 @@ const GROUND_LIFT: f64 = 0.15;
 const MAX_RISE: f64 = 0.78;
 
 /// Разведённый Дворцовый мост: концы оси, длина и где начинаются и кончаются крылья.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, wincode::SchemaRead, wincode::SchemaWrite)]
 pub struct RaisedBridge {
     pub start_bank: [f64; 2],
     pub end_bank: [f64; 2],

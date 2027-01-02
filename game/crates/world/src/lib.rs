@@ -1,3 +1,4 @@
+pub mod office;
 pub mod people;
 pub mod physics;
 pub mod player;

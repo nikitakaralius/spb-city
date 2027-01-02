@@ -11,7 +11,7 @@ use crate::geometry::is_inside_rings;
 use crate::geometry::roads::{NearbySegment, is_near_track, nearby_segments, probe_crossings};
 use crate::tiles::{BuildingHits, CityPlan, RoadSegment, is_on_bridge_approach, road_segments, tile_origin, touches_bridge_approach};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, wincode::SchemaRead, wincode::SchemaWrite)]
 pub enum LampKind {
     /// Обычный в центре.
     Central = 0,
@@ -29,7 +29,7 @@ impl LampKind {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, wincode::SchemaRead, wincode::SchemaWrite)]
 pub struct Lamp {
     /// Место от угла плитки: на восток, вверх и на юг.
     pub at: [f64; 3],

@@ -34,7 +34,7 @@ use crate::places::{build_railway_bridge, tile_yards};
 use crate::props::{FenceSegment, Fences, Lamp, street_lamps};
 
 /// Ответ генератора: дома и земля плитки.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, wincode::SchemaRead, wincode::SchemaWrite)]
 pub struct BuildingTile {
     pub tile: usize,
     /// Угол плитки в городе, от него отсчитаны сетки.

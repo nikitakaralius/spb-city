@@ -24,6 +24,7 @@ shared.workspace = true
 indexmap.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+wincode.workspace = true
 image-webp = "0.2.5"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]

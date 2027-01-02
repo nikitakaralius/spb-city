@@ -12,6 +12,7 @@ canvas.workspace = true
 gpu.workspace = true
 indexmap.workspace = true
 shared.workspace = true
+wincode.workspace = true
 slotmap = "1.1"
 
 [dev-dependencies]

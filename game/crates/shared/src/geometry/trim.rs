@@ -7,7 +7,7 @@ use crate::math::length2;
 const STONE: [f64; 4] = [1.0, 1.0, 1.0, 0.23];
 
 /// Лепнина окна.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, wincode::SchemaRead, wincode::SchemaWrite)]
 pub enum FacadeTrim {
     StraightPediment,
     TriangularPediment,

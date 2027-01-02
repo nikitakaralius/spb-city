@@ -9,7 +9,7 @@ macro_rules! sum {
 macro_rules! vector {
     ($(#[$doc:meta])* $name:ident, $size:literal, $($axis:ident $index:literal),+) => {
         $(#[$doc])*
-        #[derive(Clone, Copy, Debug, Default, PartialEq)]
+        #[derive(Clone, Copy, Debug, Default, PartialEq, wincode::SchemaRead, wincode::SchemaWrite)]
         pub struct $name {
             $(pub $axis: f64,)+
         }

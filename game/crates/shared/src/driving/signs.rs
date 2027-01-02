@@ -3,7 +3,7 @@
 use crate::geometry::PropMesh;
 use crate::js::{cos, hypot, sign, sin};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, wincode::SchemaRead, wincode::SchemaWrite)]
 pub enum RoadSignFace {
     NoEntry,
     OneWay,

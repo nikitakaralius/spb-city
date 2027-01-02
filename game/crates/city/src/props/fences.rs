@@ -49,7 +49,7 @@ const GRANITE_POST: [PostPart; 3] = [
 ];
 
 /// Отрезок ограды, об который можно удариться.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, wincode::SchemaRead, wincode::SchemaWrite)]
 pub struct FenceSegment {
     pub from: [f64; 2],
     pub to: [f64; 2],

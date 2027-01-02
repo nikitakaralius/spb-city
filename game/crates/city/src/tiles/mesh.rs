@@ -29,7 +29,7 @@ pub struct Wall {
 }
 
 /// Готовая сетка плитки.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, wincode::SchemaRead, wincode::SchemaWrite)]
 pub struct TileMesh {
     /// По четыре числа на точку: место и материал.
     pub positions: Vec<i16>,
@@ -55,7 +55,7 @@ impl TileMesh {
 }
 
 /// Сетка улицы поделена на шестнадцать частей, отдельно крупное и мелочи.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, wincode::SchemaRead, wincode::SchemaWrite)]
 pub struct StreetSplit {
     /// Сколько номеров в крупном, дальше мелочи, которые вдали не рисуются.
     pub main_count: usize,

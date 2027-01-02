@@ -4,6 +4,7 @@ use render::camera::Camera;
 use render::frame_view::FrameView;
 use render::stage::Stage;
 use std::rc::Rc;
+use std::sync::Arc;
 use world::sights::distances::ScreenLook;
 use world::sights::nearness::Viewer;
 use world::sights::{Sights as Landmarks, SightsMoment};
@@ -17,9 +18,10 @@ pub struct Sights {
 
 impl Sights {
     pub fn new(setup: &mut Setup) -> Self {
-        let threads = Rc::clone(&setup.platform.threads);
-        let run = Rc::new(move |job| threads.run(job));
-        let landmarks = Landmarks::new(&mut setup.stage.scene, setup.city, run).expect("данные районов лежат в самой игре");
+        let (threads, office) = (Rc::clone(&setup.platform.threads), Arc::clone(setup.office));
+        let plan = Arc::clone(office.sights());
+        let send = Rc::new(move |errand, answers| threads.run(&office, errand, answers));
+        let landmarks = Landmarks::new(&mut setup.stage.scene, plan, send);
         Self { landmarks, fov: 60. }
     }
 

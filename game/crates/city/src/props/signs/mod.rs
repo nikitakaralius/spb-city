@@ -17,7 +17,7 @@ use sheet::SignSheet;
 use walls::{LitWall, SignWall, collect_walls};
 
 /// Доски с вывесками и картинка на них.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, wincode::SchemaRead, wincode::SchemaWrite)]
 pub struct SignBoards {
     pub mesh: TileMesh,
     /// По четыре бита на канал, ширина 2048.

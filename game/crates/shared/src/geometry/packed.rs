@@ -10,14 +10,14 @@ pub const SIMPLIFY_TOLERANCES: [f64; 3] = [0.14, 0.5, 1.7];
 /// Первые четыре байта файла, сжатого кусками.
 pub const CHUNKED_MAGIC: u32 = 1_514_294_347;
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, wincode::SchemaRead, wincode::SchemaWrite)]
 pub enum PackedIndices {
     Short(Vec<u16>),
     Long(Vec<u32>),
 }
 
 /// Сетка в целых числах. Списков вершин столько, сколько детальностей.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, wincode::SchemaRead, wincode::SchemaWrite)]
 pub struct PackedMesh {
     /// x, y, z, материал
     pub positions: Vec<i16>,
@@ -120,7 +120,7 @@ impl PackedMesh {
 }
 
 /// Сжатая сетка: в памяти держат её, пока памятник далеко.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, wincode::SchemaRead, wincode::SchemaWrite)]
 pub struct CompressedMesh {
     counts: Vec<usize>,
     bytes: Vec<u8>,

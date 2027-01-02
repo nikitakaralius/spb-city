@@ -4,14 +4,14 @@ use city::tiles::{BuildingTile, CityGenerator, StreetTile};
 use render::tiles::TileLayer;
 
 /// Заказ: какую плитку построить.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, wincode::SchemaRead, wincode::SchemaWrite)]
 pub struct TileJob {
     pub layer: TileLayer,
     pub tile: usize,
 }
 
 /// Построенная плитка.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, wincode::SchemaRead, wincode::SchemaWrite)]
 pub enum BuiltTile {
     City(Box<BuildingTile>),
     Street(Box<StreetTile>),
@@ -47,7 +47,8 @@ pub trait TileBuilder {
 }
 
 impl BuiltTile {
-    pub(super) fn build(generator: &mut CityGenerator, job: TileJob) -> Self {
+    /// Строит плитку этим генератором.
+    pub fn build(generator: &mut CityGenerator, job: TileJob) -> Self {
         match job.layer {
             TileLayer::City => Self::City(Box::new(generator.building_tile(job.tile))),
             TileLayer::Detail => Self::Street(Box::new(generator.street_tile(job.tile))),

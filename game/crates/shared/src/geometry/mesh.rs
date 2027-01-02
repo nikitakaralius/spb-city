@@ -2,7 +2,7 @@
 pub type Rgb = [f64; 3];
 
 /// Готовая сетка. У вершины четыре числа места (четвёртое это материал), нормаль, цвет с долей прозрачности и место на рисунке.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, wincode::SchemaRead, wincode::SchemaWrite)]
 pub struct Mesh {
     /// x, y, z, материал
     pub positions: Vec<f32>,

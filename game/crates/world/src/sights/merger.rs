@@ -21,7 +21,7 @@ pub struct FarShape {
 }
 
 /// Где в общей сетке лежат индексы памятника.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, wincode::SchemaRead, wincode::SchemaWrite)]
 pub struct MergedPart {
     pub entry: usize,
     pub start: usize,
@@ -29,7 +29,7 @@ pub struct MergedPart {
 }
 
 /// Общая сетка. У места в четвёртом числе: материал и по три младших бита от x, y, z.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, wincode::SchemaRead, wincode::SchemaWrite)]
 pub struct MergedBatch {
     /// середина клетки, x и z сцены
     pub center: [f64; 2],

@@ -38,7 +38,7 @@ use crate::props::signs::{FacadeLight, LightKind, SignBoards, build_signs, windo
 use crate::props::{KitSpots, LooseProps, StreetKit, street_lamps};
 
 /// Ответ генератора: улица плитки.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, wincode::SchemaRead, wincode::SchemaWrite)]
 pub struct StreetTile {
     pub tile: usize,
     /// Угол плитки в городе. Сетки улицы отсчитаны от него же, предметы `solids` от середины плитки.

@@ -10,7 +10,7 @@ use super::site::{Side, Site, is_in_circle};
 use crate::traffic::parking_occupancy;
 
 /// Машина на стоянке.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, wincode::SchemaRead, wincode::SchemaWrite)]
 pub struct ParkedCar {
     /// Восток и юг от угла плитки.
     pub at: [f64; 2],

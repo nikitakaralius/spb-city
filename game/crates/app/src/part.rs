@@ -12,6 +12,7 @@ use render::stage::Stage;
 use shared::city::City;
 use shared::random::SeededRandom;
 use std::sync::Arc;
+use world::office::Office;
 
 /// Из чего часть строится. Других частей ещё нет.
 pub struct Setup<'a> {
@@ -19,6 +20,8 @@ pub struct Setup<'a> {
     pub city: &'a Arc<City>,
     pub studio: &'a Studio,
     pub platform: &'a Platform,
+    /// исполнитель тяжёлой работы
+    pub office: &'a Arc<Office>,
     pub launch: &'a LaunchOptions,
     pub window: WindowSize,
     pub random: &'a mut SeededRandom,

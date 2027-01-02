@@ -1,13 +1,9 @@
-use city::tiles::CityGenerator;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
-#[cfg(not(target_arch = "wasm32"))]
-use world::town::BuilderThreads;
-#[cfg(target_arch = "wasm32")]
-use world::town::SlowBuilder;
+use world::office::{Answers, Errand, Office};
 use world::town::TileBuilder;
 
 /// Время. Отсчёт с запуска, миллисекунды.
@@ -39,25 +35,16 @@ pub trait Storage {
     fn remove(&self, key: &str);
 }
 
-pub type Job = Box<dyn FnOnce() + Send>;
-
-/// Работа не в потоке кадра. Ответ возвращают через канал.
+/// Работа не в потоке кадра.
 pub trait Threads {
     /// сколько работ идут сразу
     fn count(&self) -> usize;
-    fn run(&self, job: Job);
 
-    /// Строители плиток. `open` собирает первый генератор, звать его можно в любом потоке.
-    /// Без своих потоков плитки строятся прямо в кадре.
-    fn tile_builder(&self, open: Box<dyn FnOnce() -> CityGenerator + Send>, builders: usize) -> Box<dyn TileBuilder> {
-        #[cfg(not(target_arch = "wasm32"))]
-        return Box::new(BuilderThreads::open(open, builders));
-        #[cfg(target_arch = "wasm32")]
-        {
-            let _ = builders;
-            Box::new(SlowBuilder::new(open()))
-        }
-    }
+    /// Выполняет поручение в фоне и шлёт ответы, куда сказано.
+    fn run(&self, office: &Arc<Office>, errand: Errand, answers: Answers);
+
+    /// Строители плиток, у каждого свой генератор.
+    fn tile_builder(&self, office: &Arc<Office>, builders: usize) -> Box<dyn TileBuilder>;
 
     /// Памяти больше 4 ГБ: телефон может держать больше плиток.
     fn has_much_memory(&self) -> bool {

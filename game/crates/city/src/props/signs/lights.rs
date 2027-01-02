@@ -7,7 +7,7 @@ use crate::props::Lamp;
 use crate::tiles::{CityPlan, tile_origin};
 
 /// Чем светит стена.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, wincode::SchemaRead, wincode::SchemaWrite)]
 pub enum LightKind {
     /// Витрина обычного магазина.
     Shop,
@@ -44,7 +44,7 @@ impl LightKind {
 }
 
 /// Световое пятно на стене.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, wincode::SchemaRead, wincode::SchemaWrite)]
 pub struct FacadeLight {
     pub at: [f64; 2],
     /// Куда смотрит стена.

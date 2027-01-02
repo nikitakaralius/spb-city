@@ -22,7 +22,7 @@ use band::{Band, add_band};
 pub use dome::{DomeShape, add_dome};
 
 /// Труба или техническая будка.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, wincode::SchemaRead, wincode::SchemaWrite)]
 pub struct RoofItem {
     pub at: [f64; 3],
     pub kind: u8,
@@ -37,7 +37,7 @@ impl RoofItem {
 }
 
 /// Слуховое окно или антенна.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, wincode::SchemaRead, wincode::SchemaWrite)]
 pub struct Dormer {
     pub at: [f64; 3],
     pub angle: f64,

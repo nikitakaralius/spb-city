@@ -10,7 +10,7 @@ use crate::landmarks::summer_garden::is_in_summer_garden;
 const SIDE: usize = 1024;
 
 /// Дорожка двора или парка.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, wincode::SchemaRead, wincode::SchemaWrite)]
 pub struct YardPath {
     pub width: f64,
     pub points: Vec<[f64; 2]>,

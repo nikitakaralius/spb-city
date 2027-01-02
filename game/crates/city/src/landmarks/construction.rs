@@ -27,7 +27,7 @@ pub struct LandmarkPlan {
 }
 
 /// Группа памятников, которая строится за один раз.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, wincode::SchemaRead, wincode::SchemaWrite)]
 pub enum LandmarkSource {
     Core,
     NewMetro,
@@ -171,7 +171,7 @@ pub fn build_wanted_cells(plan: &LandmarkPlan, wanted: WantedCells) -> impl Iter
 }
 
 /// Грубая клетка, которую показывают, пока строится остальное.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, wincode::SchemaRead, wincode::SchemaWrite)]
 pub struct PreviewCell {
     pub x: f64,
     pub z: f64,

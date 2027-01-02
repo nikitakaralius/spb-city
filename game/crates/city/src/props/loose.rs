@@ -1,7 +1,7 @@
 //! Свободные предметы: урны, самокаты, конусы, мячи. Их расставляет плитка, а сдвинуть может игрок.
 
 /// Вид свободного предмета. Номер уходит на страницу.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, wincode::SchemaRead, wincode::SchemaWrite)]
 #[repr(u8)]
 pub enum LooseKind {
     LitterBin = 0,
@@ -25,7 +25,7 @@ pub enum LooseKind {
     Pin = 17,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, wincode::SchemaRead, wincode::SchemaWrite)]
 pub struct LooseProp {
     pub kind: LooseKind,
     /// Точка на карте.
