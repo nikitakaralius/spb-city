@@ -93,6 +93,11 @@ pub trait FrameWorld {
         None
     }
 
+    /// Ближние фонари с новой карты света; None: с прошлого кадра те же.
+    fn take_lamps(&mut self) -> Option<Vec<f32>> {
+        None
+    }
+
     /// Перебирает едущие машины и вагоны.
     fn visit_vehicles(&mut self, _visit: &mut dyn FnMut(&mut VehicleTrack, &MovingVehicle)) {}
 }
@@ -387,6 +392,9 @@ impl Frame {
             post.forget_history();
         }
         self.track_vehicles(post, world, pose);
+        if let Some(lamps) = world.take_lamps() {
+            post.set_lamps(&lamps);
+        }
 
         let Scene { store, shared, graphics, .. } = &mut stage.scene;
         let adapted = self.exposure.texture(store);

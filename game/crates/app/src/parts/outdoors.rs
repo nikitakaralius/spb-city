@@ -15,6 +15,7 @@ use shared::math::Vec3;
 use shared::motion::PlayerMode;
 use world::physics::ground::CityGround;
 use world::town::TownLawns;
+use world::traffic::ships::{Ship, ShipKind};
 use world::water::{BoatWaters, Flood, FloodNews, can_boat_be_at};
 use world::weather::{DayState, Wind};
 
@@ -98,6 +99,17 @@ impl FloodedCity for Banks<'_> {
     }
 }
 
+/// Полширины следа «Метеора»: на крыльях он режет воду уже корпуса.
+const HYDROFOIL_WAKE: f64 = 1.6;
+
+/// След судна. Своего номера у судна нет, его заменяет зерно окраски: оно у каждого своё.
+fn wake_of(ship: &Ship) -> (Vessel, VesselPose) {
+    let spec = ship.kind.spec();
+    let half_width = if ship.kind == ShipKind::Hydrofoil { HYDROFOIL_WAKE } else { spec.half_width };
+    let pose = VesselPose { x: ship.x, y: ship.y, heading: ship.heading, half_width, length: spec.hull_length, speed: ship.speed };
+    (Vessel::Ship((ship.color_seed * f64::from(u32::MAX)) as u32), pose)
+}
+
 /// Зовёт дело, показывая ему город глазами воды. Сама часть при этом свободна для правки.
 fn with_banks<T>(world: &mut World, work: impl FnOnce(&mut Outdoors, &Banks, &mut shared::random::SeededRandom) -> T) -> T {
     let World { outdoors, ground, random, .. } = world;
@@ -171,8 +183,10 @@ impl Outdoors {
     }
 
     pub(crate) fn step_water(world: &mut World, stage: &mut Stage, view: &FrameView, camera: &Camera, dt: f64) {
+        let ships: Vec<_> = world.streets.ships.ships.iter().map(wake_of).collect();
         with_banks(world, |outdoors, banks, random| {
-            let vessels = std::mem::take(&mut outdoors.vessels);
+            let mut vessels = std::mem::take(&mut outdoors.vessels);
+            vessels.extend(ships);
             let around = WaterSurroundings {
                 city: &banks.ground.city,
                 boxes: banks,
@@ -203,7 +217,7 @@ impl Part for Outdoors {
             piers.iter().map(|pier| box_of([pier.x, pier.y], pier.direction, [pier.half_along, pier.half_across])).collect();
         if world.launch.is_flooded {
             world.outdoors.flood = Flood::flooded();
-            world.outdoors.set_rain(true);
+            world.outdoors.day.expect_rain();
         }
     }
 
@@ -232,6 +246,10 @@ impl Part for Outdoors {
         };
         let is_flood = outdoors.flood.water_level() > world::water::NORMAL_WATER_LEVEL;
         outdoors.wind = Wind::new(outdoors.day.sky().wetness, is_flood, outdoors.weather() == WeatherKind::Storm);
+    }
+
+    fn left(world: &World, _: &Stage) -> usize {
+        usize::from(!world.outdoors.drawing.surface.is_ready())
     }
 
     fn describe(world: &World, view: &mut FrameView) {

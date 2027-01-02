@@ -91,6 +91,11 @@ impl DayState {
         weather.hurry(now);
     }
 
+    /// Наводнение по ссылке: кнопка дождя нажата, а небо ещё ясное.
+    pub fn expect_rain(&mut self) {
+        self.is_raining = true;
+    }
+
     pub fn set_rain(&mut self, is_raining: bool, weather: &mut Weather) {
         if is_raining != self.is_raining {
             self.set_weather(if is_raining { WeatherKind::Rain } else { WeatherKind::Clear }, weather);

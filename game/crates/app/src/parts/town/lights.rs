@@ -27,6 +27,8 @@ pub struct CityGlow {
     garlands: Vec<[f64; 2]>,
     /// ближние фонари с последней карты света
     lamps: Vec<f32>,
+    /// обработка кадра о них ещё не знает
+    has_new_lamps: bool,
     lights_version: u64,
     wet_steps: u32,
 }
@@ -42,6 +44,7 @@ impl CityGlow {
             decorations: DecorationsBuilder::default(),
             garlands: vec![],
             lamps: vec![],
+            has_new_lamps: false,
             lights_version: 0,
             wet_steps: 0,
         }
@@ -87,7 +90,7 @@ fn light_streets(world: &mut World, stage: &mut Stage, view: &FrameView) {
     let points = glow.street.draw(&mut stage.renderer, store, &sources, eye, view.sky.winter);
     glow.night.set_near(store, &points.lamps, eye, NEAR_LIGHTS);
     glow.night.set_signs(store, &points.signs);
-    glow.lamps = points.lamps;
+    (glow.lamps, glow.has_new_lamps) = (points.lamps, true);
 }
 
 /// Дорожки от фонарей на мокрой земле.
@@ -154,6 +157,11 @@ fn light_new_year(world: &mut World, stage: &mut Stage, view: &FrameView) {
 }
 
 impl CityGlow {
+    /// Фонари для дымки обработки, если с прошлого раза они сменились.
+    pub fn take_lamps(&mut self) -> Option<Vec<f32>> {
+        std::mem::take(&mut self.has_new_lamps).then(|| self.lamps.clone())
+    }
+
     /// Огни уличных сценок: их кладут сами сценки.
     pub fn set_glows(&mut self, glows: Vec<Glow>) {
         if self.glows != glows {

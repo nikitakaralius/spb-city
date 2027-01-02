@@ -178,6 +178,10 @@ impl FrameWorld for World {
         self.car.own_vehicle().or_else(|| self.player.own_vehicle())
     }
 
+    fn take_lamps(&mut self) -> Option<Vec<f32>> {
+        self.town.glow.take_lamps()
+    }
+
     fn visit_vehicles(&mut self, visit: &mut dyn FnMut(&mut VehicleTrack, &MovingVehicle)) {
         self.streets.visit_vehicles(visit);
     }
