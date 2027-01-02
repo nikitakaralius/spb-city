@@ -24,7 +24,7 @@ enum Work {
 }
 
 /// Что осталось сделать с картой.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub enum AmbientWork {
     Nothing,
     /// только посчитать свет
