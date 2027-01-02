@@ -1,9 +1,10 @@
 use std::collections::HashMap;
 
-use city::geometry::houses::{Dormer, RoofItem};
-use city::tiles::{BuildingTile, Parapet, WaterStairs};
-use shared::city::{TILE_SIZE, hash01};
-use shared::js::{cos, fround, round, sin};
+use city::tiles::{Parapet, WaterStairs};
+use shared::city::TILE_SIZE;
+use shared::js::{cos, sin};
+
+use crate::town::{RoofMesh, RoofObstacle};
 
 const CELL: f64 = 5.0;
 /// Крыши выступают за край плитки.
@@ -16,19 +17,10 @@ const LEAST_NORMAL: u8 = 32;
 /// Материал того, на чём не стоят.
 const NOT_WALKABLE: i16 = 10;
 
-/// Труба, надстройка или слуховое окно: коробка на крыше.
-#[derive(Clone, Copy, Debug, PartialEq)]
-struct RoofBox {
-    at: [f64; 2],
-    angle: f64,
-    half: [f64; 2],
-    top: f64,
-}
-
 #[derive(Clone, Debug, Default)]
 struct Cell {
     triangles: Vec<u32>,
-    boxes: Vec<RoofBox>,
+    boxes: Vec<RoofObstacle>,
 }
 
 /// Плитка глазами игрока: парапеты, спуски к воде и крыши, по которым ходят.
@@ -50,68 +42,30 @@ fn cell_at(x: f64, z: f64) -> i32 {
     cell_line(-z) * CELLS_IN_ROW + cell_line(x)
 }
 
-impl From<&Dormer> for RoofBox {
-    fn from(&Dormer { at, angle, is_antenna }: &Dormer) -> Self {
-        let ([x, y, z], angle) = (at.map(fround), fround(angle));
-        if is_antenna {
-            Self { at: [x, z], angle, half: [0.12; 2], top: y + 3.4 }
-        } else {
-            Self { at: [x - sin(angle) * 0.75, z - cos(angle) * 0.75], angle, half: [0.8, 0.9], top: y + 1.2 }
-        }
-    }
-}
-
-impl From<&RoofItem> for RoofBox {
-    fn from(item: &RoofItem) -> Self {
-        let ([x, y, z], packed) = (item.at.map(fround), fround(item.packed()));
-        let kind = round(packed);
-        let jitter = hash01(x * 9.0, z * 9.0);
-        let [width, height, depth] = match kind as i32 {
-            4 | 5 => [4.0 + jitter * 3.0, 2.4 + jitter, 3.2 + jitter * 2.0],
-            1 => [1.9, 1.5 + jitter * 1.2, 0.7],
-            ..=3 => [0.9, 1.5 + jitter * 1.2, 0.7],
-            _ => [1.7, 1.3 + jitter * 0.5, 0.8],
-        };
-        let half = [width / 2.0 + 0.28, depth / 2.0 + 0.28];
-        Self { at: [x, z], angle: (packed - kind) * 20.0, half, top: y + height * 1.08 }
-    }
-}
-
-impl RoofBox {
-    fn covers(&self, x: f64, z: f64) -> bool {
-        let (dx, dz, cos, sin) = (x - self.at[0], z - self.at[1], cos(self.angle), sin(self.angle));
-        (dx * cos - dz * sin).abs() < self.half[0] && (dx * sin + dz * cos).abs() < self.half[1]
-    }
+fn covers(solid: &RoofObstacle, x: f64, z: f64) -> bool {
+    let (dx, dz, cos, sin) = (x - solid.at[0], z - solid.at[1], cos(solid.angle), sin(solid.angle));
+    (dx * cos - dz * sin).abs() < solid.half[0] && (dx * sin + dz * cos).abs() < solid.half[1]
 }
 
 impl TileShape {
-    pub fn new(tile: &BuildingTile) -> Self {
-        let pair = |at: [f64; 2]| at.map(fround);
-        let parapet = |parapet: &Parapet| Parapet {
-            from: pair(parapet.from),
-            to: pair(parapet.to),
-            thickness: fround(parapet.thickness),
-            height: fround(parapet.height),
-            normal: pair(parapet.normal),
-        };
-        let mut shape = Self {
-            origin: tile.origin,
-            parapets: tile.parapets.iter().map(parapet).collect(),
-            water_stairs: tile.water_stairs.iter().map(|stairs| WaterStairs { at: pair(stairs.at), normal: pair(stairs.normal) }).collect(),
-            triangles: Vec::new(),
-            cells: HashMap::new(),
-        };
-        shape.add_roofs(tile);
-        for solid in tile.dormers.iter().map(RoofBox::from).chain(tile.roof_items.iter().map(RoofBox::from)) {
-            shape.add_box(solid);
+    /// Раскладывает крыши по клеткам: для большой плитки это долго, поэтому плитку разбирают, когда к ней подошли.
+    pub fn new(
+        origin: [f64; 2],
+        parapets: Vec<Parapet>,
+        water_stairs: Vec<WaterStairs>,
+        roofs: Option<&RoofMesh>,
+        obstacles: &[RoofObstacle],
+    ) -> Self {
+        let mut shape = Self { origin, parapets, water_stairs, ..Self::default() };
+        if let Some(mesh) = roofs {
+            shape.add_roofs(mesh);
         }
+        obstacles.iter().for_each(|&solid| shape.add_box(solid));
         shape
     }
 
-    fn add_roofs(&mut self, tile: &BuildingTile) {
-        let Some(mesh) = &tile.mesh else { return };
-        let start = tile.sizes.ground_details_end;
-        for corners in mesh.indices[start..start + tile.building_index_count].as_chunks::<3>().0 {
+    fn add_roofs(&mut self, mesh: &RoofMesh) {
+        for corners in mesh.indices.as_chunks::<3>().0 {
             let [first, ..] = corners.map(|corner| corner as usize * 4);
             if mesh.normals[first + 1].unsigned_abs() < LEAST_NORMAL || mesh.positions[first + 3] == NOT_WALKABLE {
                 continue;
@@ -135,7 +89,7 @@ impl TileShape {
         }
     }
 
-    fn add_box(&mut self, solid: RoofBox) {
+    fn add_box(&mut self, solid: RoofObstacle) {
         let home = cell_at(solid.at[0], solid.at[1]);
         for row in -1..2 {
             for column in -1..2 {
@@ -165,7 +119,7 @@ impl TileShape {
         let (x, z) = (x - self.origin[0], self.origin[1] - y);
         let cell = self.cells.get(&cell_at(x, z))?;
         let roofs = cell.triangles.iter().filter_map(|&number| self.height_in(number, x, z));
-        let boxes = cell.boxes.iter().filter(|solid| solid.covers(x, z)).map(|solid| solid.top);
+        let boxes = cell.boxes.iter().filter(|solid| covers(solid, x, z)).map(|solid| solid.top);
         roofs.chain(boxes).reduce(f64::max)
     }
 }

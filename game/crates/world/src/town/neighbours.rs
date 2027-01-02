@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use city::tiles::StreetModel;
+use city::tiles::{Parapet, StreetModel, WaterStairs};
 use render::grass::GrassLand;
 use render::night::{LampSources, LampTile};
 use shared::city::Road;
@@ -10,10 +10,31 @@ use super::tile::TownStreet;
 use crate::people::crowd::person::YardPath;
 use crate::people::sitters::tile_sitters::SittingTile;
 use crate::physics::ground::CityGround;
-use crate::physics::loose::PropTile;
+use crate::physics::loose::{EmbankmentWall, PropTile};
+use crate::player::TileShape;
 
 /// Плитки глазами соседей.
 impl Town {
+    /// Крыши, парапеты и спуски плитки для того, кто по ней ходит.
+    pub fn shape(&self, tile: usize) -> Option<&TileShape> {
+        let built = self.tiles.get(&tile)?;
+        Some(built.shape.get_or_init(|| {
+            let parapet = |&EmbankmentWall { from, to, thickness, top, outward }: &EmbankmentWall| Parapet {
+                from,
+                to,
+                thickness,
+                height: top,
+                normal: outward,
+            };
+            let parapets = self.parapets().get(&tile).map_or(vec![], |walls| walls.iter().map(parapet).collect());
+            let stairs = built.water_stairs.as_chunks::<4>().0.iter().map(|stairs| {
+                let [x, y, normal_x, normal_y] = stairs.map(f64::from);
+                WaterStairs { at: [x, y], normal: [normal_x, normal_y] }
+            });
+            TileShape::new(built.origin, parapets, stairs.collect(), built.roofs.as_ref(), &built.obstacles)
+        }))
+    }
+
     /// Места предметов и стоящие машины.
     pub fn prop_tiles(&self) -> Vec<&PropTile> {
         self.streets.values().map(|street| &street.props).collect()

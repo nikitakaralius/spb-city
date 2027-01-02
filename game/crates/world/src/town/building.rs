@@ -1,3 +1,5 @@
+use std::cell::OnceCell;
+
 use city::geometry::houses::{Dormer, RoofItem};
 use city::props::{Lamp, LampKind};
 use city::tiles::{BuildingTile, Parapet, SizeSplit, TileMesh, WallSet};
@@ -80,6 +82,7 @@ pub(super) fn assemble(
                 indices: mesh.indices[start..(start + built.building_index_count).min(mesh.indices.len())].to_vec(),
             }
         }),
+        shape: OnceCell::new(),
         look: TileLook::default(),
     };
     let mut assembly = Assembly { scene, kit, index: built.tile, corner: built.origin, origin, own, look: TileLook::default() };

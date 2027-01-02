@@ -6,6 +6,7 @@ use render::scene::Scene;
 use render::tiles::{DrawnTile, TileLayer};
 use shared::city::TILE_SIZE;
 use shared::math::Vec3;
+use std::cell::OnceCell;
 use std::sync::Arc;
 
 use super::kit::TownKit;
@@ -13,6 +14,7 @@ use super::levels::{LevelGroup, LevelSight};
 use super::near_cornices::NearCornices;
 use crate::people::crowd::person::YardPath;
 use crate::physics::loose::PropTile;
+use crate::player::TileShape;
 
 const HALF: f64 = TILE_SIZE / 2.0;
 /// Ниже этого плитку не считаем, даже если она пустая.
@@ -50,6 +52,8 @@ pub struct TownTile {
     pub plants: Vec<Plant>,
     pub obstacles: Vec<RoofObstacle>,
     pub roofs: Option<RoofMesh>,
+    /// Плитка глазами игрока: разбирается, когда к ней подошли.
+    pub(super) shape: OnceCell<TileShape>,
     pub(super) look: TileLook,
 }
 
