@@ -19,13 +19,16 @@ use shared::js;
 use shared::math::clamp;
 use shared::motion::PlayerMode;
 use world::physics::driving::Crew;
+use world::physics::loose::StreetCar;
 use world::player::edge_slowdown;
-use world::traffic::drawing::PlayerCarDrawing;
+use world::traffic::drawing::{ParkedTile, PlayerCarDrawing};
 
 /// Сидят в машине: ближняя граница камеры почти у глаз.
 const NEAR: f64 = 0.12;
 const GAS: [&str; 3] = ["KeyW", "ArrowUp", "Gas"];
 const BRAKE: [&str; 3] = ["KeyS", "ArrowDown", "Brake"];
+/// Оси ниже дороги под машиной на столько.
+const AXLES: f64 = 0.15;
 const LEVEL_LOOK: f64 = 0.04;
 
 /// Машина игрока: посадка, езда, битые машины и то, как всё это видно.
@@ -42,8 +45,8 @@ pub struct Car {
     pub crunches: Vec<CrashEvent>,
     /// сколько прохожих сбила за кадр
     pub people_hit: usize,
-    /// что сказать игроку внизу экрана
-    pub said: Vec<String>,
+    /// что сказать игроку внизу экрана; забирает экран
+    pub said: Option<String>,
     /// поворотник щёлкнул: загорелся или погас
     pub blinked: Option<bool>,
     obstacles: Obstacles,
@@ -64,7 +67,7 @@ impl Car {
             events: vec![],
             crunches: vec![],
             people_hit: 0,
-            said: vec![],
+            said: None,
             blinked: None,
             obstacles: Obstacles::default(),
             looks: CarLooks::new(&mut setup.stage.scene),
@@ -78,9 +81,9 @@ impl Car {
         self.vehicle.own.is_driving.then(|| self.vehicle.own_motion())
     }
 
-    /// Огни и тень своей машины для потока.
-    pub fn drawing(&mut self) -> Option<PlayerCarDrawing<'_>> {
-        self.vehicle.drawing(&mut self.looks.lights)
+    /// Огни и тень своей машины и стоянки вокруг: всё, что от неё нужно рисующему поток.
+    pub fn in_traffic(&mut self) -> (Option<PlayerCarDrawing<'_>>, impl Iterator<Item = ParkedTile<'_>>) {
+        (self.vehicle.drawing(&mut self.looks.lights), self.tiles.drawn_parked())
     }
 
     fn is_inside(&self) -> bool {
@@ -144,7 +147,7 @@ fn take_news(world: &mut World, news: BoardingNews) {
             let ground = world.ground.height(x, y, world.player.eye_height).unwrap_or(0.);
             stand(&mut world.player, [x, y, ground]);
         }
-        BoardingNews::Say(text) => world.car.said.push(text),
+        BoardingNews::Say(text) => world.car.said = Some(text),
     }
 }
 
@@ -171,7 +174,7 @@ fn press_at_wheel(world: &mut World, code: &str) -> bool {
         "KeyL" => vehicle.car.camera.next_view(),
         "Backspace" => {
             if !on_street(world, |seat, street, _| seat.vehicle.return_to_road(street, &mut seat.look)) {
-                world.car.said.push("Рядом нет дороги".into());
+                world.car.said = Some("Рядом нет дороги".into());
             }
         }
         _ => {
@@ -254,7 +257,6 @@ impl Part for Car {
         let car = &mut world.car;
         car.events.clear();
         car.crunches.clear();
-        car.said.clear();
         car.people_hit = 0;
         // посадили в другое место: по воздуху, катером или телепортом
         if car.vehicle.own.is_driving && world.player.mode != PlayerMode::Car {
@@ -263,6 +265,16 @@ impl Part for Car {
         if world.car.vehicle.own.is_driving && !world.player.is_led {
             drive(world, stage, dt);
         }
+        let Car { vehicle: PlayerCar { own, state, .. }, .. } = &world.car;
+        world.props.passing.driven = own.is_driving.then_some(StreetCar {
+            x: state.x,
+            y: state.y,
+            yaw: state.heading,
+            speed: state.speed,
+            height: state.ground - AXLES,
+            is_bus: false,
+            has_alarm: false,
+        });
     }
 
     fn live(world: &mut World, stage: &mut Stage, dt: f64) {

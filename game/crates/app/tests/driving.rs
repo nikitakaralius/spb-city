@@ -60,7 +60,7 @@ fn step_player_boards_delivered_car_drives_and_leaves_it() {
 
     // Act
     game.handle(&press("KeyF"));
-    let advice = game.world.car.said.clone();
+    let advice = game.world.car.said.take();
     (game.world.player.x, game.world.player.y) = (parked.x, parked.y);
     game.handle(&press("KeyF"));
     draw(&mut game, 30);
@@ -77,7 +77,7 @@ fn step_player_boards_delivered_car_drives_and_leaves_it() {
     save(&mut game, "game-car-left.png");
 
     // Assert
-    assert!(advice[0].starts_with("Машина в "), "{advice:?}");
+    assert!(advice.as_ref().is_some_and(|text| text.starts_with("Машина в ")), "{advice:?}");
     assert_eq!((boarded, game.world.player.mode), (PlayerMode::Car, PlayerMode::Walk));
     assert!(driven > 8., "проехал {driven}");
     assert_eq!(game.stage.renderer.take_errors(), Vec::<String>::new());

@@ -8,6 +8,7 @@ use render::stage::Stage;
 use shared::motion::PlayerMode;
 use shared::traffic::TrafficSignals;
 use std::sync::Arc;
+use world::physics::loose::StreetCar;
 use world::physics::standing::StandingCars;
 use world::traffic::cars::{CarTraffic, Viewer};
 use world::traffic::drawing::{ParkedTile, StreetState, VehicleDrawing, VehicleMeshes, VehicleScene, VehicleView, WaterLook};
@@ -68,6 +69,20 @@ impl Part for Streets {
         streets.roads.update(city, &ground.roads_near(player.x, player.y, 1));
     }
 
+    fn live(world: &mut World, _: &mut Stage, _: f64) {
+        let standing = world.streets.standing.iter().filter(|(_, car)| car.is_shown);
+        let touchable = standing.map(|(_, car)| StreetCar {
+            x: car.x,
+            y: car.y,
+            yaw: car.yaw,
+            speed: 0.,
+            height: car.z,
+            is_bus: false,
+            has_alarm: car.lit == 0.,
+        });
+        world.props.passing.standing_cars = touchable.collect();
+    }
+
     fn show(world: &mut World, stage: &mut Stage, view: &FrameView, _: &Camera, dt: f64) {
         let World { streets, car, town, outdoors, random, player, window, .. } = world;
         let water = outdoors.flood.water_level();
@@ -89,16 +104,16 @@ impl Part for Streets {
         };
         let sea = &outdoors.drawing.sea;
         let Streets { traffic, standing, trams, ships, rails, drawing, meshes, .. } = streets;
-        let parked: Vec<(_, Vec<f32>)> = car.tiles.drawn_parked().map(|tile| (tile.origin, tile.cars.to_vec())).collect();
+        let (player_car, parked) = car.in_traffic();
         let hero = drawing.draw(
             &look,
             VehicleScene {
                 traffic,
                 traffic_lag: 0.,
                 street: street_state(water),
-                player_car: car.drawing(),
+                player_car,
                 standing_cars: standing,
-                parked: &mut parked.iter().map(|(origin, cars)| ParkedTile { origin: *origin, cars }),
+                parked: &mut parked.map(|ParkedTile { origin, cars }| ParkedTile { origin, cars }),
                 trams,
                 ridden_tram: None,
                 ships,
