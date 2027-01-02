@@ -118,7 +118,11 @@ fn squared_distance(from: [f64; 2], to: [f64; 2], [x, y]: [f64; 2]) -> f64 {
 
 /// Ближайшее место без стен, воды, дорог и сценок. `is_busy`: стоит ли ближе этого радиуса сценка.
 pub fn find_clear_spot(around: &Around<'_>, center: [f64; 2], radius: f64, is_busy: impl Fn([f64; 2], f64) -> bool) -> Option<[f64; 2]> {
-    let ground = around.ground;
+    find_clear_ground(around.ground, center, radius, is_busy)
+}
+
+/// То же место, когда игрока в городе ещё нет.
+pub fn find_clear_ground(ground: &CityGround, center: [f64; 2], radius: f64, is_busy: impl Fn([f64; 2], f64) -> bool) -> Option<[f64; 2]> {
     let is_open = |[x, y]: [f64; 2]| {
         (0..9).all(|probe| {
             let (reach, angle) = (if probe == 0 { 0.0 } else { radius }, f64::from(probe) * 0.7854);

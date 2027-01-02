@@ -225,8 +225,7 @@ impl PlantLayout {
     fn plant_next_tile(&mut self, view: &LayoutView, tiles: &mut IndexMap<usize, GreenTile>, land: &dyn GreenLand) {
         let range = view.hedge_range();
         let wanted = tiles.iter_mut().filter(|(_, tile)| tile.plants.is_none() && tile.is_near(view.at, range));
-        let Some((number, tile, vases)) =
-            wanted.map(|(&number, tile)| (number, tile, land.vases(number))).find(|found| found.2.is_some())
+        let Some((number, tile, vases)) = wanted.map(|(&number, tile)| (number, tile, land.vases(number))).find(|found| found.2.is_some())
         else {
             return;
         };

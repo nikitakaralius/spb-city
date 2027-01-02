@@ -11,6 +11,7 @@ mod near_cornices;
 mod neighbours;
 mod streaming;
 mod street;
+mod surroundings;
 #[cfg(not(target_arch = "wasm32"))]
 mod threads;
 mod tile;
@@ -26,6 +27,7 @@ pub use streaming::{
     KeptPlace, QUICK_READY_RADII, StreamCenter, StreamScene, Streaming, TileShelf, are_tiles_ready, loaded_distance, tile_center,
     tiles_around, view_distance_for_altitude,
 };
+pub use surroundings::city_surroundings;
 #[cfg(not(target_arch = "wasm32"))]
 pub use threads::BuilderThreads;
 pub use tile::{RoofMesh, RoofObstacle, TownStreet, TownTile};

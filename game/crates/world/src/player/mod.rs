@@ -36,7 +36,7 @@ pub use glide::{Flight, FlightControls, FlightStart, FlightWorld, Glide, Trim, f
 pub use legs::{Legs, Running};
 pub use locomotion::{Hold, Locomotion};
 pub use momentum::{drift, kept_after_landing, run};
-pub use placement::find_clear_spot;
+pub use placement::{find_clear_ground, find_clear_spot};
 pub use ride::{Chase, ChaseView, Place, RideSpot, camera_behind, clear_share};
 pub use roof::RoofWalk;
 pub use tile_shape::TileShape;

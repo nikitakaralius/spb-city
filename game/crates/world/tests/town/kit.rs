@@ -118,3 +118,23 @@ pub fn open_plan() -> CityPlan {
     };
     CityPlan::open(&client_file("data/city.bin"), &client_file("data/roads/routes.json"), around).unwrap()
 }
+
+/// Запрос записан, когда в городе ещё были сценки с котами: лишние места есть только там.
+#[test]
+fn describe_city_for_generator_matches_old_request() {
+    // Arrange
+    let request: Value = serde_json::from_slice(&client_file("tests/engine/requests/city.json")).unwrap();
+    let rows = |name: &str| -> Vec<Vec<f64>> { serde_json::from_value(request[name].clone()).unwrap() };
+    let is_same = |ours: &[f64], old: &[f64]| ours.iter().zip(old).all(|(a, b)| (a - b).abs() < 1e-9);
+
+    // Act
+    let around = world::town::city_surroundings(false, false);
+
+    // Assert
+    let (old_clearings, old_corridors) = (rows("clearSpots"), rows("viewCorridors"));
+    let clearings = around.clear_spots.iter().map(|spot| [spot.x, spot.y, spot.radius, spot.wire_radius.unwrap_or(0.0)]);
+    let corridors = around.view_corridors.iter().map(|way| [way.place[0], way.place[1], way.viewer[0], way.viewer[1]]);
+    assert!(clearings.clone().all(|spot| old_clearings.iter().any(|old| is_same(&spot, old))));
+    assert!(corridors.clone().all(|way| old_corridors.iter().any(|old| is_same(&way, old))));
+    assert_eq!([old_clearings.len() - clearings.len(), old_corridors.len() - corridors.len()], [9, 10]);
+}
