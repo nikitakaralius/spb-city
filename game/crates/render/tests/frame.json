@@ -22,6 +22,16 @@
   "shadows.plainLight.draws": 700,
   "shadows.plainHigh": "244b6dd99e92a133",
   "shadows.plainHigh.draws": 1309,
+  "select.weakPhone": "1551c76130bf7bd5",
+  "select.weakPhone.drawn": 8110,
+  "select.phone": "e4093ea2397ee42f",
+  "select.phone.drawn": 8583,
+  "select.light": "597bddf0fc9de90d",
+  "select.light.drawn": 7285,
+  "select.tired": "a97e67602145fa2c",
+  "select.tired.drawn": 7285,
+  "select.high": "6a1fa55211f77b22",
+  "select.high.drawn": 7679,
   "camera": "356d55537f0fbfa3",
   "quality": "c4aaa8ac1b8fc89f"
 }

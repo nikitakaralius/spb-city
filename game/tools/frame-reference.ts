@@ -26,7 +26,8 @@ Object.assign(globals, {
 {
   const client = new URL('../../client/', import.meta.url);
   const pack = new Uint8Array(Buffer.concat(['data/city.bin', 'data/roads/routes.json'].map((file) => readFileSync(new URL(file, client)))));
-  const occlusion = createHorizonOcclusion(decodeCity(pack, true));
+  globals.city = decodeCity(pack, true);
+  const occlusion = createHorizonOcclusion(globals.city);
   const [lines, answers, dice] = [createDigest(), createDigest(), createDice(11)];
   let hiddenCount = 0;
   for (let start = 0; start < 14; start++) {
@@ -232,6 +233,119 @@ for (const [name, [isMobile, level]] of Object.entries(shadowRuns)) {
   }
   prints[`shadows.${name}`] = log.hex;
   prints[`shadows.${name}.draws`] = counts.draws;
+}
+
+// отбор сеток для проходов
+for (const [name, [isMobile, level, isIntegrated, economy]] of Object.entries({ weakPhone: [1, 0, 0, 2], phone: [1, 1, 0, 0], light: [0, 0, 1, 0], tired: [0, 1, 1, 1], high: [0, 2, 0, 0] })) {
+  const [dice, log] = [createDice(19), createDigest()];
+  const isWeak = name === 'weakPhone';
+  const chance = (one: number) => dice.below(one) === 0;
+  const material = (id: number) => ({ id, ok_: { r: 1 }, userData: { ok: { r: 1, isReady: true }, shaderKey: '' } });
+  const depths = Array.from({ length: 6 }, (_, id) => material(id));
+  const roles = Array.from({ length: 5 }, (_, id) => material(100 + id));
+  const mains = Array.from({ length: 4 }, (_, kind) => ({ ...material(100), userData: { ok: { r: 1, isReady: true }, shaderKey: `${kind}|` } }));
+  const player = { x: 300, y: -200, eyeHeight: 2, cameraHeight: 2 };
+  const makeMesh = () => {
+    const kind = dice.below(4);
+    const info: any = { mainMaterial: mains[kind], on: !chance(10), up: chance(20) ? 0 : 1 };
+    const geometry: any = { drawRange: { start: 0, count: Infinity }, groups: [], morphAttributes: {} };
+    if (chance(3)) [info.isInstanced, geometry.instanceCount, info.hasInstanceData] = [true, dice.below(3), chance(2)];
+    info.depthMaterial = chance(5) ? null : depths[dice.below(6)];
+    [info.sky, info.isHidden, info.lod] = [+chance(40), chance(20), +chance(10)];
+    info.lastShadowCascade = [undefined, undefined, -1, 0, 1, 2][dice.below(6)];
+    [info.refl, info.z, info.skipsFarReflection] = [!chance(5), dice.between(0, 1500), chance(4)];
+    info.reflectionDistance = chance(2) ? dice.between(0, 1500) : Infinity;
+    info.sortRank = dice.below(4) * 1e8 + dice.below(20) * 1e6;
+    const [x, y, z] = [player.x + dice.between(-500, 500), dice.between(0, 40), -player.y + dice.between(-500, 500)];
+    const radius = dice.between(0.1, 60);
+    geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(x, y, z), radius);
+    if (chance(2)) info.bounds = [x - radius, x + radius, y - 3, y + 3, z - radius, z + radius];
+    if (chance(2)) {
+      [info.drawEnd, info.midRangeStart, info.farRangeStart] = [dice.below(6) * 30, dice.below(3) * 30, dice.below(5) * 30];
+      if (chance(2)) info.compactRange = [0, dice.below(4) * 30];
+    }
+    info.isMaterialSwapped = chance(4);
+    if (chance(5)) {
+      info.center = [x, -z];
+      info.top = dice.between(5, 60);
+      info.blockDetails = Array.from({ length: 16 }, () => dice.below(3));
+      info.blockStarts = [0];
+      for (let at = 1; at < 34; at++) info.blockStarts.push(info.blockStarts[at - 1] + dice.below(3) * 30);
+      info.groupPool = Array.from({ length: 32 }, () => ({ start: 0, count: 0, materialIndex: 0 }));
+    }
+    if (chance(8)) info.isMergedBatch = 1;
+    info.liteMaterial = chance(3) ? null : roles[1];
+    if (chance(2)) info.farMaterial = roles[2];
+    if (chance(3)) info.alternateMaterial = chance(4) ? info.liteMaterial : roles[3];
+    if (chance(4)) info.weakMaterial = roles[4];
+    info.isGround = chance(4);
+    info.uO = new THREE.Vector3(x, y, z);
+    return { userData: info, geometry, matrixWorld: new THREE.Matrix4(), material: null as any };
+  };
+  const pool = Array.from({ length: 150 }, makeMesh);
+  const makeTile = (tileIndex: number) => {
+    const [originX, originY, half] = [player.x + dice.between(-1500, 1000), player.y + dice.between(-1500, 1000), dice.between(5, 40)];
+    const meshes = Array.from({ length: 10 }, makeMesh);
+    pool.push(...meshes);
+    return { tileIndex, originX, originY, top: dice.between(0, 40), isReady: !chance(8), cullBox: chance(10) ? undefined : [originX + 250, half, -(originY + 250), half], meshes, w: meshes[0], isOccluded: false };
+  };
+  const tiles = new Map(Array.from({ length: 24 }, (_, at) => [at, makeTile(at)]));
+  const detailTiles = new Map([0, 3, 6, 9, 100].map((at) => [at, makeTile(at)]));
+  const camera = new THREE.PerspectiveCamera(60, 1.6, 0.12, 14000);
+  camera.rotation.order = 'YXZ';
+  const scene = { children: [] as any[] };
+  const counts = { drawn: 0 };
+  const quality = { weak: isWeak, shadowMapSize: 1024 };
+  Object.assign(game, {
+    isMobile: !!isMobile, renderHeight: 1200, isAppleDesktop: false, qualityLevel: level, qualityLevelState: { economyLevel: economy }, isIntegratedGpu: !!isIntegrated,
+    isLightDesktop: () => !isMobile && level < 2 && (!!isIntegrated || economy > 0), quality, gs: {}, updateScheduler: {}, leanMode: { on: isWeak },
+    activeMaterialOf: (info: any) => (info.weakMaterial && isWeak ? info.weakMaterial : info.mainMaterial),
+    createMaterial: () => material(999), isCarShaderReady: () => true, tileStreamingState: { city: globals.city },
+    meshes: pool.slice(0, 150), tiles, detailTiles, player, camera, scene, landmarkEntries: [], setLandmarkLevel: () => true,
+    renderFrameState: { waterMesh: pool[3] }, waterProbe: { off: 0 },
+    shaderIdOf: (text: string) => (text.includes('aO: vec4f') ? 0 : text.includes('aE: vec4f') ? 1 : text.includes('aB: vec3f') ? 2 : -1),
+    renderer: {
+      render: (drawn: typeof scene) => {
+        log.number(drawn.children.length);
+        counts.drawn += drawn.children.length;
+        for (const mesh of drawn.children) {
+          const at = pool.indexOf(mesh);
+          if (at < 0) {
+            log.numbers([-1, pool.findIndex((each) => each.userData.prepassMesh === mesh)]);
+            continue;
+          }
+          const chosen = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+          const { drawRange, groups } = mesh.geometry;
+          log.numbers([at, chosen.id, +Array.isArray(mesh.material), drawRange.start, drawRange.count, ...groups.flatMap((group: any) => [group.start, group.count])]);
+        }
+      },
+    },
+  });
+  const copy = `select-${name}`;
+  const draw = await load('page/render/draw-pass.ts', copy, [
+    ...['mesh-selection', 'view-frustum', 'tile-blocks', 'bounds', 'depth-prepass'].map((file) => `page/render/draw-pass/${file}.ts`),
+    ...['occlusion', 'reflection', 'shared-uniforms', 'shadow-maps', 'shadow-cascades/create-shadow-cascades', 'shadow-cascades/create-streaming-shadow-cascades'].map((file) => `page/render/${file}.ts`),
+  ]);
+  const shared = await load('page/render/shared-uniforms.ts', copy);
+  const maps = await load('page/render/shadow-maps.ts', copy);
+  shared.startSharedUniforms({ setUniforms() {} });
+  maps.startShadowMaps();
+  maps.startShadowCascades();
+  draw.startDrawPass();
+  for (let round = 0; round < 300; round++) {
+    player.eyeHeight = player.cameraHeight = chance(3) ? dice.between(20, 80) : dice.between(1, 6);
+    camera.position.set(player.x + dice.between(-30, 30), player.cameraHeight, -player.y + dice.between(-30, 30));
+    camera.rotation.set(dice.between(-0.6, 0.3), dice.between(-4, 4), 0);
+    camera.updateMatrixWorld();
+    camera.updateProjectionMatrix();
+    shared.sharedUniforms.uVP.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    draw.farShaderDistances.g = chance(2) ? 60 : -1;
+    const [pass, cascade] = [['m', 'r', 'd'][dice.below(3)], dice.below(3)];
+    maps.streamingShadowCascades.casterFilter = dice.below(3);
+    draw.drawPass(pass, camera, cascade);
+  }
+  prints[`select.${name}`] = log.hex;
+  prints[`select.${name}.drawn`] = counts.drawn;
 }
 
 // камера и угол обзора
