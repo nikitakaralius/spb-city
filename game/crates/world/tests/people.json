@@ -1,0 +1,4702 @@
+{
+ "meshes": {
+  "student summer 0": {
+   "vertices": 830,
+   "indices": 4230,
+   "dry": -1,
+   "prints": [
+    "76b985849a928c71",
+    "6d77a8fc0f86ffba",
+    "39c7c0fa4169e411",
+    "e26feb1d470037e2",
+    "722d9552a2f09bab",
+    "050c5707c108d225"
+   ]
+  },
+  "student summer 1": {
+   "vertices": 5522,
+   "indices": 30504,
+   "dry": -1,
+   "prints": [
+    "18717786b13cfd8a",
+    "91cdb641b6b15d69",
+    "522c228855e63767",
+    "00076e8f0c87bc94",
+    "4cdf32713be88c12",
+    "050c5707c108d225"
+   ]
+  },
+  "student winter 0": {
+   "vertices": 889,
+   "indices": 4551,
+   "dry": -1,
+   "prints": [
+    "cf8b7ed29c7d36ee",
+    "cba912963afc7015",
+    "d34eafc5da6ce3ea",
+    "5a04a80b4f7a3abd",
+    "95086323fc3b896f",
+    "050c5707c108d225"
+   ]
+  },
+  "student winter 1": {
+   "vertices": 5586,
+   "indices": 30954,
+   "dry": -1,
+   "prints": [
+    "8122c6cb1e78a3ba",
+    "0a22afe143d38b24",
+    "764b038e9f49e19d",
+    "99357d54ca6a1360",
+    "5973d0c9d7635855",
+    "050c5707c108d225"
+   ]
+  },
+  "ded summer 0": {
+   "vertices": 859,
+   "indices": 4377,
+   "dry": -1,
+   "prints": [
+    "fba8c2a845340be8",
+    "07fb75b4a9511d35",
+    "05bd80793ee94032",
+    "1fa92ce3956e77f5",
+    "458b0ead85a88eca",
+    "050c5707c108d225"
+   ]
+  },
+  "ded summer 1": {
+   "vertices": 4853,
+   "indices": 26958,
+   "dry": -1,
+   "prints": [
+    "bb9f31e30432a61a",
+    "763540c1b82c9943",
+    "6aeea469717aab93",
+    "463e6d431f9c290a",
+    "4fa4a5ddb37819cc",
+    "050c5707c108d225"
+   ]
+  },
+  "ded winter 0": {
+   "vertices": 835,
+   "indices": 4242,
+   "dry": -1,
+   "prints": [
+    "d21b59be84800016",
+    "42dc33e84fe1cd01",
+    "26c33bff2620d920",
+    "276a28499e720c01",
+    "5ae4de67b17587a4",
+    "050c5707c108d225"
+   ]
+  },
+  "ded winter 1": {
+   "vertices": 4983,
+   "indices": 27696,
+   "dry": -1,
+   "prints": [
+    "c44720cf1ed13354",
+    "66af3281d798e027",
+    "e2d3421b84cfe614",
+    "9880463ad9b60f96",
+    "2f688587325e22af",
+    "050c5707c108d225"
+   ]
+  },
+  "baba summer 0": {
+   "vertices": 824,
+   "indices": 4221,
+   "dry": -1,
+   "prints": [
+    "6461e310b5d9d453",
+    "ec9e7aa635168545",
+    "aeaecce81c111a4c",
+    "37c43dd6812fe101",
+    "375267a7f6d49512",
+    "050c5707c108d225"
+   ]
+  },
+  "baba summer 1": {
+   "vertices": 5049,
+   "indices": 28266,
+   "dry": -1,
+   "prints": [
+    "c769c17e98fe161c",
+    "e0301ed589bf03d3",
+    "1a93ecfe0a4f33b5",
+    "20ca68500c7e43da",
+    "ead5281c7dbb4430",
+    "050c5707c108d225"
+   ]
+  },
+  "baba winter 0": {
+   "vertices": 866,
+   "indices": 4461,
+   "dry": -1,
+   "prints": [
+    "5811ac4faf0fb261",
+    "15ae4ba5769546c6",
+    "88c61dfcbf731e1a",
+    "0687aff61e658a9a",
+    "b5eedad69f988fdb",
+    "050c5707c108d225"
+   ]
+  },
+  "baba winter 1": {
+   "vertices": 4961,
+   "indices": 27546,
+   "dry": -1,
+   "prints": [
+    "726c822adeb284e8",
+    "5d7d4cda89969e71",
+    "6133034be245926c",
+    "cc88981cae8a5784",
+    "dcd031576d6dcedf",
+    "050c5707c108d225"
+   ]
+  },
+  "hip summer 0": {
+   "vertices": 926,
+   "indices": 4722,
+   "dry": -1,
+   "prints": [
+    "a0a35f500c66e2ed",
+    "d6c8b388a4506c29",
+    "3e1ef7d5208a34f6",
+    "df2fb26b5ea268fc",
+    "0487077d896f3b38",
+    "050c5707c108d225"
+   ]
+  },
+  "hip summer 1": {
+   "vertices": 5495,
+   "indices": 30450,
+   "dry": -1,
+   "prints": [
+    "9c74f4ac74a59fda",
+    "71cf0f2c9c198a4f",
+    "cbef3286ffb252a8",
+    "bd606c40f35f3c79",
+    "ab842950e8847099",
+    "050c5707c108d225"
+   ]
+  },
+  "hip winter 0": {
+   "vertices": 1013,
+   "indices": 5169,
+   "dry": -1,
+   "prints": [
+    "40de5bb5cb16716c",
+    "871023081e3fed13",
+    "c2697021968ceb28",
+    "cb120738fd2bdee6",
+    "0ba9dec4ec6fad3f",
+    "050c5707c108d225"
+   ]
+  },
+  "hip winter 1": {
+   "vertices": 5599,
+   "indices": 30870,
+   "dry": -1,
+   "prints": [
+    "52e249ce471c2998",
+    "60d5eb60db42bca1",
+    "00e12a3d6f9f248e",
+    "a03964e4334f8154",
+    "58bfeac418b7c3c2",
+    "050c5707c108d225"
+   ]
+  },
+  "courier summer 0": {
+   "vertices": 835,
+   "indices": 3969,
+   "dry": -1,
+   "prints": [
+    "d2d5fd0f76309ea3",
+    "c849bc563ddd8343",
+    "b1be6cc177a89874",
+    "d1692ef4e6be5834",
+    "2f5b4604b963266a",
+    "050c5707c108d225"
+   ]
+  },
+  "courier summer 1": {
+   "vertices": 4903,
+   "indices": 27090,
+   "dry": -1,
+   "prints": [
+    "adc4358ea5a3c037",
+    "028332d17c820ff8",
+    "1fd361a9f0297b30",
+    "332dc3365afc6be4",
+    "f38d889c51e43f6c",
+    "050c5707c108d225"
+   ]
+  },
+  "courier winter 0": {
+   "vertices": 777,
+   "indices": 3693,
+   "dry": -1,
+   "prints": [
+    "937c01ec63bbe19f",
+    "635bd2d1ab585077",
+    "c2553af0b37860df",
+    "45f6e4d0d55fad97",
+    "c763cc1d80533456",
+    "050c5707c108d225"
+   ]
+  },
+  "courier winter 1": {
+   "vertices": 4882,
+   "indices": 27042,
+   "dry": -1,
+   "prints": [
+    "1e7fa8038bb6635d",
+    "a01e1c52f1d18f25",
+    "8d8168ca6312046c",
+    "4d07be605b908c74",
+    "91fd481a3dc76c15",
+    "050c5707c108d225"
+   ]
+  },
+  "mom summer 0": {
+   "vertices": 913,
+   "indices": 4650,
+   "dry": -1,
+   "prints": [
+    "f863234f7f8a1d51",
+    "7e5b93d1e23ab4b3",
+    "65a7f385429ee703",
+    "d7e953e866ab69a5",
+    "afd3ff0e812606a3",
+    "050c5707c108d225"
+   ]
+  },
+  "mom summer 1": {
+   "vertices": 5400,
+   "indices": 29994,
+   "dry": -1,
+   "prints": [
+    "4c3d8a50e2592527",
+    "742b00f27d38c758",
+    "587beb9bdbccfd03",
+    "9af3f179346f9bba",
+    "3d43de013676bf4c",
+    "050c5707c108d225"
+   ]
+  },
+  "mom winter 0": {
+   "vertices": 1019,
+   "indices": 5241,
+   "dry": -1,
+   "prints": [
+    "e51bca6caef7ddf3",
+    "8a721107e5134a48",
+    "862284b17dcf3835",
+    "e6512c045313e512",
+    "7e3575626e725216",
+    "050c5707c108d225"
+   ]
+  },
+  "mom winter 1": {
+   "vertices": 5947,
+   "indices": 33144,
+   "dry": -1,
+   "prints": [
+    "35d3f5355d3df1aa",
+    "58c3c790355ac557",
+    "b6fae44a3675ffa5",
+    "978114cc8572f5c5",
+    "4a7f9a07fad402bc",
+    "050c5707c108d225"
+   ]
+  },
+  "office summer 0": {
+   "vertices": 738,
+   "indices": 3786,
+   "dry": -1,
+   "prints": [
+    "48acc6245e630ef1",
+    "b1ee784776a9de67",
+    "9957581e193026b5",
+    "3ca42a8e8a89dc9d",
+    "38a670b48ec1fb90",
+    "050c5707c108d225"
+   ]
+  },
+  "office summer 1": {
+   "vertices": 5004,
+   "indices": 27510,
+   "dry": -1,
+   "prints": [
+    "84aba438b2601261",
+    "407f369f47faea87",
+    "6b3f92246b1f8b4b",
+    "fad8e972b133228d",
+    "991af7b720c9bcc7",
+    "050c5707c108d225"
+   ]
+  },
+  "office winter 0": {
+   "vertices": 806,
+   "indices": 4146,
+   "dry": -1,
+   "prints": [
+    "691eb83edf2af2f3",
+    "96cc1a566924a857",
+    "41a40f1cde5d5a4f",
+    "dea67980d0327bd8",
+    "bb95022838cb7004",
+    "050c5707c108d225"
+   ]
+  },
+  "office winter 1": {
+   "vertices": 5040,
+   "indices": 27834,
+   "dry": -1,
+   "prints": [
+    "56e565627ec759e9",
+    "97d89436928316e2",
+    "3cd860e84862f058",
+    "d81294ef6d314012",
+    "e50c8af42cb330df",
+    "050c5707c108d225"
+   ]
+  },
+  "tourist summer 0": {
+   "vertices": 940,
+   "indices": 4557,
+   "dry": -1,
+   "prints": [
+    "23b36c2edf8a8d69",
+    "67a1b995187f5fe6",
+    "72a80fad05ca3cc8",
+    "5eeaa7264847df9f",
+    "012fc8f194b4b8ad",
+    "050c5707c108d225"
+   ]
+  },
+  "tourist summer 1": {
+   "vertices": 5222,
+   "indices": 28752,
+   "dry": -1,
+   "prints": [
+    "9ff1fbcd01bf6280",
+    "f2c7338f1c899a3a",
+    "ce13acd42885e6cd",
+    "ea3484390ebe4068",
+    "d97b745cc43493bf",
+    "050c5707c108d225"
+   ]
+  },
+  "tourist winter 0": {
+   "vertices": 926,
+   "indices": 4551,
+   "dry": -1,
+   "prints": [
+    "cc22f81d23b099e9",
+    "880fb8f9f0727552",
+    "284008658efc4e8e",
+    "e406bc5ed9193aab",
+    "5b00bf893770f6a2",
+    "050c5707c108d225"
+   ]
+  },
+  "tourist winter 1": {
+   "vertices": 5393,
+   "indices": 29880,
+   "dry": -1,
+   "prints": [
+    "4b9a81e400bbb431",
+    "f426150dcb03660e",
+    "7769458cb6cb80b9",
+    "253fa9f87e59c0f4",
+    "526e78223b3657ad",
+    "050c5707c108d225"
+   ]
+  },
+  "goth summer 0": {
+   "vertices": 900,
+   "indices": 4650,
+   "dry": -1,
+   "prints": [
+    "493a7d3425c081c9",
+    "d6ff719d4bb60ce1",
+    "b6e79c2c0601a6dc",
+    "ed773638e79031f8",
+    "31c0ba5719d95f8b",
+    "050c5707c108d225"
+   ]
+  },
+  "goth summer 1": {
+   "vertices": 5260,
+   "indices": 28914,
+   "dry": -1,
+   "prints": [
+    "4696e789dca0935f",
+    "11b83e9bcdc3a027",
+    "51432f7a8cfcaa1a",
+    "bda0ad109780b4e5",
+    "7bd45fd8b569cbd8",
+    "050c5707c108d225"
+   ]
+  },
+  "goth winter 0": {
+   "vertices": 958,
+   "indices": 4950,
+   "dry": -1,
+   "prints": [
+    "ee672c4a330add93",
+    "6e2f5d8a4edd1506",
+    "be47417aa8083333",
+    "6c9124a5575e095f",
+    "b1c9abe1c5e8980d",
+    "050c5707c108d225"
+   ]
+  },
+  "goth winter 1": {
+   "vertices": 5374,
+   "indices": 29562,
+   "dry": -1,
+   "prints": [
+    "6af4d1b6302c011c",
+    "dfcc1187634843ca",
+    "373e41b4d1e6e80f",
+    "ace99cb1117ad13b",
+    "5d71c41481a7c56d",
+    "050c5707c108d225"
+   ]
+  },
+  "dog summer 0": {
+   "vertices": 1022,
+   "indices": 5259,
+   "dry": -1,
+   "prints": [
+    "1115006a0f36107b",
+    "d8d79dedcd2e7d13",
+    "e08353cfcea11329",
+    "6c24ceda7c4f10c3",
+    "4ff24c07eae7483e",
+    "050c5707c108d225"
+   ]
+  },
+  "dog summer 1": {
+   "vertices": 5511,
+   "indices": 30762,
+   "dry": -1,
+   "prints": [
+    "b348ced8d4db1b37",
+    "76ed34e7319072c0",
+    "c18f5bce9bac03d5",
+    "500802243cf49079",
+    "ce078d791b8a4c57",
+    "050c5707c108d225"
+   ]
+  },
+  "dog winter 0": {
+   "vertices": 994,
+   "indices": 5103,
+   "dry": -1,
+   "prints": [
+    "4861dc34107a3871",
+    "4484e4f4ec3e6beb",
+    "62d5932bd3992bcf",
+    "cd7d301dc4f9dea0",
+    "15c861d71a8dc71c",
+    "050c5707c108d225"
+   ]
+  },
+  "dog winter 1": {
+   "vertices": 5241,
+   "indices": 29244,
+   "dry": -1,
+   "prints": [
+    "cd038a3acff7848b",
+    "bc1bf6fd7b726bf0",
+    "dfb190711c9bee7e",
+    "d154221a3cffb787",
+    "83dafa17a5176265",
+    "050c5707c108d225"
+   ]
+  },
+  "lady summer 0": {
+   "vertices": 788,
+   "indices": 4050,
+   "dry": -1,
+   "prints": [
+    "f0acfde18899f966",
+    "fefec6633fe3d42d",
+    "abc9dae3690a7b7e",
+    "36d43a2276b20397",
+    "ef319dd962874fe4",
+    "050c5707c108d225"
+   ]
+  },
+  "lady summer 1": {
+   "vertices": 5064,
+   "indices": 27696,
+   "dry": -1,
+   "prints": [
+    "c2efa96ca6adb538",
+    "d7d94fa5c837d577",
+    "bd30b2418e2d1547",
+    "376a3ab740961408",
+    "c39fbfedda3d04d0",
+    "050c5707c108d225"
+   ]
+  },
+  "lady winter 0": {
+   "vertices": 996,
+   "indices": 5181,
+   "dry": -1,
+   "prints": [
+    "a60242f06811fd32",
+    "ed072ed5d5a1f95b",
+    "187ae386742b5c60",
+    "ed7bece2fdcd8642",
+    "278ea7780dd9ee87",
+    "050c5707c108d225"
+   ]
+  },
+  "lady winter 1": {
+   "vertices": 5439,
+   "indices": 29886,
+   "dry": -1,
+   "prints": [
+    "4ef025efba9aff1a",
+    "317933cb864d2fda",
+    "3431627e432b4fdc",
+    "5c5d25c79d06c0c0",
+    "51cc5c6befd6c866",
+    "050c5707c108d225"
+   ]
+  },
+  "guy summer 0": {
+   "vertices": 698,
+   "indices": 3588,
+   "dry": -1,
+   "prints": [
+    "804421170d14c78f",
+    "6f3a115a58ec4fd2",
+    "6b52d5ff6b52d72b",
+    "b1ad5eb9754bb3ca",
+    "760443b936ab1bee",
+    "050c5707c108d225"
+   ]
+  },
+  "guy summer 1": {
+   "vertices": 4863,
+   "indices": 26934,
+   "dry": -1,
+   "prints": [
+    "1fcc6190c3fce9bc",
+    "b0fa940e24a435a7",
+    "d5b68406dd4d78d5",
+    "908ce2c13441c222",
+    "88e8a7de2a58655c",
+    "050c5707c108d225"
+   ]
+  },
+  "guy winter 0": {
+   "vertices": 765,
+   "indices": 3873,
+   "dry": -1,
+   "prints": [
+    "8da54900fabf60b7",
+    "288c5a534076bdd4",
+    "15fa3a021b1b256d",
+    "7a3be5dde3c0ad02",
+    "8cc3c715a6b24c15",
+    "050c5707c108d225"
+   ]
+  },
+  "guy winter 1": {
+   "vertices": 4860,
+   "indices": 27126,
+   "dry": -1,
+   "prints": [
+    "488fbc4059b373b6",
+    "6f257e6bf6be8a1f",
+    "f11c79d0177af6e9",
+    "e6c5f73cc0f33e5b",
+    "da3abf887360f650",
+    "050c5707c108d225"
+   ]
+  },
+  "dress summer 0": {
+   "vertices": 804,
+   "indices": 4140,
+   "dry": -1,
+   "prints": [
+    "04fdce93787f2cef",
+    "88343ce2a6133c11",
+    "0ae3b8bfd0b52527",
+    "4c6034bda9111cf3",
+    "800bb87127e03d74",
+    "050c5707c108d225"
+   ]
+  },
+  "dress summer 1": {
+   "vertices": 5070,
+   "indices": 28134,
+   "dry": -1,
+   "prints": [
+    "1e4ed9528927843e",
+    "7e630f4cd051496b",
+    "25f01affea631586",
+    "95d39784b6c29b20",
+    "4b72d32b73476866",
+    "050c5707c108d225"
+   ]
+  },
+  "dress winter 0": {
+   "vertices": 960,
+   "indices": 4953,
+   "dry": -1,
+   "prints": [
+    "190b78445482ed72",
+    "2872698032d2001d",
+    "6602978a43707a7b",
+    "934e99a9cd5d8ff6",
+    "848535547a30782a",
+    "050c5707c108d225"
+   ]
+  },
+  "dress winter 1": {
+   "vertices": 5488,
+   "indices": 30582,
+   "dry": -1,
+   "prints": [
+    "7115dd9d9deab155",
+    "ba280368ce929210",
+    "621712865e8916d0",
+    "6a07e3223535531d",
+    "a051eac1c76600a1",
+    "050c5707c108d225"
+   ]
+  },
+  "hoodie summer 0": {
+   "vertices": 710,
+   "indices": 3585,
+   "dry": -1,
+   "prints": [
+    "5faf4b6f08e8bcb8",
+    "ca4577de8ba87e20",
+    "760680b697b361d7",
+    "e1d758c46558975d",
+    "5fd97a0bd7b069f3",
+    "050c5707c108d225"
+   ]
+  },
+  "hoodie summer 1": {
+   "vertices": 4795,
+   "indices": 26814,
+   "dry": -1,
+   "prints": [
+    "0c6a0034eea9349b",
+    "174a50ad1eb73e9d",
+    "eb2dfcb7091ea143",
+    "7d978cf449e6ad8d",
+    "9004e9088ae20e2b",
+    "050c5707c108d225"
+   ]
+  },
+  "hoodie winter 0": {
+   "vertices": 746,
+   "indices": 3765,
+   "dry": -1,
+   "prints": [
+    "de24a77e2004700a",
+    "19dba6ce37fd2177",
+    "1bad9c50186af447",
+    "b5bd91a1438f7548",
+    "00361a485649269c",
+    "050c5707c108d225"
+   ]
+  },
+  "hoodie winter 1": {
+   "vertices": 4879,
+   "indices": 27234,
+   "dry": -1,
+   "prints": [
+    "675a63fd69c18bbe",
+    "ee0aa60872949773",
+    "f3edfa0b2d0a5139",
+    "540481c7118f994e",
+    "8d675b7f3761f6a2",
+    "050c5707c108d225"
+   ]
+  },
+  "fisher summer 0": {
+   "vertices": 934,
+   "indices": 4791,
+   "dry": -1,
+   "prints": [
+    "a6646d93655544a0",
+    "7a20cc931342e52f",
+    "b8872ab17d137572",
+    "79c712d6c6de2f41",
+    "e42f2246898a06d3",
+    "050c5707c108d225"
+   ]
+  },
+  "fisher summer 1": {
+   "vertices": 5002,
+   "indices": 28038,
+   "dry": -1,
+   "prints": [
+    "7ca169bd2074e446",
+    "8570f5b35232f022",
+    "2f3de4557794aa95",
+    "3b45f280520b83fa",
+    "22c17a2bf82c3b77",
+    "050c5707c108d225"
+   ]
+  },
+  "fisher winter 0": {
+   "vertices": 899,
+   "indices": 4638,
+   "dry": -1,
+   "prints": [
+    "520d4ca49f45e48c",
+    "8eaf5c060a14d907",
+    "c10d9d7c819d434c",
+    "41c4101843615502",
+    "c126c3db1dab66df",
+    "050c5707c108d225"
+   ]
+  },
+  "fisher winter 1": {
+   "vertices": 4988,
+   "indices": 27888,
+   "dry": -1,
+   "prints": [
+    "845e192e332f4771",
+    "79311f63b7e6327f",
+    "94bfc6873e03b629",
+    "aa43db21472ea192",
+    "e2e4d010dbdcc750",
+    "050c5707c108d225"
+   ]
+  },
+  "kid summer 0": {
+   "vertices": 722,
+   "indices": 3660,
+   "dry": -1,
+   "prints": [
+    "0eda85ef5631a4ae",
+    "5fbd6bdaadad5e1d",
+    "2c0c09b981574203",
+    "9acc57f67265c168",
+    "0050dc4a2411fd0b",
+    "050c5707c108d225"
+   ]
+  },
+  "kid summer 1": {
+   "vertices": 4956,
+   "indices": 27246,
+   "dry": -1,
+   "prints": [
+    "a0a3c572f08f3af2",
+    "283abfb97b0f69e8",
+    "2645ae378b98a533",
+    "dd24e3e718349803",
+    "34f9d874a9cb48b4",
+    "050c5707c108d225"
+   ]
+  },
+  "kid winter 0": {
+   "vertices": 840,
+   "indices": 4263,
+   "dry": -1,
+   "prints": [
+    "77082f2fd2aa2c1f",
+    "77b0471f345308e2",
+    "94cde828396c2100",
+    "7e001ef201d66d8e",
+    "224e7430f614842d",
+    "050c5707c108d225"
+   ]
+  },
+  "kid winter 1": {
+   "vertices": 5042,
+   "indices": 28110,
+   "dry": -1,
+   "prints": [
+    "6dbaeedf60fa5e77",
+    "790587fe9684eea9",
+    "e7cc4a49396a1658",
+    "7ea716ea0d5e21a1",
+    "3061aae7e77266d9",
+    "050c5707c108d225"
+   ]
+  },
+  "uncle summer 0": {
+   "vertices": 763,
+   "indices": 3861,
+   "dry": -1,
+   "prints": [
+    "c0b4459b7eb8d8cc",
+    "0caa04ecfa3c81ff",
+    "824d286ad4b298b0",
+    "8fec73bffd30a179",
+    "0ef9278bc1ac3185",
+    "050c5707c108d225"
+   ]
+  },
+  "uncle summer 1": {
+   "vertices": 4705,
+   "indices": 26322,
+   "dry": -1,
+   "prints": [
+    "f5dc625002640aa8",
+    "457b76547a49ca7f",
+    "37a40d085c8c712c",
+    "0473192985aad56d",
+    "e86afa15f9ff56cd",
+    "050c5707c108d225"
+   ]
+  },
+  "uncle winter 0": {
+   "vertices": 765,
+   "indices": 3873,
+   "dry": -1,
+   "prints": [
+    "b58d5bfbd288e8d9",
+    "bac45cb2b193ad89",
+    "a7c13df8b3656f0e",
+    "41060c30f3bde774",
+    "8cc3c715a6b24c15",
+    "050c5707c108d225"
+   ]
+  },
+  "uncle winter 1": {
+   "vertices": 4860,
+   "indices": 27126,
+   "dry": -1,
+   "prints": [
+    "eac149287707a86f",
+    "f55b7174ed076f11",
+    "8eb4325fd842a86b",
+    "036d4d349473c234",
+    "da3abf887360f650",
+    "050c5707c108d225"
+   ]
+  },
+  "teen summer 0": {
+   "vertices": 812,
+   "indices": 4200,
+   "dry": -1,
+   "prints": [
+    "07bc6e235b38271f",
+    "d8b0821969f23068",
+    "dd9900700175b8f1",
+    "d58c42f94891211a",
+    "d8cbdd5ce6a1cc85",
+    "050c5707c108d225"
+   ]
+  },
+  "teen summer 1": {
+   "vertices": 5254,
+   "indices": 29034,
+   "dry": -1,
+   "prints": [
+    "13eb41eee20b4b36",
+    "d0cff38e534d3ff9",
+    "05f5a006ec8da393",
+    "9a8ef2427ae6036f",
+    "3916de5a62377599",
+    "050c5707c108d225"
+   ]
+  },
+  "teen winter 0": {
+   "vertices": 743,
+   "indices": 3801,
+   "dry": -1,
+   "prints": [
+    "70d315ab0bb0d193",
+    "8f952e6bb41ffe54",
+    "91374b98ff3ad643",
+    "8428c203c10515bb",
+    "6c1afc167e056b00",
+    "050c5707c108d225"
+   ]
+  },
+  "teen winter 1": {
+   "vertices": 4968,
+   "indices": 27846,
+   "dry": -1,
+   "prints": [
+    "4872af2f18356d8a",
+    "d21e93a57b4e71c3",
+    "fc370694b444f4d2",
+    "b3047d6993912c95",
+    "cdfe037108593f70",
+    "050c5707c108d225"
+   ]
+  },
+  "woman summer 0": {
+   "vertices": 776,
+   "indices": 3954,
+   "dry": -1,
+   "prints": [
+    "9b5c5a3b858de893",
+    "361d5c8034713986",
+    "e698759ace45d42d",
+    "1887ff5a69caf69c",
+    "d10be80331e22b73",
+    "050c5707c108d225"
+   ]
+  },
+  "woman summer 1": {
+   "vertices": 5086,
+   "indices": 28242,
+   "dry": -1,
+   "prints": [
+    "fc0ff0656f6172fc",
+    "1dbe99c28483dc7a",
+    "dbdda65d7803f6d9",
+    "1199952529e328f4",
+    "a90b678f4766e08a",
+    "050c5707c108d225"
+   ]
+  },
+  "woman winter 0": {
+   "vertices": 921,
+   "indices": 4731,
+   "dry": -1,
+   "prints": [
+    "3e967ea22f0bf963",
+    "19eff20cfc5c0093",
+    "706e67c531f92bc3",
+    "78e7507d409963bb",
+    "785dd0ae37c01aef",
+    "050c5707c108d225"
+   ]
+  },
+  "woman winter 1": {
+   "vertices": 5512,
+   "indices": 30738,
+   "dry": -1,
+   "prints": [
+    "bf3a9332f19f15c3",
+    "2dd04468145ceafc",
+    "186bbf3fe1982226",
+    "77bd9659241aa6e5",
+    "13e0246cefd6f46a",
+    "050c5707c108d225"
+   ]
+  },
+  "bomber summer 0": {
+   "vertices": 736,
+   "indices": 3726,
+   "dry": -1,
+   "prints": [
+    "b2c801dcce83c60e",
+    "eb01db0019a95098",
+    "4b76eae6ec66a12f",
+    "48a1af98e658aa8c",
+    "adb3030effe2ab40",
+    "050c5707c108d225"
+   ]
+  },
+  "bomber summer 1": {
+   "vertices": 5043,
+   "indices": 28206,
+   "dry": -1,
+   "prints": [
+    "a99328a20e42bde1",
+    "002f0c0e29d915ca",
+    "2c76999a1520e21f",
+    "cf1823e7b10491ef",
+    "fa56007a9e6e13ab",
+    "050c5707c108d225"
+   ]
+  },
+  "bomber winter 0": {
+   "vertices": 887,
+   "indices": 4545,
+   "dry": -1,
+   "prints": [
+    "11b50c77d83d12fe",
+    "1aa1f1604aea15fb",
+    "e09c7b62f038b6a7",
+    "4be9bb1cfda47b7d",
+    "d60c8d03245ec210",
+    "050c5707c108d225"
+   ]
+  },
+  "bomber winter 1": {
+   "vertices": 5325,
+   "indices": 29574,
+   "dry": -1,
+   "prints": [
+    "34aff3c70c1aab73",
+    "ef4e9e1ead456828",
+    "d54f8d9da370dc3f",
+    "77eb69ab26227f64",
+    "fef99f370e216d30",
+    "050c5707c108d225"
+   ]
+  },
+  "combined 0": {
+   "vertices": 1746,
+   "indices": 8577,
+   "dry": -1,
+   "prints": [
+    "c0a25a161707954c",
+    "4f191bf36a28edae",
+    "ce97e2587a2d16c0",
+    "d7dc5a342cef9b2d",
+    "4a18696d84740e1d",
+    "050c5707c108d225"
+   ]
+  },
+  "combined 1": {
+   "vertices": 1166,
+   "indices": 5751,
+   "dry": -1,
+   "prints": [
+    "05170eb4a2c0a92a",
+    "e73011dc900e55e6",
+    "31c01cd274c0256e",
+    "8003feabd6cb21bf",
+    "55768f9a74fff8f4",
+    "050c5707c108d225"
+   ]
+  },
+  "far": {
+   "vertices": 605,
+   "indices": 1917,
+   "dry": 1581,
+   "prints": [
+    "925cfdb8951a2cd0",
+    "a27dcbad42ef617e",
+    "a135b1c8e438c1f1",
+    "5064440fa4cc5a35",
+    "e8d17b3e1cb27cda",
+    "050c5707c108d225"
+   ]
+  },
+  "player 0 0": {
+   "vertices": 601,
+   "indices": 3078,
+   "dry": -1,
+   "prints": [
+    "55278a505762816b",
+    "110e071832aee445",
+    "2270841509bf0626",
+    "5bb9fcce619fbb68",
+    "ab6b8f128ff82abd",
+    "569034a0c48cd279"
+   ]
+  },
+  "player 0 1": {
+   "vertices": 3705,
+   "indices": 20418,
+   "dry": -1,
+   "prints": [
+    "5b923ad9ae8f7f31",
+    "1e1bca7a0c728a58",
+    "96ea88360e01c33c",
+    "81dc1bda919199ba",
+    "f961ddf42afe941d",
+    "569034a0c48cd279"
+   ]
+  },
+  "player 1 0": {
+   "vertices": 643,
+   "indices": 3258,
+   "dry": -1,
+   "prints": [
+    "ddc15e88467d3002",
+    "3f1d59b96c6875ea",
+    "6cf9a93fa6268307",
+    "b30981391640d8e0",
+    "008b19597dac0367",
+    "bb78e552f7ad0f6e"
+   ]
+  },
+  "player 1 1": {
+   "vertices": 3770,
+   "indices": 20874,
+   "dry": -1,
+   "prints": [
+    "6da1cfd6174ec335",
+    "d29c136dec05873f",
+    "4c04696db3878e7b",
+    "5c1b1007d8dbbe89",
+    "8a354a4dd338d49b",
+    "bb78e552f7ad0f6e"
+   ]
+  },
+  "player 2 0": {
+   "vertices": 621,
+   "indices": 3138,
+   "dry": -1,
+   "prints": [
+    "c44b11bb404d331e",
+    "f0d62fba12ca7d3d",
+    "ffd733bfa58dc828",
+    "139558331fbb66a8",
+    "4dc1dc7a428ebb12",
+    "c57af0301558ef36"
+   ]
+  },
+  "player 2 1": {
+   "vertices": 3806,
+   "indices": 20874,
+   "dry": -1,
+   "prints": [
+    "00c047021014df03",
+    "13356ffe39230d73",
+    "ac803e36385a8270",
+    "99cb8480f3bf9689",
+    "ba5ba6ce9681cc8b",
+    "c57af0301558ef36"
+   ]
+  },
+  "player 3 0": {
+   "vertices": 621,
+   "indices": 3138,
+   "dry": -1,
+   "prints": [
+    "493b800953022613",
+    "0eee323f19df12ae",
+    "cbea5978b6fcd315",
+    "078c53ee7224aa4d",
+    "4dc1dc7a428ebb12",
+    "30f00a3bc187c81a"
+   ]
+  },
+  "player 3 1": {
+   "vertices": 3854,
+   "indices": 21132,
+   "dry": -1,
+   "prints": [
+    "c54575b52e16e6d9",
+    "254b5a17baa69cde",
+    "46454e4d49a9b2cb",
+    "cdbac9d2b62f7aed",
+    "3e537eca4a53469e",
+    "30f00a3bc187c81a"
+   ]
+  },
+  "player 4 0": {
+   "vertices": 631,
+   "indices": 3198,
+   "dry": -1,
+   "prints": [
+    "4b0f42aa48f7eb46",
+    "b47ac65fd11c3445",
+    "ac63498968cc7613",
+    "6c98b8cb39c6d4cc",
+    "537ade38b1f32a51",
+    "974ca7303a87ee1a"
+   ]
+  },
+  "player 4 1": {
+   "vertices": 3869,
+   "indices": 21366,
+   "dry": -1,
+   "prints": [
+    "5795c5a774101f52",
+    "5951a362f98dd136",
+    "81b2621d8ece504d",
+    "6c2af46215aaf067",
+    "5eb548af2d7229ee",
+    "974ca7303a87ee1a"
+   ]
+  },
+  "player 5 0": {
+   "vertices": 621,
+   "indices": 3138,
+   "dry": -1,
+   "prints": [
+    "493b800953022613",
+    "0eee323f19df12ae",
+    "cbea5978b6fcd315",
+    "078c53ee7224aa4d",
+    "4dc1dc7a428ebb12",
+    "e756d50bd3baa2cd"
+   ]
+  },
+  "player 5 1": {
+   "vertices": 3854,
+   "indices": 21132,
+   "dry": -1,
+   "prints": [
+    "c54575b52e16e6d9",
+    "254b5a17baa69cde",
+    "46454e4d49a9b2cb",
+    "cdbac9d2b62f7aed",
+    "3e537eca4a53469e",
+    "e756d50bd3baa2cd"
+   ]
+  },
+  "player 6 0": {
+   "vertices": 581,
+   "indices": 3018,
+   "dry": -1,
+   "prints": [
+    "bd3145a3ae922eb2",
+    "3ea4497259369e8d",
+    "b96d62b5fe3b3153",
+    "498bbf772ab42e48",
+    "bdd2128532afb210",
+    "a85a0183d0bd367c"
+   ]
+  },
+  "player 6 1": {
+   "vertices": 3885,
+   "indices": 21714,
+   "dry": -1,
+   "prints": [
+    "a073272bb0112eff",
+    "b6142622b740e669",
+    "2f47b248fff51e1c",
+    "e46f0696135e47b1",
+    "12efe8060ea0a6a7",
+    "a85a0183d0bd367c"
+   ]
+  },
+  "player 7 0": {
+   "vertices": 649,
+   "indices": 3342,
+   "dry": -1,
+   "prints": [
+    "013853a08bcf358b",
+    "b5c03e40acd37b31",
+    "32ddc946f8b233a0",
+    "671af89e45ec2dc2",
+    "202a85461d573a03",
+    "0617d34145ac5618"
+   ]
+  },
+  "player 7 1": {
+   "vertices": 3667,
+   "indices": 20598,
+   "dry": -1,
+   "prints": [
+    "4aebcb0e4f0f9e2d",
+    "a3b967bc60327a6a",
+    "7cec6798b449062f",
+    "9ee0118bc1cd9bf7",
+    "08bec6c69ffa3f23",
+    "0617d34145ac5618"
+   ]
+  },
+  "police 0 0": {
+   "vertices": 879,
+   "indices": 4233,
+   "dry": -1,
+   "prints": [
+    "1e70f7d6c8db1382",
+    "4c6ceeee32921dde",
+    "66e452fabfddedc1",
+    "a462181b1ca79691",
+    "8f22075604c6f465",
+    "988cea258f4104af"
+   ]
+  },
+  "police 0 1": {
+   "vertices": 4048,
+   "indices": 22038,
+   "dry": -1,
+   "prints": [
+    "9b938064d25b8048",
+    "4ecf650102d83015",
+    "ad7b64e89e586860",
+    "ac3b0bdec6ab1801",
+    "80e618ef70760fc1",
+    "988cea258f4104af"
+   ]
+  },
+  "police 1 0": {
+   "vertices": 879,
+   "indices": 4233,
+   "dry": -1,
+   "prints": [
+    "1651a5a6c9ab9bd9",
+    "ce017f0001d4f5c3",
+    "23c14f7a53d6312c",
+    "303d634447144e7f",
+    "8f22075604c6f465",
+    "60036a0763b87ac8"
+   ]
+  },
+  "police 1 1": {
+   "vertices": 4048,
+   "indices": 22038,
+   "dry": -1,
+   "prints": [
+    "64a567091d26c628",
+    "274004300a0c4c00",
+    "f7acc539d4d5dbc5",
+    "b442f4faa175d466",
+    "80e618ef70760fc1",
+    "60036a0763b87ac8"
+   ]
+  },
+  "police 2 0": {
+   "vertices": 879,
+   "indices": 4233,
+   "dry": -1,
+   "prints": [
+    "1651a5a6c9ab9bd9",
+    "ce017f0001d4f5c3",
+    "23c14f7a53d6312c",
+    "303d634447144e7f",
+    "8f22075604c6f465",
+    "9a674f0f0df692bf"
+   ]
+  },
+  "police 2 1": {
+   "vertices": 4048,
+   "indices": 22038,
+   "dry": -1,
+   "prints": [
+    "64a567091d26c628",
+    "274004300a0c4c00",
+    "f7acc539d4d5dbc5",
+    "b442f4faa175d466",
+    "80e618ef70760fc1",
+    "9a674f0f0df692bf"
+   ]
+  },
+  "police 3 0": {
+   "vertices": 931,
+   "indices": 4539,
+   "dry": -1,
+   "prints": [
+    "9dd361de4944696d",
+    "fea947ccbba72556",
+    "59ccb96d5bcc38da",
+    "1a56e78c8c0b4e14",
+    "44f5493beb815a18",
+    "435cc668c612cbd0"
+   ]
+  },
+  "police 3 1": {
+   "vertices": 4402,
+   "indices": 23982,
+   "dry": -1,
+   "prints": [
+    "40f4967349e8819e",
+    "a55c6cb21e01da8e",
+    "94211e4aa452dc90",
+    "e2f6e91673b81691",
+    "bff8cc3c630a88a1",
+    "435cc668c612cbd0"
+   ]
+  },
+  "police 4 0": {
+   "vertices": 879,
+   "indices": 4233,
+   "dry": -1,
+   "prints": [
+    "1651a5a6c9ab9bd9",
+    "ce017f0001d4f5c3",
+    "23c14f7a53d6312c",
+    "303d634447144e7f",
+    "8f22075604c6f465",
+    "6e20b14a90bf4e3d"
+   ]
+  },
+  "police 4 1": {
+   "vertices": 4048,
+   "indices": 22038,
+   "dry": -1,
+   "prints": [
+    "64a567091d26c628",
+    "274004300a0c4c00",
+    "f7acc539d4d5dbc5",
+    "b442f4faa175d466",
+    "80e618ef70760fc1",
+    "6e20b14a90bf4e3d"
+   ]
+  },
+  "hat 0 0": {
+   "vertices": 661,
+   "indices": 3336,
+   "dry": -1,
+   "prints": [
+    "746277085028e7dd",
+    "3ae1252781363c17",
+    "500738a7fce092f9",
+    "6d7b00801396a376",
+    "5ec05ae789f61557",
+    "4dc418b07e5940f1"
+   ]
+  },
+  "hat 0 1": {
+   "vertices": 3615,
+   "indices": 20106,
+   "dry": -1,
+   "prints": [
+    "0b3f29f054028ed8",
+    "4214c54a5dd15d1e",
+    "540235d3df42a1d1",
+    "c46c913030c5511b",
+    "eeb1ac33d212d000",
+    "4dc418b07e5940f1"
+   ]
+  },
+  "hat 1 0": {
+   "vertices": 782,
+   "indices": 3927,
+   "dry": -1,
+   "prints": [
+    "71787bdd57bf6226",
+    "e6a8bf2c80b2837e",
+    "88189fa5c6548f07",
+    "47c6bf5cb4ccfe00",
+    "1dd70654e86549a1",
+    "10024dfef39235c1"
+   ]
+  },
+  "hat 1 1": {
+   "vertices": 4259,
+   "indices": 23460,
+   "dry": -1,
+   "prints": [
+    "59fc0e853f1c3ea1",
+    "23f222c45bdca548",
+    "274e94c361b1caa0",
+    "6cfee8460b781d0f",
+    "9424d17bcf51c7a7",
+    "10024dfef39235c1"
+   ]
+  },
+  "hat 2 0": {
+   "vertices": 761,
+   "indices": 3783,
+   "dry": -1,
+   "prints": [
+    "2b929cb578c65227",
+    "f63f4024bd1375d7",
+    "5527e05cba9dd550",
+    "bc4f69af691ed2eb",
+    "10871925ff9e0049",
+    "7c4229ce4fa1d202"
+   ]
+  },
+  "hat 2 1": {
+   "vertices": 3923,
+   "indices": 21642,
+   "dry": -1,
+   "prints": [
+    "71bc39a938fd68ba",
+    "097444172928717d",
+    "6952e9adf7990177",
+    "77a72bea6ef0b0de",
+    "b55c5c96d146dca0",
+    "7c4229ce4fa1d202"
+   ]
+  },
+  "hat 3 0": {
+   "vertices": 764,
+   "indices": 3903,
+   "dry": -1,
+   "prints": [
+    "14663b3fa961c005",
+    "bbfdb51031285a75",
+    "c7e28874e9931743",
+    "89205ec8d73d8403",
+    "eb6ae427f39b5af4",
+    "a003144e88657dc5"
+   ]
+  },
+  "hat 3 1": {
+   "vertices": 4152,
+   "indices": 23040,
+   "dry": -1,
+   "prints": [
+    "d9aa1b9a84af84b7",
+    "a6e1648699994fce",
+    "fd76fc46334e382b",
+    "b28e86c54864939a",
+    "bd8c0218ef4dd0e9",
+    "a003144e88657dc5"
+   ]
+  },
+  "hat 4 0": {
+   "vertices": 810,
+   "indices": 4089,
+   "dry": -1,
+   "prints": [
+    "3ddd5d1f7c5e3c8c",
+    "5fb785caf7a0b5f2",
+    "6e9b8e77e784c55c",
+    "277e29204ed46cbe",
+    "8a99021adf4109eb",
+    "6b10d30a8afb2c2a"
+   ]
+  },
+  "hat 4 1": {
+   "vertices": 3858,
+   "indices": 21318,
+   "dry": -1,
+   "prints": [
+    "a108db4c4235617c",
+    "0ae062cee9ee0dca",
+    "59b86410b19a77cf",
+    "b8d2ae76c52eb6ae",
+    "32bb446b2d43c227",
+    "6b10d30a8afb2c2a"
+   ]
+  },
+  "hat 5 0": {
+   "vertices": 781,
+   "indices": 3882,
+   "dry": -1,
+   "prints": [
+    "1a31bbca9b0cd6ce",
+    "18d4e2ecb29c6409",
+    "a7b7949c7ff40291",
+    "ea8b3200f2829161",
+    "de1065e4347e6bd7",
+    "070ae9889efb8d20"
+   ]
+  },
+  "hat 5 1": {
+   "vertices": 3961,
+   "indices": 21840,
+   "dry": -1,
+   "prints": [
+    "84ae17dac4d51d80",
+    "1c0cda2ed910b98b",
+    "961bc42606cc0664",
+    "dfef36c5b63e6c1d",
+    "17c64319fcc153cd",
+    "070ae9889efb8d20"
+   ]
+  },
+  "hat 6 0": {
+   "vertices": 663,
+   "indices": 3405,
+   "dry": -1,
+   "prints": [
+    "f2488cf793e9fe19",
+    "f898090b63092f49",
+    "051ab57353862f4a",
+    "bff756c915df0fe0",
+    "9489085058d0ca5a",
+    "c34c0ba6e2989feb"
+   ]
+  },
+  "hat 6 1": {
+   "vertices": 3772,
+   "indices": 21066,
+   "dry": -1,
+   "prints": [
+    "075dc68171e805af",
+    "fe095fc27903737f",
+    "f1874dc377bd3c4f",
+    "c7b91dc53693b323",
+    "d62a4c32030e7f7b",
+    "c34c0ba6e2989feb"
+   ]
+  },
+  "hat 7 0": {
+   "vertices": 739,
+   "indices": 3705,
+   "dry": -1,
+   "prints": [
+    "bcda6aab2a986a8d",
+    "a49aa32c830f14fc",
+    "f57528f163c00e6a",
+    "8ae668807a3a3462",
+    "20e8fbd51a1a7b69",
+    "421ecb1b81778960"
+   ]
+  },
+  "hat 7 1": {
+   "vertices": 3860,
+   "indices": 21354,
+   "dry": -1,
+   "prints": [
+    "5c54fedc1cb7c030",
+    "989ac4e640183531",
+    "26abd34f580fc4d4",
+    "6569ab236bf1fd8c",
+    "b5bb237824505484",
+    "421ecb1b81778960"
+   ]
+  },
+  "hat 8 0": {
+   "vertices": 733,
+   "indices": 3687,
+   "dry": -1,
+   "prints": [
+    "61440f967adb6cc7",
+    "d5e7255fb8cb397e",
+    "4c3e0c12625b44be",
+    "c28feb94b6e5f279",
+    "c592c2f2771931e8",
+    "b998338cd4c1d1ee"
+   ]
+  },
+  "hat 8 1": {
+   "vertices": 3656,
+   "indices": 20262,
+   "dry": -1,
+   "prints": [
+    "58532ac4fa722a40",
+    "c00e8d9e789833e8",
+    "987aaa897d3412cc",
+    "e1ff3445607a0c76",
+    "130bc819d58fcfd9",
+    "b998338cd4c1d1ee"
+   ]
+  },
+  "hat 9 0": {
+   "vertices": 687,
+   "indices": 3519,
+   "dry": -1,
+   "prints": [
+    "3678136e7b87bb9d",
+    "86c13756cce010d3",
+    "943d90367e78108f",
+    "748b503af5fabca2",
+    "9a03164d34a4b63d",
+    "3a79d8c0b071b0af"
+   ]
+  },
+  "hat 9 1": {
+   "vertices": 3586,
+   "indices": 20070,
+   "dry": -1,
+   "prints": [
+    "26f744de9042b511",
+    "bd948d219ec50000",
+    "d5559174ee19a17b",
+    "8d0202367897ce4b",
+    "c5b641cb9cc37a92",
+    "3a79d8c0b071b0af"
+   ]
+  },
+  "hat 10 0": {
+   "vertices": 790,
+   "indices": 3927,
+   "dry": -1,
+   "prints": [
+    "0502d95529a22352",
+    "26bcd8d0cd5375de",
+    "742ccdf28f4038c9",
+    "48538acc42826d28",
+    "303b6eff1dd66447",
+    "e599edb30c6c0ef3"
+   ]
+  },
+  "hat 10 1": {
+   "vertices": 3860,
+   "indices": 21222,
+   "dry": -1,
+   "prints": [
+    "25281c620bc8ef88",
+    "c9b0174398a474c2",
+    "16ca0368274e3f98",
+    "58dd1b062b3ed961",
+    "51d7a46902c603b3",
+    "e599edb30c6c0ef3"
+   ]
+  },
+  "hat 11 0": {
+   "vertices": 861,
+   "indices": 4215,
+   "dry": -1,
+   "prints": [
+    "711c27e55d0378e0",
+    "a01c3d31bdcb4b40",
+    "2c03343326f42cbe",
+    "ffa0dfbeee2030ce",
+    "6aa4bd9cb85bccf5",
+    "3476fd9210943f4d"
+   ]
+  },
+  "hat 11 1": {
+   "vertices": 4136,
+   "indices": 22578,
+   "dry": -1,
+   "prints": [
+    "9bb327892d48c7ac",
+    "eed11cf558491688",
+    "a86c05228b0ca0da",
+    "92ed36b273d2f6fb",
+    "129049e0150e952c",
+    "3476fd9210943f4d"
+   ]
+  },
+  "hat 12 0": {
+   "vertices": 716,
+   "indices": 3633,
+   "dry": -1,
+   "prints": [
+    "0c5dd76480ead117",
+    "ce45a1744a17ce98",
+    "374f9a9cff68bebe",
+    "7816efda5a488323",
+    "7a888e70b6dfb4fb",
+    "6e04daa305af6281"
+   ]
+  },
+  "hat 12 1": {
+   "vertices": 3736,
+   "indices": 20766,
+   "dry": -1,
+   "prints": [
+    "82cc0e9366b6866f",
+    "e3e85c6ead853dad",
+    "821bfc9defe91093",
+    "27e625f95ab37a22",
+    "0f4edc0fd1d09e3f",
+    "6e04daa305af6281"
+   ]
+  },
+  "hat 13 0": {
+   "vertices": 782,
+   "indices": 3927,
+   "dry": -1,
+   "prints": [
+    "208dc6d70492defa",
+    "8fa1c221b228cfaa",
+    "4c797f27dd543a98",
+    "47c6bf5cb4ccfe00",
+    "1dd70654e86549a1",
+    "fa84c16b7258e17b"
+   ]
+  },
+  "hat 13 1": {
+   "vertices": 4108,
+   "indices": 22650,
+   "dry": -1,
+   "prints": [
+    "a8367bb9864e5b76",
+    "d5542da7a2737878",
+    "2df1fb818edceb24",
+    "f9c91603df76815a",
+    "b7082fc30f3dd331",
+    "fa84c16b7258e17b"
+   ]
+  },
+  "hair 0 0": {
+   "vertices": 677,
+   "indices": 3522,
+   "dry": -1,
+   "prints": [
+    "af1cc0793ddbaee8",
+    "6acd46e15cc730b3",
+    "be71ff338e384af9",
+    "441db7e9ae88c20a",
+    "e3d56f0ac85d87e6",
+    "4d60992a7f61e012"
+   ]
+  },
+  "hair 0 1": {
+   "vertices": 3808,
+   "indices": 21324,
+   "dry": -1,
+   "prints": [
+    "a89827fcdf675fbc",
+    "1b4fb44059cf5b53",
+    "2019fee0714a6fe0",
+    "e4eb665741e10edc",
+    "9b5df6072645037d",
+    "4d60992a7f61e012"
+   ]
+  },
+  "hair under hat 0 0": {
+   "vertices": 658,
+   "indices": 3381,
+   "dry": -1,
+   "prints": [
+    "79341b4a616929e6",
+    "162655f84bf105bf",
+    "b0fe4d0a442c821f",
+    "4e9bdfb5949c6ea0",
+    "73d78bd08b35175f",
+    "83dcb807ffa53cdd"
+   ]
+  },
+  "hair under hat 0 1": {
+   "vertices": 3538,
+   "indices": 19866,
+   "dry": -1,
+   "prints": [
+    "13c454c6cb6fc288",
+    "56eca5c1c8aa63b4",
+    "b8fcfd45ea88583b",
+    "66f6e94b15affc2b",
+    "5e74508b6c6d7e06",
+    "83dcb807ffa53cdd"
+   ]
+  },
+  "hair 1 0": {
+   "vertices": 707,
+   "indices": 3594,
+   "dry": -1,
+   "prints": [
+    "6f293a1de8873aac",
+    "4eb68834453ff2ca",
+    "5ea5266bc4e8c977",
+    "191e0eef2ee4692d",
+    "67f5cf4df26a125e",
+    "37694c39e046e75b"
+   ]
+  },
+  "hair 1 1": {
+   "vertices": 4039,
+   "indices": 22302,
+   "dry": -1,
+   "prints": [
+    "9a060915431d6497",
+    "4aa92f57bc15a8ec",
+    "fec4c0826ecf3f93",
+    "8e97a66b5219899b",
+    "21e4a7d23c66dd01",
+    "37694c39e046e75b"
+   ]
+  },
+  "hair under hat 1 0": {
+   "vertices": 706,
+   "indices": 3603,
+   "dry": -1,
+   "prints": [
+    "69b0ce77f63acb53",
+    "88cc9880ab7e8409",
+    "58a63867c2dbb673",
+    "ee300de4272577a2",
+    "e00a92a9d2d33d7f",
+    "8dbb47792633730e"
+   ]
+  },
+  "hair under hat 1 1": {
+   "vertices": 3936,
+   "indices": 21870,
+   "dry": -1,
+   "prints": [
+    "a966db2993aa7c04",
+    "1a71cf33e0e16a29",
+    "e29d491bcd5b9b34",
+    "a0d7cc5a0806ad8a",
+    "ee65b845a653c334",
+    "8dbb47792633730e"
+   ]
+  },
+  "hair 2 0": {
+   "vertices": 745,
+   "indices": 3798,
+   "dry": -1,
+   "prints": [
+    "253bc19f30e076e7",
+    "4be4927e5795ec67",
+    "374bb5168b121074",
+    "0d77944f269695de",
+    "49ef274c95bc3a61",
+    "514507a8f1c54773"
+   ]
+  },
+  "hair 2 1": {
+   "vertices": 4099,
+   "indices": 22806,
+   "dry": -1,
+   "prints": [
+    "2023ea0af0ccd58c",
+    "e74ca64ed3ad88ab",
+    "1593f2d7adb07599",
+    "fc60435f905083ab",
+    "51939a55dbe7bbcf",
+    "514507a8f1c54773"
+   ]
+  },
+  "hair under hat 2 0": {
+   "vertices": 678,
+   "indices": 3441,
+   "dry": -1,
+   "prints": [
+    "252d9cf7436b9efc",
+    "608ab4d761c10bf6",
+    "b51fc03b9816b354",
+    "f0cffc1638718d79",
+    "0283593c86400447",
+    "45c9d08f3e7d0a6a"
+   ]
+  },
+  "hair under hat 2 1": {
+   "vertices": 3668,
+   "indices": 20442,
+   "dry": -1,
+   "prints": [
+    "3867b9d34a5dd7ac",
+    "ae7d8c3eb488f15b",
+    "189b9448d4469003",
+    "68e907fcfec9b8ea",
+    "24dd612451ee05c6",
+    "45c9d08f3e7d0a6a"
+   ]
+  },
+  "hair 3 0": {
+   "vertices": 727,
+   "indices": 3702,
+   "dry": -1,
+   "prints": [
+    "95a1acd7cff07903",
+    "e40625605f2ee5a2",
+    "c7ccff6fa66a48bc",
+    "d1523cbddd7f87ee",
+    "691a4d47f034025d",
+    "671f842c47beca31"
+   ]
+  },
+  "hair 3 1": {
+   "vertices": 4160,
+   "indices": 23106,
+   "dry": -1,
+   "prints": [
+    "2f7a2bcef62db178",
+    "d3a97b762faf8f49",
+    "3ca019f5620d32eb",
+    "bd2121e3dddee0f2",
+    "14108d76ec07ede5",
+    "671f842c47beca31"
+   ]
+  },
+  "hair under hat 3 0": {
+   "vertices": 678,
+   "indices": 3441,
+   "dry": -1,
+   "prints": [
+    "dd587a4f41892120",
+    "96b20224823df3ef",
+    "5fb1ae207262f3bf",
+    "3eaea50c4f85499d",
+    "0283593c86400447",
+    "17638872c2f00c32"
+   ]
+  },
+  "hair under hat 3 1": {
+   "vertices": 3626,
+   "indices": 20190,
+   "dry": -1,
+   "prints": [
+    "9b04e3473447ee84",
+    "3b2a518ad9c4abfe",
+    "fdfd6c235f20d452",
+    "b90e7e2d106a8b92",
+    "eb93b667646d4225",
+    "17638872c2f00c32"
+   ]
+  },
+  "hair 4 0": {
+   "vertices": 697,
+   "indices": 3534,
+   "dry": -1,
+   "prints": [
+    "c98f4699464ddea5",
+    "ce1aed0944c5c674",
+    "ccab2172f9eb2eb6",
+    "e0dcc289a6ec4e33",
+    "a06ed8041e774042",
+    "021ef69a81b49880"
+   ]
+  },
+  "hair 4 1": {
+   "vertices": 3801,
+   "indices": 21186,
+   "dry": -1,
+   "prints": [
+    "6c0fb7eef9f4c412",
+    "8eb3bc5d76daf0ed",
+    "49043d6efb6fcaf2",
+    "36b7009211fc64e6",
+    "4141743fe00572a2",
+    "021ef69a81b49880"
+   ]
+  },
+  "hair under hat 4 0": {
+   "vertices": 678,
+   "indices": 3441,
+   "dry": -1,
+   "prints": [
+    "09c807535a41c943",
+    "2f27bbbbede70414",
+    "89faeeb969ac8ca5",
+    "f0cffc1638718d79",
+    "0283593c86400447",
+    "1ecd73c6c21f9e5c"
+   ]
+  },
+  "hair under hat 4 1": {
+   "vertices": 3668,
+   "indices": 20442,
+   "dry": -1,
+   "prints": [
+    "b75ff93fae327e2e",
+    "fc48352784a6d594",
+    "ad48c96a74622a68",
+    "07c85b863b0990db",
+    "24dd612451ee05c6",
+    "1ecd73c6c21f9e5c"
+   ]
+  },
+  "hair 5 0": {
+   "vertices": 697,
+   "indices": 3534,
+   "dry": -1,
+   "prints": [
+    "93b0ac335a09519c",
+    "d5f1329378b9ff18",
+    "6baa730902930c7d",
+    "174078d4d704761a",
+    "a06ed8041e774042",
+    "8947a7efc1373ec2"
+   ]
+  },
+  "hair 5 1": {
+   "vertices": 4143,
+   "indices": 22974,
+   "dry": -1,
+   "prints": [
+    "71c68c7e5d05b818",
+    "205518260ca818b7",
+    "b2fc70f8eb1d574a",
+    "db51311c84e1283c",
+    "e4b8f2e033fe7686",
+    "8947a7efc1373ec2"
+   ]
+  },
+  "hair under hat 5 0": {
+   "vertices": 678,
+   "indices": 3441,
+   "dry": -1,
+   "prints": [
+    "46c5a3fcdc3b7240",
+    "bbe055c05299a100",
+    "1e129d6ea57f92d9",
+    "3eaea50c4f85499d",
+    "0283593c86400447",
+    "239d1f8303858ff1"
+   ]
+  },
+  "hair under hat 5 1": {
+   "vertices": 3626,
+   "indices": 20190,
+   "dry": -1,
+   "prints": [
+    "7070360afbd43aa0",
+    "c0952d9f5e96dd23",
+    "bb7be257a46fbe77",
+    "853c4aeef2f3ff9f",
+    "eb93b667646d4225",
+    "239d1f8303858ff1"
+   ]
+  },
+  "hair 6 0": {
+   "vertices": 749,
+   "indices": 3822,
+   "dry": -1,
+   "prints": [
+    "91544bd59438210f",
+    "340ed823df2c788d",
+    "619775c3fde7d307",
+    "5bd946bfaf705660",
+    "236260809c332016",
+    "abe2f69b4c164905"
+   ]
+  },
+  "hair 6 1": {
+   "vertices": 4167,
+   "indices": 23046,
+   "dry": -1,
+   "prints": [
+    "7323539ffbe09c99",
+    "f617422a14cc2fbc",
+    "73aadf9228011712",
+    "7adf70b4acb10301",
+    "ec75699d2c6a5acb",
+    "abe2f69b4c164905"
+   ]
+  },
+  "hair under hat 6 0": {
+   "vertices": 678,
+   "indices": 3441,
+   "dry": -1,
+   "prints": [
+    "191be209f059b4e1",
+    "6a893693c0547926",
+    "b0a6f20d927c6f6d",
+    "f0cffc1638718d79",
+    "0283593c86400447",
+    "ea49dc4e4502a12b"
+   ]
+  },
+  "hair under hat 6 1": {
+   "vertices": 3668,
+   "indices": 20442,
+   "dry": -1,
+   "prints": [
+    "3efd3154df0f8d54",
+    "36bcb95f16cd34c5",
+    "c84a75c5ff1118e0",
+    "81a1f9f71f8abdb7",
+    "24dd612451ee05c6",
+    "ea49dc4e4502a12b"
+   ]
+  },
+  "hair 7 0": {
+   "vertices": 707,
+   "indices": 3594,
+   "dry": -1,
+   "prints": [
+    "cbcbcf7ba4f13361",
+    "d322452f5218d825",
+    "e39cfecdb4b263ad",
+    "8f5f8fc244c7927c",
+    "67f5cf4df26a125e",
+    "f9aa0ea6563975e9"
+   ]
+  },
+  "hair 7 1": {
+   "vertices": 4111,
+   "indices": 22542,
+   "dry": -1,
+   "prints": [
+    "f53be520bda3fcc2",
+    "bdd60ba0032e34ca",
+    "31e344bb8d932a29",
+    "7b9c37ea2def0f74",
+    "245daf9cf14ab9bf",
+    "f9aa0ea6563975e9"
+   ]
+  },
+  "hair under hat 7 0": {
+   "vertices": 706,
+   "indices": 3603,
+   "dry": -1,
+   "prints": [
+    "66437bf5a27f3374",
+    "6f63445133cbb938",
+    "effca901281325bb",
+    "83377b4a9a4ddbe8",
+    "e00a92a9d2d33d7f",
+    "11620a3be0fcc848"
+   ]
+  },
+  "hair under hat 7 1": {
+   "vertices": 4008,
+   "indices": 22110,
+   "dry": -1,
+   "prints": [
+    "eb6b42afae5a4324",
+    "1de8bda5d380fad0",
+    "fcaef8c73a1f0a60",
+    "d36fb691e5176763",
+    "a6b73cd400186913",
+    "11620a3be0fcc848"
+   ]
+  },
+  "hair 8 0": {
+   "vertices": 697,
+   "indices": 3534,
+   "dry": -1,
+   "prints": [
+    "726ad90b62ec00aa",
+    "906f7f2d76131336",
+    "b4d86bd7bed70a4b",
+    "e0dcc289a6ec4e33",
+    "a06ed8041e774042",
+    "6aaa788c020b2c5c"
+   ]
+  },
+  "hair 8 1": {
+   "vertices": 3981,
+   "indices": 21714,
+   "dry": -1,
+   "prints": [
+    "fc814e3919ec4feb",
+    "9f519ef8fd9596d9",
+    "56773d9cb1073bc1",
+    "c1869bbe7a9638a3",
+    "fc6c9095b0e18530",
+    "6aaa788c020b2c5c"
+   ]
+  },
+  "hair under hat 8 0": {
+   "vertices": 678,
+   "indices": 3441,
+   "dry": -1,
+   "prints": [
+    "140cbf4cfc8ea221",
+    "a69320e9edff5150",
+    "34395f8106358751",
+    "f0cffc1638718d79",
+    "0283593c86400447",
+    "8a01bf394918d544"
+   ]
+  },
+  "hair under hat 8 1": {
+   "vertices": 3668,
+   "indices": 20442,
+   "dry": -1,
+   "prints": [
+    "681350dda31bd4b4",
+    "1ce61ff6aed63c78",
+    "f96a72859394c740",
+    "245112fdc3a8315c",
+    "24dd612451ee05c6",
+    "8a01bf394918d544"
+   ]
+  },
+  "hair 9 0": {
+   "vertices": 727,
+   "indices": 3702,
+   "dry": -1,
+   "prints": [
+    "11d00b26f3abda5a",
+    "5cc6dca5cf284b3e",
+    "62d738c8e2ba1ca2",
+    "d1523cbddd7f87ee",
+    "691a4d47f034025d",
+    "85b66bbb450faf84"
+   ]
+  },
+  "hair 9 1": {
+   "vertices": 4203,
+   "indices": 23046,
+   "dry": -1,
+   "prints": [
+    "f82992d86458b8af",
+    "c141539565f02bae",
+    "d855d0f53b755300",
+    "ae0b7a8f5c17f5dc",
+    "8e4dfedfcd55c90d",
+    "85b66bbb450faf84"
+   ]
+  },
+  "hair under hat 9 0": {
+   "vertices": 678,
+   "indices": 3441,
+   "dry": -1,
+   "prints": [
+    "b6afd633b2398898",
+    "2bdb0b8f708d3bec",
+    "56ab372cb67f0f9e",
+    "3eaea50c4f85499d",
+    "0283593c86400447",
+    "5187df69df7cd888"
+   ]
+  },
+  "hair under hat 9 1": {
+   "vertices": 3626,
+   "indices": 20190,
+   "dry": -1,
+   "prints": [
+    "b230d6f67d3fa36e",
+    "c14aa401999a32ea",
+    "65fa1f140077631e",
+    "b0aff30f84d1c3f8",
+    "eb93b667646d4225",
+    "5187df69df7cd888"
+   ]
+  },
+  "hair 10 0": {
+   "vertices": 697,
+   "indices": 3534,
+   "dry": -1,
+   "prints": [
+    "09abb29fcef7abc5",
+    "92614c685311d46c",
+    "2a6d8e9b7d3875d8",
+    "d15f3474c561d596",
+    "a06ed8041e774042",
+    "00b527e57619972a"
+   ]
+  },
+  "hair 10 1": {
+   "vertices": 3943,
+   "indices": 21618,
+   "dry": -1,
+   "prints": [
+    "2f77bf93e625392d",
+    "5cfc68221ee4b7b5",
+    "c79cf38e38bcf3d4",
+    "58717f7afa5545e0",
+    "f0ab05493deb232a",
+    "00b527e57619972a"
+   ]
+  },
+  "hair under hat 10 0": {
+   "vertices": 678,
+   "indices": 3441,
+   "dry": -1,
+   "prints": [
+    "89de9b61002064b4",
+    "975716722a488b58",
+    "9ff478a4efaa23e2",
+    "8b75050335e40bed",
+    "0283593c86400447",
+    "b12554b54ff13a0f"
+   ]
+  },
+  "hair under hat 10 1": {
+   "vertices": 3626,
+   "indices": 20190,
+   "dry": -1,
+   "prints": [
+    "2be4ea6a26102d2d",
+    "b257443a952c30d4",
+    "feaad1faaa2d8364",
+    "6194df813149482e",
+    "eb93b667646d4225",
+    "b12554b54ff13a0f"
+   ]
+  },
+  "hair 11 0": {
+   "vertices": 745,
+   "indices": 3798,
+   "dry": -1,
+   "prints": [
+    "8de88a4782f5884c",
+    "92a2caee0e093d51",
+    "95f0366aee70bfd7",
+    "03586185cd1bc21a",
+    "49ef274c95bc3a61",
+    "9acb4afea4914335"
+   ]
+  },
+  "hair 11 1": {
+   "vertices": 3883,
+   "indices": 21606,
+   "dry": -1,
+   "prints": [
+    "55037059ca083db4",
+    "ef7b963a25b4fd35",
+    "7cf9a299e6d8dd02",
+    "e57605d74ac9c099",
+    "3ae9f7b428f135b5",
+    "9acb4afea4914335"
+   ]
+  },
+  "hair under hat 11 0": {
+   "vertices": 678,
+   "indices": 3441,
+   "dry": -1,
+   "prints": [
+    "856c78d9485b4044",
+    "629b9fb2e3a649bc",
+    "e3cf645287b4645d",
+    "495aca8bc24b4cc0",
+    "0283593c86400447",
+    "35cc6bc2080cf4ba"
+   ]
+  },
+  "hair under hat 11 1": {
+   "vertices": 3694,
+   "indices": 20586,
+   "dry": -1,
+   "prints": [
+    "e4f5332a83d2b148",
+    "778a5ccc5f10117f",
+    "63052cb13b0a6f2a",
+    "ea085ffd34181839",
+    "fe8e18d1726f4a6d",
+    "35cc6bc2080cf4ba"
+   ]
+  },
+  "hair 12 0": {
+   "vertices": 727,
+   "indices": 3702,
+   "dry": -1,
+   "prints": [
+    "66603842a5449075",
+    "da4b46b206bb1086",
+    "31657e23a1149b3d",
+    "191eac83c067db2e",
+    "691a4d47f034025d",
+    "4d19ba8f4c871501"
+   ]
+  },
+  "hair 12 1": {
+   "vertices": 4256,
+   "indices": 23346,
+   "dry": -1,
+   "prints": [
+    "69ea2207e19b2d97",
+    "a9c507d93bd09d70",
+    "57000133814210d9",
+    "ec2f6b672ec3b00c",
+    "df4c022d7cd60541",
+    "4d19ba8f4c871501"
+   ]
+  },
+  "hair under hat 12 0": {
+   "vertices": 678,
+   "indices": 3441,
+   "dry": -1,
+   "prints": [
+    "8f9f760d612ed18c",
+    "abc9f608f0e34ab6",
+    "7edd650f3fa9f529",
+    "8b75050335e40bed",
+    "0283593c86400447",
+    "fea088bce7372aec"
+   ]
+  },
+  "hair under hat 12 1": {
+   "vertices": 3626,
+   "indices": 20190,
+   "dry": -1,
+   "prints": [
+    "f0a3e01bfae915d0",
+    "b5ae28023c7695e9",
+    "a45d0ae3bc194814",
+    "5d6d922eec72d7bf",
+    "eb93b667646d4225",
+    "fea088bce7372aec"
+   ]
+  },
+  "wear 0 0": {
+   "vertices": 707,
+   "indices": 3678,
+   "dry": -1,
+   "prints": [
+    "590b08094eb5e7af",
+    "8cf22d5bff7d861f",
+    "37e9ca8762eb4093",
+    "ddeda9354ea9197c",
+    "7956447fe8cd64bc",
+    "e09cdf5a1af99b51"
+   ]
+  },
+  "wear 0 1": {
+   "vertices": 4030,
+   "indices": 22206,
+   "dry": -1,
+   "prints": [
+    "6614b9d1b9d2bfbf",
+    "0c2d9c2ecead56dc",
+    "5c266fd364d80dab",
+    "94efd570e2a6a5ab",
+    "dc299b658c6e2c63",
+    "e09cdf5a1af99b51"
+   ]
+  },
+  "coat 0 0": {
+   "vertices": 649,
+   "indices": 3210,
+   "dry": -1,
+   "prints": [
+    "a1e45190a7249934",
+    "eb253a029527aa55",
+    "8dfd90ed0d51688e",
+    "b924c4b61912f00d",
+    "e989fcb758212e4a",
+    "19b7e9c233ab51eb"
+   ]
+  },
+  "coat 0 1": {
+   "vertices": 4100,
+   "indices": 22368,
+   "dry": -1,
+   "prints": [
+    "4788e1f259bd2229",
+    "fd17c2c0dae19a21",
+    "1d1c8f4261c68d1c",
+    "fb62abd94d3c4ab4",
+    "57b8b0f822fbd70d",
+    "19b7e9c233ab51eb"
+   ]
+  },
+  "skirt 0 0": {
+   "vertices": 734,
+   "indices": 3822,
+   "dry": -1,
+   "prints": [
+    "69a1a7743796ef45",
+    "73200577a5febe86",
+    "ccf78ac57959dd52",
+    "a667294c576ffd87",
+    "174aed675732b52f",
+    "83dcb807ffa53cdd"
+   ]
+  },
+  "skirt 0 1": {
+   "vertices": 3898,
+   "indices": 21810,
+   "dry": -1,
+   "prints": [
+    "fe1e8ac829490e44",
+    "c898889e95d3bd83",
+    "03cd549d5a11b6c2",
+    "8bf83b2b98a095e2",
+    "11dbcc6214e8313e",
+    "83dcb807ffa53cdd"
+   ]
+  },
+  "vest 0 0": {
+   "vertices": 763,
+   "indices": 3594,
+   "dry": -1,
+   "prints": [
+    "61007a08526df32f",
+    "01c274c8c7b6e249",
+    "fa29661ef7f09009",
+    "e758239281da5db8",
+    "e16b6882541d2027",
+    "735671c98fc2329d"
+   ]
+  },
+  "vest 0 1": {
+   "vertices": 4220,
+   "indices": 22806,
+   "dry": -1,
+   "prints": [
+    "f79285da2ac1fc64",
+    "b7be676dd9be21a4",
+    "c78a46f71484206e",
+    "3a3666d5081296a9",
+    "1d3821395623cf3f",
+    "735671c98fc2329d"
+   ]
+  },
+  "wear 1 0": {
+   "vertices": 757,
+   "indices": 3894,
+   "dry": -1,
+   "prints": [
+    "9415d45e1fb8b737",
+    "d9540a400119615c",
+    "236cb405a7a0a00f",
+    "446889599bc5c2e9",
+    "5b016bb7c1fe7c46",
+    "79435606cd7e8f89"
+   ]
+  },
+  "wear 1 1": {
+   "vertices": 3993,
+   "indices": 22338,
+   "dry": -1,
+   "prints": [
+    "b9432a39cf703caa",
+    "262109f358f4fa6f",
+    "c0407b6bc3530df3",
+    "6c520c67d4bab53c",
+    "1dbd4a428ac05ebc",
+    "79435606cd7e8f89"
+   ]
+  },
+  "coat 1 0": {
+   "vertices": 659,
+   "indices": 3270,
+   "dry": -1,
+   "prints": [
+    "9f3dd7d1209543db",
+    "184ac7b4cb27d68f",
+    "03079d3528860e73",
+    "19e1248b8dfbad43",
+    "d3dcb2adb3a9748a",
+    "e939b96f8391b147"
+   ]
+  },
+  "coat 1 1": {
+   "vertices": 3960,
+   "indices": 21660,
+   "dry": -1,
+   "prints": [
+    "85446b8f44fd0d9f",
+    "acdbc9c3f95311da",
+    "9d9f83cc97d476b9",
+    "e1d3ec5261756a64",
+    "33cc678407cc8793",
+    "e939b96f8391b147"
+   ]
+  },
+  "skirt 1 0": {
+   "vertices": 742,
+   "indices": 3810,
+   "dry": -1,
+   "prints": [
+    "02892d1a716217ca",
+    "389185014478860a",
+    "fb095c941489cdfc",
+    "c113fa9083e42e5d",
+    "2582b70d6e64d0ee",
+    "37694c39e046e75b"
+   ]
+  },
+  "skirt 1 1": {
+   "vertices": 3850,
+   "indices": 21522,
+   "dry": -1,
+   "prints": [
+    "22fb85e6fd579ea0",
+    "9b27c0825c9557cc",
+    "806f69011a747c78",
+    "a4eb8e34abb279a2",
+    "011cd1feaa4034fa",
+    "37694c39e046e75b"
+   ]
+  },
+  "vest 1 0": {
+   "vertices": 783,
+   "indices": 3654,
+   "dry": -1,
+   "prints": [
+    "5361623576b20f0e",
+    "6a3bd8bc44a4a085",
+    "8d2673e743c3904c",
+    "d26ed0afc2ce4425",
+    "6973f78969c59c54",
+    "19ca12b7c92070b2"
+   ]
+  },
+  "vest 1 1": {
+   "vertices": 4229,
+   "indices": 22866,
+   "dry": -1,
+   "prints": [
+    "d9ce2b777affbe5c",
+    "2e76f11c4ed9ffe9",
+    "ee206183e5dbce32",
+    "1c0bc8f39e0aef3a",
+    "888008f451baf5ed",
+    "19ca12b7c92070b2"
+   ]
+  },
+  "wear 2 0": {
+   "vertices": 731,
+   "indices": 3702,
+   "dry": -1,
+   "prints": [
+    "bd2a285d862fd86f",
+    "4671e9b94c1fc2d9",
+    "dd6ec66efb5721e7",
+    "0ca81198af1ff861",
+    "9725c15ba80982a3",
+    "05d274a0e1e72a82"
+   ]
+  },
+  "wear 2 1": {
+   "vertices": 4157,
+   "indices": 22770,
+   "dry": -1,
+   "prints": [
+    "de4eb0e700010c05",
+    "ac8ba87144cc4143",
+    "6522312e53364ace",
+    "6e1656ec12e4ebca",
+    "f2ce0bbb70d5b491",
+    "05d274a0e1e72a82"
+   ]
+  },
+  "coat 2 0": {
+   "vertices": 657,
+   "indices": 3198,
+   "dry": -1,
+   "prints": [
+    "bfa2c428f928d06a",
+    "c34aa781cae267bf",
+    "f30a99f67ff13bbd",
+    "2f28b55b90212321",
+    "fa611990d552d17c",
+    "2ecddc4842d83db3"
+   ]
+  },
+  "coat 2 1": {
+   "vertices": 3890,
+   "indices": 21108,
+   "dry": -1,
+   "prints": [
+    "207f2da6fe2731df",
+    "86561612e556bccd",
+    "b488691c0718113f",
+    "5753b8810cfd1219",
+    "a9be316d1b31cb01",
+    "2ecddc4842d83db3"
+   ]
+  },
+  "skirt 2 0": {
+   "vertices": 774,
+   "indices": 3942,
+   "dry": -1,
+   "prints": [
+    "23a8c668ec23c809",
+    "58839e45b25eac27",
+    "9449926c7df08d6c",
+    "a89791c3e8b0c89b",
+    "629e5fa9e200fbb0",
+    "45c9d08f3e7d0a6a"
+   ]
+  },
+  "skirt 2 1": {
+   "vertices": 4028,
+   "indices": 22386,
+   "dry": -1,
+   "prints": [
+    "38532431e99976a0",
+    "7466f1533fd2143a",
+    "9b47cbc3f8e46bfb",
+    "f27ceb34a582a127",
+    "4f5311bb9eb21c2f",
+    "45c9d08f3e7d0a6a"
+   ]
+  },
+  "vest 2 0": {
+   "vertices": 783,
+   "indices": 3654,
+   "dry": -1,
+   "prints": [
+    "79df2c8868ec6c31",
+    "371fa206bf54c27d",
+    "3e14bd4a6c853f4b",
+    "b6411c6ae43084f0",
+    "6973f78969c59c54",
+    "0616bba4e31ec7d2"
+   ]
+  },
+  "vest 2 1": {
+   "vertices": 4229,
+   "indices": 22866,
+   "dry": -1,
+   "prints": [
+    "62cfdb58f2630623",
+    "042bf65646303e30",
+    "2a4d1b2a202896ee",
+    "9bad6dabc26f6c9e",
+    "888008f451baf5ed",
+    "0616bba4e31ec7d2"
+   ]
+  },
+  "wear 3 0": {
+   "vertices": 759,
+   "indices": 3858,
+   "dry": -1,
+   "prints": [
+    "6edc1f0eb9f0fd63",
+    "ddd0e774ed6378b5",
+    "80dbeab0930f4b1e",
+    "275a46c5a14a2299",
+    "054b966ecdc8cb51",
+    "7a5338a758742226"
+   ]
+  },
+  "wear 3 1": {
+   "vertices": 4062,
+   "indices": 22482,
+   "dry": -1,
+   "prints": [
+    "e4aa5f556f89ca8b",
+    "325cf2766901bc5e",
+    "c2602fd2970a69b7",
+    "69877a326deb0532",
+    "1049003d2434c9c0",
+    "7a5338a758742226"
+   ]
+  },
+  "coat 3 0": {
+   "vertices": 679,
+   "indices": 3330,
+   "dry": -1,
+   "prints": [
+    "ccd292b174884bc1",
+    "46c1e8237af4e973",
+    "1273ebcd8a1ad768",
+    "9ff9d26e63741e86",
+    "1a24fda8001ca0ae",
+    "87616c32dbaab435"
+   ]
+  },
+  "coat 3 1": {
+   "vertices": 4124,
+   "indices": 22512,
+   "dry": -1,
+   "prints": [
+    "2d121835a08089c6",
+    "5be1d4e7c0afd0f7",
+    "2980e741f764b3d6",
+    "6f92f314a4655228",
+    "f347dcc6e7aa362d",
+    "87616c32dbaab435"
+   ]
+  },
+  "skirt 3 0": {
+   "vertices": 736,
+   "indices": 3726,
+   "dry": -1,
+   "prints": [
+    "e6625854fcb55543",
+    "7912c12b5b34fa55",
+    "5fc3f32a2cf80761",
+    "5444d3009bbe69a4",
+    "4cd2e2740214b45c",
+    "671f842c47beca31"
+   ]
+  },
+  "skirt 3 1": {
+   "vertices": 3953,
+   "indices": 21798,
+   "dry": -1,
+   "prints": [
+    "7760148e9152392e",
+    "6097840b9ab62417",
+    "8287a448cca94223",
+    "a3b9389ca2f230cb",
+    "cf8648cceb9c7646",
+    "671f842c47beca31"
+   ]
+  },
+  "vest 3 0": {
+   "vertices": 783,
+   "indices": 3654,
+   "dry": -1,
+   "prints": [
+    "6ac34c6404246241",
+    "c92ffe0ff1f6b83a",
+    "0a42ad9868934f35",
+    "97b7e924bb86ad1f",
+    "6973f78969c59c54",
+    "9d0ed899d1acccdd"
+   ]
+  },
+  "vest 3 1": {
+   "vertices": 4187,
+   "indices": 22614,
+   "dry": -1,
+   "prints": [
+    "64f05e3e76743941",
+    "6e1257765a137a83",
+    "3aa138a3ec0c7a5a",
+    "ea2d38f9f7c39135",
+    "8fe1262ca0fb363d",
+    "9d0ed899d1acccdd"
+   ]
+  },
+  "wear 4 0": {
+   "vertices": 719,
+   "indices": 3690,
+   "dry": -1,
+   "prints": [
+    "bdcf95b4102b6057",
+    "f386ca8eaf80f695",
+    "9ab21bd5ddad3a5e",
+    "fbecf177314f2706",
+    "f41fff20d64dd4a5",
+    "f9284bc41207b135"
+   ]
+  },
+  "wear 4 1": {
+   "vertices": 4391,
+   "indices": 24138,
+   "dry": -1,
+   "prints": [
+    "52b0f9de032204c7",
+    "ae06327cbdda10bc",
+    "efe03e7beb01373e",
+    "f7adc8a61eb3bf3c",
+    "a85b68257e012812",
+    "f9284bc41207b135"
+   ]
+  },
+  "coat 4 0": {
+   "vertices": 669,
+   "indices": 3270,
+   "dry": -1,
+   "prints": [
+    "df860dcbdee1d78d",
+    "a4a9d286d9c4b463",
+    "fc8afc93035c56ec",
+    "184911564049d833",
+    "abd8c098a9d05e3a",
+    "159655ec88730212"
+   ]
+  },
+  "coat 4 1": {
+   "vertices": 3984,
+   "indices": 21468,
+   "dry": -1,
+   "prints": [
+    "959d60c6cb48b3de",
+    "1b67e595868b2244",
+    "7bb000d0d1bed233",
+    "ac794cb431297eeb",
+    "f4ef10b7a3b20d11",
+    "159655ec88730212"
+   ]
+  },
+  "skirt 4 0": {
+   "vertices": 728,
+   "indices": 3738,
+   "dry": -1,
+   "prints": [
+    "8bebd6fc9d1a0081",
+    "9d5cf334f5398075",
+    "8b8a4c1b998290cb",
+    "2a4ee1fdebef966c",
+    "ace566c442f2f516",
+    "1ecd73c6c21f9e5c"
+   ]
+  },
+  "skirt 4 1": {
+   "vertices": 4073,
+   "indices": 22326,
+   "dry": -1,
+   "prints": [
+    "3b8553586bdd4955",
+    "27233822f9d2ec5c",
+    "6b020c558972f7a2",
+    "5bf3b82735324d8b",
+    "386272a0f26fc50d",
+    "1ecd73c6c21f9e5c"
+   ]
+  },
+  "vest 4 0": {
+   "vertices": 783,
+   "indices": 3654,
+   "dry": -1,
+   "prints": [
+    "b637d4208fed5caf",
+    "265aeada56e3c2cf",
+    "ca52029232384d68",
+    "7bb7b8a810a2e1b5",
+    "6973f78969c59c54",
+    "e5b06e585eda9071"
+   ]
+  },
+  "vest 4 1": {
+   "vertices": 4525,
+   "indices": 24534,
+   "dry": -1,
+   "prints": [
+    "4b99d24c21b4be46",
+    "c9c278c1558ec852",
+    "4368e0fab1b1487c",
+    "04838e5a563fe3f9",
+    "fc3d52c3a9933e29",
+    "e5b06e585eda9071"
+   ]
+  },
+  "wear 5 0": {
+   "vertices": 723,
+   "indices": 3702,
+   "dry": -1,
+   "prints": [
+    "ddd4d5df60d7b797",
+    "163d6dc8c9f64ce9",
+    "69c50b603ff21751",
+    "10f297573204fb3f",
+    "bf24a30efdc640b3",
+    "10d8d1cd516ee0f8"
+   ]
+  },
+  "wear 5 1": {
+   "vertices": 4052,
+   "indices": 22314,
+   "dry": -1,
+   "prints": [
+    "c7f7516af9df3d75",
+    "f437896d129c2e1e",
+    "bb2d46d5292aaf5f",
+    "8fdc7ea4079e90ba",
+    "6dd3ef4773b8c788",
+    "10d8d1cd516ee0f8"
+   ]
+  },
+  "coat 5 0": {
+   "vertices": 647,
+   "indices": 3198,
+   "dry": -1,
+   "prints": [
+    "818783d3f4f67083",
+    "acab48688bab49aa",
+    "454624cca15d0420",
+    "b2002999601de937",
+    "815e156a7d4f77fd",
+    "6394de62239d6d51"
+   ]
+  },
+  "coat 5 1": {
+   "vertices": 3802,
+   "indices": 20712,
+   "dry": -1,
+   "prints": [
+    "dbf61723908d7eb8",
+    "dfd5333036c8e7e9",
+    "453187378f0173a9",
+    "d481c848806c0e85",
+    "d38e61292b62ea17",
+    "6394de62239d6d51"
+   ]
+  },
+  "skirt 5 0": {
+   "vertices": 716,
+   "indices": 3666,
+   "dry": -1,
+   "prints": [
+    "cad50abfa41f0dc7",
+    "57fd8a61eb00a705",
+    "d6d400abb2d5bdbc",
+    "ae4a9e7e4bffd009",
+    "9a4350125701402a",
+    "8947a7efc1373ec2"
+   ]
+  },
+  "skirt 5 1": {
+   "vertices": 3913,
+   "indices": 21522,
+   "dry": -1,
+   "prints": [
+    "29764d86fded2143",
+    "0bd0955aa35619af",
+    "6cb4b5657fef735c",
+    "f0682fa7e0bf13c8",
+    "95358411ed76353e",
+    "8947a7efc1373ec2"
+   ]
+  },
+  "vest 5 0": {
+   "vertices": 783,
+   "indices": 3654,
+   "dry": -1,
+   "prints": [
+    "95f16a2049150466",
+    "6beeecf7590c246c",
+    "92a22bd566f12e2b",
+    "ca0ffb4d42030aeb",
+    "6973f78969c59c54",
+    "6a99bd29b0630182"
+   ]
+  },
+  "vest 5 1": {
+   "vertices": 4277,
+   "indices": 23442,
+   "dry": -1,
+   "prints": [
+    "cf2a8eba7abe5a78",
+    "44b36d10c1369962",
+    "af6e545c228ea60d",
+    "f162095ec0456565",
+    "049239d03a2bb454",
+    "6a99bd29b0630182"
+   ]
+  },
+  "wear 6 0": {
+   "vertices": 727,
+   "indices": 3738,
+   "dry": -1,
+   "prints": [
+    "321acb89bfe98561",
+    "6e27172c92c128bf",
+    "38b29014b8370724",
+    "f3841f48f7004f42",
+    "b38256181fcf2005",
+    "e982bdd843f9f3a0"
+   ]
+  },
+  "wear 6 1": {
+   "vertices": 4283,
+   "indices": 23814,
+   "dry": -1,
+   "prints": [
+    "34902540d3cade8d",
+    "165efe95e5623930",
+    "2f1fd57a8a82240a",
+    "5dec2b511743d973",
+    "7a6bf8c30723695f",
+    "e982bdd843f9f3a0"
+   ]
+  },
+  "coat 6 0": {
+   "vertices": 669,
+   "indices": 3270,
+   "dry": -1,
+   "prints": [
+    "e2f40d499b8f6099",
+    "2aba350eb299fc24",
+    "d89d8cf80e9c4520",
+    "e24c2dfb75ee64d6",
+    "abd8c098a9d05e3a",
+    "0303ce16bd763deb"
+   ]
+  },
+  "coat 6 1": {
+   "vertices": 4096,
+   "indices": 22464,
+   "dry": -1,
+   "prints": [
+    "bdec685789aa1d5d",
+    "84a7bc07985390ff",
+    "8bb1b95237f7f44f",
+    "0bdf0112897acb81",
+    "34294fa04e58a9b2",
+    "0303ce16bd763deb"
+   ]
+  },
+  "skirt 6 0": {
+   "vertices": 728,
+   "indices": 3738,
+   "dry": -1,
+   "prints": [
+    "13f18d4b40247edd",
+    "d2447cf85c8cf3c1",
+    "18cbb43ff9b30359",
+    "69f2ebf5c1ae12c9",
+    "ace566c442f2f516",
+    "ea49dc4e4502a12b"
+   ]
+  },
+  "skirt 6 1": {
+   "vertices": 3957,
+   "indices": 21954,
+   "dry": -1,
+   "prints": [
+    "c79a256bf489de2d",
+    "29f590c63ad9a6b8",
+    "af28b37a14cc73b0",
+    "69b2056a52105a7d",
+    "cc3d01c6e1ee4424",
+    "ea49dc4e4502a12b"
+   ]
+  },
+  "vest 6 0": {
+   "vertices": 783,
+   "indices": 3654,
+   "dry": -1,
+   "prints": [
+    "b5f5a95bba71e3db",
+    "ee869043de80a61a",
+    "f5d597509fc3d019",
+    "64a6cdec2c454b83",
+    "6973f78969c59c54",
+    "b7cc2ad42b4e0dc2"
+   ]
+  },
+  "vest 6 1": {
+   "vertices": 4473,
+   "indices": 24414,
+   "dry": -1,
+   "prints": [
+    "aa863eb6f451a248",
+    "a4389c7d537470fe",
+    "fc9c2f3652adb446",
+    "9649af54c8ecbd69",
+    "7a5c3a47aae8032b",
+    "b7cc2ad42b4e0dc2"
+   ]
+  },
+  "wear 7 0": {
+   "vertices": 719,
+   "indices": 3690,
+   "dry": -1,
+   "prints": [
+    "343cf3c984d0173c",
+    "d2f77f7ebbdfceed",
+    "376a053736bfe1cd",
+    "6ebe351d6e619636",
+    "4a6b2f501cbff4ff",
+    "9869eb4dc7bd091a"
+   ]
+  },
+  "wear 7 1": {
+   "vertices": 4065,
+   "indices": 22542,
+   "dry": -1,
+   "prints": [
+    "a56711f05001199d",
+    "29cc075d514bd4ca",
+    "68988327cad41896",
+    "82072e83b33e5788",
+    "3dcac81a72723791",
+    "9869eb4dc7bd091a"
+   ]
+  },
+  "coat 7 0": {
+   "vertices": 659,
+   "indices": 3270,
+   "dry": -1,
+   "prints": [
+    "1c25024b1bc2c053",
+    "651a49f096c905a0",
+    "790362c93109d33d",
+    "4d519cb9d828b9c0",
+    "d3dcb2adb3a9748a",
+    "ba0ada723143ef92"
+   ]
+  },
+  "coat 7 1": {
+   "vertices": 3980,
+   "indices": 21720,
+   "dry": -1,
+   "prints": [
+    "042fa607d81c5741",
+    "47d1458662b18800",
+    "98d480736aeb9817",
+    "443ed501cd58f4d5",
+    "272f0ee596d4b89b",
+    "ba0ada723143ef92"
+   ]
+  },
+  "skirt 7 0": {
+   "vertices": 704,
+   "indices": 3606,
+   "dry": -1,
+   "prints": [
+    "e11ca6ba942584b8",
+    "a880e8f7a1563cef",
+    "5b236e1f28bc4e43",
+    "367a08086b11f718",
+    "9f55c45bb87c0ecc",
+    "f9aa0ea6563975e9"
+   ]
+  },
+  "skirt 7 1": {
+   "vertices": 3984,
+   "indices": 22026,
+   "dry": -1,
+   "prints": [
+    "cd55be19072f8bff",
+    "556ad8337c3d7101",
+    "39793b36a9aa444f",
+    "ef931fe74cba8b45",
+    "20f711461efb4a82",
+    "f9aa0ea6563975e9"
+   ]
+  },
+  "vest 7 0": {
+   "vertices": 783,
+   "indices": 3654,
+   "dry": -1,
+   "prints": [
+    "33c1429313d96978",
+    "db08ee025e9327a4",
+    "67c64f12c10e92f6",
+    "983b67c271ec7a1d",
+    "6973f78969c59c54",
+    "b03d2e75148cd230"
+   ]
+  },
+  "vest 7 1": {
+   "vertices": 4240,
+   "indices": 22866,
+   "dry": -1,
+   "prints": [
+    "a9f4a09e204484c2",
+    "4a06e2d790df1384",
+    "4b01b92b5d175b5c",
+    "aa55ca200591d687",
+    "7e58dad3d06cc9d1",
+    "b03d2e75148cd230"
+   ]
+  },
+  "wear 8 0": {
+   "vertices": 701,
+   "indices": 3642,
+   "dry": -1,
+   "prints": [
+    "12072734924d0db7",
+    "a70ae7eafbe43279",
+    "c2b8e479c728ae6a",
+    "b4fa71263be7871b",
+    "77513b3ae48663fa",
+    "e772866a4a4b7b61"
+   ]
+  },
+  "wear 8 1": {
+   "vertices": 3886,
+   "indices": 21474,
+   "dry": -1,
+   "prints": [
+    "52b2665e6ad2cf1a",
+    "567610c76cdff781",
+    "829b0368a768a9b3",
+    "302ae2e37f1ffd50",
+    "67f512d695c95a9e",
+    "e772866a4a4b7b61"
+   ]
+  },
+  "coat 8 0": {
+   "vertices": 627,
+   "indices": 3078,
+   "dry": -1,
+   "prints": [
+    "eb0f8025dba321f5",
+    "14e8420991a87b0b",
+    "3ee9e8f3fbd1c9d3",
+    "433d1cb1cbe0986f",
+    "c31519dcb315e748",
+    "db8099de82893449"
+   ]
+  },
+  "coat 8 1": {
+   "vertices": 3626,
+   "indices": 19656,
+   "dry": -1,
+   "prints": [
+    "d06ab0b536c84dd2",
+    "9de3c0ce725c29ac",
+    "e896ba76bc3e8d0d",
+    "7f0570fd83b2f438",
+    "bdbeb8633c7555ee",
+    "db8099de82893449"
+   ]
+  },
+  "skirt 8 0": {
+   "vertices": 696,
+   "indices": 3618,
+   "dry": -1,
+   "prints": [
+    "98cc8125773a7b52",
+    "9f491d647a0a0fb8",
+    "f0053c51cf91706f",
+    "d9ae0bd8ba91b427",
+    "b99bd3df6c7a2056",
+    "8a01bf394918d544"
+   ]
+  },
+  "skirt 8 1": {
+   "vertices": 3836,
+   "indices": 21330,
+   "dry": -1,
+   "prints": [
+    "11f45e3b05960ce9",
+    "71bfbf1692978708",
+    "e41db6e280ed85d7",
+    "2b3ef61af75cdc72",
+    "24d7a659ba8a5536",
+    "8a01bf394918d544"
+   ]
+  },
+  "vest 8 0": {
+   "vertices": 773,
+   "indices": 3654,
+   "dry": -1,
+   "prints": [
+    "6b957d53bdcfdcd3",
+    "494661a9f220070f",
+    "4f571728fff73baf",
+    "e9cbfa2b27584039",
+    "4c99c5c8431189c9",
+    "81469c0969aa6e33"
+   ]
+  },
+  "vest 8 1": {
+   "vertices": 4088,
+   "indices": 22146,
+   "dry": -1,
+   "prints": [
+    "b94210a7356df330",
+    "b1ae5162ebb426e8",
+    "81d6faf46eb15359",
+    "e961abae0a3285e9",
+    "302419c9f54f8b14",
+    "81469c0969aa6e33"
+   ]
+  },
+  "legs 0 0": {
+   "vertices": 581,
+   "indices": 3018,
+   "dry": -1,
+   "prints": [
+    "92dc43f98f98ef8c",
+    "16e823670f896077",
+    "74051fa854119e1e",
+    "498bbf772ab42e48",
+    "bdd2128532afb210",
+    "4d60992a7f61e012"
+   ]
+  },
+  "legs 0 1": {
+   "vertices": 3676,
+   "indices": 20298,
+   "dry": -1,
+   "prints": [
+    "b469129bb0894258",
+    "0ef8d25302a1fc8c",
+    "7949e49327394b9b",
+    "75cb1ec2da30dba1",
+    "bfb5dd710aef3f7a",
+    "4d60992a7f61e012"
+   ]
+  },
+  "legs 1 0": {
+   "vertices": 645,
+   "indices": 3210,
+   "dry": -1,
+   "prints": [
+    "218193d31ea19d47",
+    "9d969b5e594aa9fe",
+    "8028b9da104fe91a",
+    "a52a1bbe43de1513",
+    "78ab8b6270675fe4",
+    "8dbb47792633730e"
+   ]
+  },
+  "legs 1 1": {
+   "vertices": 3821,
+   "indices": 20826,
+   "dry": -1,
+   "prints": [
+    "5eac89df53e193e4",
+    "8507dca347879f97",
+    "7534688072f077f1",
+    "69b5fc99cd54b142",
+    "db6a97ffa1e7cbb9",
+    "8dbb47792633730e"
+   ]
+  },
+  "legs 2 0": {
+   "vertices": 621,
+   "indices": 3138,
+   "dry": -1,
+   "prints": [
+    "9f5c7e0857c1615d",
+    "b8200feab712077f",
+    "2658956256c68505",
+    "078c53ee7224aa4d",
+    "4dc1dc7a428ebb12",
+    "514507a8f1c54773"
+   ]
+  },
+  "legs 2 1": {
+   "vertices": 3773,
+   "indices": 20682,
+   "dry": -1,
+   "prints": [
+    "1bb34647a7442047",
+    "796877c541e67bdf",
+    "d69f07c53e9e4e65",
+    "7700050a302f7d6c",
+    "ddeeebd21d1f5c4c",
+    "514507a8f1c54773"
+   ]
+  },
+  "legs 3 0": {
+   "vertices": 645,
+   "indices": 3210,
+   "dry": -1,
+   "prints": [
+    "f609049c1a95e79a",
+    "08673e0275642ace",
+    "2c4524b45be58449",
+    "a52a1bbe43de1513",
+    "78ab8b6270675fe4",
+    "17638872c2f00c32"
+   ]
+  },
+  "legs 3 1": {
+   "vertices": 3821,
+   "indices": 20826,
+   "dry": -1,
+   "prints": [
+    "d6d06ae7f2a9c517",
+    "40c36b2140ee0a52",
+    "a1e858222c80bfe2",
+    "93b7d3017d4adfb1",
+    "db6a97ffa1e7cbb9",
+    "17638872c2f00c32"
+   ]
+  },
+  "legs 4 0": {
+   "vertices": 621,
+   "indices": 3138,
+   "dry": -1,
+   "prints": [
+    "14e409b9f6ddd6b1",
+    "a7dc3bd276f218cf",
+    "ae679280b80b909b",
+    "078c53ee7224aa4d",
+    "4dc1dc7a428ebb12",
+    "021ef69a81b49880"
+   ]
+  },
+  "legs 4 1": {
+   "vertices": 3973,
+   "indices": 22038,
+   "dry": -1,
+   "prints": [
+    "7c8988cb1b6da513",
+    "00f26f4dc7706243",
+    "9f1f4caf3944c8c7",
+    "a30bc2377e61c8be",
+    "0ae674e6287089fd",
+    "021ef69a81b49880"
+   ]
+  },
+  "legs 5 0": {
+   "vertices": 633,
+   "indices": 3138,
+   "dry": -1,
+   "prints": [
+    "69c157b283546e62",
+    "99738cb6558e2686",
+    "9af0d676a40295a8",
+    "0699000b4ea0c362",
+    "02eb65376942d753",
+    "239d1f8303858ff1"
+   ]
+  },
+  "legs 5 1": {
+   "vertices": 3901,
+   "indices": 21462,
+   "dry": -1,
+   "prints": [
+    "6123a24bb9e38325",
+    "5052bfee57ac31e5",
+    "c00290e75bd8ca9e",
+    "dfe66012a73a70df",
+    "2839c78b659a30d3",
+    "239d1f8303858ff1"
+   ]
+  },
+  "shoe 0 0": {
+   "vertices": 581,
+   "indices": 3018,
+   "dry": -1,
+   "prints": [
+    "7d1cf1b5a4210afe",
+    "3ae267a031b7d092",
+    "91a872dae5014a52",
+    "498bbf772ab42e48",
+    "bdd2128532afb210",
+    "4d60992a7f61e012"
+   ]
+  },
+  "shoe 0 1": {
+   "vertices": 3676,
+   "indices": 20298,
+   "dry": -1,
+   "prints": [
+    "0680aaf5756e5d0e",
+    "5360ec5b34f13250",
+    "df9358def8915789",
+    "be9824996d84b6c1",
+    "bfb5dd710aef3f7a",
+    "4d60992a7f61e012"
+   ]
+  },
+  "shoe 1 0": {
+   "vertices": 669,
+   "indices": 3402,
+   "dry": -1,
+   "prints": [
+    "3efb33c1e47e47b7",
+    "042db3297073cab2",
+    "270eb7ddef527ba8",
+    "9f9072b8621b779c",
+    "782e105da5a7c6cf",
+    "37694c39e046e75b"
+   ]
+  },
+  "shoe 1 1": {
+   "vertices": 3731,
+   "indices": 20850,
+   "dry": -1,
+   "prints": [
+    "8d57a1135fc6d63a",
+    "dc5e0cd9bd5ff3a1",
+    "114b519ab5c712ad",
+    "66e95adab9772a7a",
+    "e6df6fe34d12f5f6",
+    "37694c39e046e75b"
+   ]
+  },
+  "shoe 2 0": {
+   "vertices": 681,
+   "indices": 3426,
+   "dry": -1,
+   "prints": [
+    "c15605a6d4e8cff9",
+    "52292fa82c6365df",
+    "276d13df7689c6d5",
+    "b3c11d4ecf40df28",
+    "90753767f5eee209",
+    "514507a8f1c54773"
+   ]
+  },
+  "shoe 2 1": {
+   "vertices": 3883,
+   "indices": 21210,
+   "dry": -1,
+   "prints": [
+    "40d7c6d2c83da96d",
+    "b48bc002e74f243e",
+    "7843bd946f05b90b",
+    "5818b87a8d4248cc",
+    "f3993fe011697b09",
+    "514507a8f1c54773"
+   ]
+  },
+  "shoe 3 0": {
+   "vertices": 751,
+   "indices": 3834,
+   "dry": -1,
+   "prints": [
+    "343034918bbabbef",
+    "9b444efdaa03fb6c",
+    "23a58159a2015019",
+    "b3ce6b2ff18022de",
+    "efb5a5141e53954c",
+    "671f842c47beca31"
+   ]
+  },
+  "shoe 3 1": {
+   "vertices": 3798,
+   "indices": 20982,
+   "dry": -1,
+   "prints": [
+    "9c24f41a5fd1b2f0",
+    "db0e890418e43797",
+    "82ba16add1b117c5",
+    "667fed5e587a77bf",
+    "189a8a63b2398fb6",
+    "671f842c47beca31"
+   ]
+  },
+  "shoe 4 0": {
+   "vertices": 729,
+   "indices": 3714,
+   "dry": -1,
+   "prints": [
+    "1cf76c0bc3c0826c",
+    "fd601f60f6781678",
+    "d63b37892cc95f63",
+    "81a2bad6253b82bc",
+    "b794c022f8ca3bc3",
+    "021ef69a81b49880"
+   ]
+  },
+  "shoe 4 1": {
+   "vertices": 3959,
+   "indices": 21894,
+   "dry": -1,
+   "prints": [
+    "fd775d67602b3a05",
+    "3ebbf749253c8392",
+    "e3d4e0c1d1c936ab",
+    "8a863c97c19cca83",
+    "299c39073a98ff95",
+    "021ef69a81b49880"
+   ]
+  },
+  "shoe 5 0": {
+   "vertices": 669,
+   "indices": 3378,
+   "dry": -1,
+   "prints": [
+    "6b9e2ded1456d849",
+    "b93cc4a22033d82f",
+    "c345171154ef3436",
+    "8174f90bd08744a5",
+    "eac0bd2f39c78365",
+    "8947a7efc1373ec2"
+   ]
+  },
+  "shoe 5 1": {
+   "vertices": 3790,
+   "indices": 21012,
+   "dry": -1,
+   "prints": [
+    "3e7c9e18e1add2a9",
+    "bc128d0faa75fac6",
+    "6e762358b7b1f667",
+    "deb7ce6ada5910f7",
+    "d8fe29693314b428",
+    "8947a7efc1373ec2"
+   ]
+  },
+  "shirtless 0": {
+   "vertices": 581,
+   "indices": 3018,
+   "dry": -1,
+   "prints": [
+    "d40aad95eb97d7c2",
+    "101acc2aeec1a46e",
+    "694ccb66fd3ef1c8",
+    "ddafb83e8800be8a",
+    "fdf26e05085da0ec",
+    "f171ca9733845a82"
+   ]
+  },
+  "shirtless 1": {
+   "vertices": 3211,
+   "indices": 18108,
+   "dry": -1,
+   "prints": [
+    "de1b89460e15e6a6",
+    "1720040d3949855b",
+    "4a6d32d8a9250094",
+    "50606636ccbdb292",
+    "6fb4beefd056e45a",
+    "f171ca9733845a82"
+   ]
+  }
+ },
+ "tracks": [
+  {
+   "name": "w",
+   "frames": 16,
+   "first": 0,
+   "period": 0,
+   "stride": 1.424425699101353,
+   "miss": 0,
+   "hands": 2359296,
+   "print": "69a059afc6a5a409"
+  },
+  {
+   "name": "wf",
+   "frames": 16,
+   "first": 17,
+   "period": 0,
+   "stride": 1.3512036346380392,
+   "miss": 0,
+   "hands": 2359296,
+   "print": "1f8086d5edb075f6"
+  },
+  {
+   "name": "old",
+   "frames": 16,
+   "first": 34,
+   "period": 0,
+   "stride": 0.38361046119641506,
+   "miss": 0,
+   "hands": 2359296,
+   "print": "db129ca737d10eb1"
+  },
+  {
+   "name": "brisk",
+   "frames": 16,
+   "first": 51,
+   "period": 0,
+   "stride": 1.553707086985587,
+   "miss": 0,
+   "hands": 2359296,
+   "print": "1c43ffce38d757a0"
+  },
+  {
+   "name": "poc",
+   "frames": 16,
+   "first": 68,
+   "period": 0,
+   "stride": 1.424425699101353,
+   "miss": 0,
+   "hands": 2359296,
+   "print": "d9b93f12149f0766"
+  },
+  {
+   "name": "pocJ",
+   "frames": 16,
+   "first": 85,
+   "period": 0,
+   "stride": 1.424425699101353,
+   "miss": 0,
+   "hands": 2359296,
+   "print": "0d1935e8fba6ee9a"
+  },
+  {
+   "name": "hun",
+   "frames": 16,
+   "first": 102,
+   "period": 0,
+   "stride": 1.3717431244736158,
+   "miss": 0,
+   "hands": 2359296,
+   "print": "c040458a7801a0ad"
+  },
+  {
+   "name": "phone",
+   "frames": 16,
+   "first": 119,
+   "period": 0,
+   "stride": 1.2106316809780262,
+   "miss": 0,
+   "hands": 3145728,
+   "print": "1f64d770ed91545b"
+  },
+  {
+   "name": "pram",
+   "frames": 16,
+   "first": 136,
+   "period": 0,
+   "stride": 1.3185362683242472,
+   "miss": 0,
+   "hands": 4718592,
+   "print": "654cd70c809e7b86"
+  },
+  {
+   "name": "cart",
+   "frames": 16,
+   "first": 153,
+   "period": 0,
+   "stride": 0.6622622595272765,
+   "miss": 0,
+   "hands": 4456448,
+   "print": "d786a4ea61754569"
+  },
+  {
+   "name": "umb",
+   "frames": 16,
+   "first": 170,
+   "period": 0,
+   "stride": 1.1833601078142753,
+   "miss": 0,
+   "hands": 2621440,
+   "print": "ee1bc3aff71a6ded"
+  },
+  {
+   "name": "str",
+   "frames": 16,
+   "first": 187,
+   "period": 0,
+   "stride": 1.424425699101353,
+   "miss": 0,
+   "hands": 4718592,
+   "print": "2db4d5b02bf047c0"
+  },
+  {
+   "name": "dog",
+   "frames": 16,
+   "first": 204,
+   "period": 0,
+   "stride": 1.424425699101353,
+   "miss": 0,
+   "hands": 2621440,
+   "print": "d9b964dff8a34418"
+  },
+  {
+   "name": "case",
+   "frames": 16,
+   "first": 221,
+   "period": 0,
+   "stride": 1.4635814520203974,
+   "miss": 0,
+   "hands": 2359296,
+   "print": "7a3b942c261c4630"
+  },
+  {
+   "name": "run",
+   "frames": 14,
+   "first": 238,
+   "period": 0,
+   "stride": 0.9927173463686626,
+   "miss": 0,
+   "hands": 2359296,
+   "print": "d336086aed68d4da"
+  },
+  {
+   "name": "stick",
+   "frames": 16,
+   "first": 253,
+   "period": 0,
+   "stride": 0.371536715132952,
+   "miss": 0,
+   "hands": 2621440,
+   "print": "4b5ba22666493a7b"
+  },
+  {
+   "name": "s",
+   "frames": 8,
+   "first": 270,
+   "period": 7,
+   "stride": 1.5,
+   "miss": 0,
+   "hands": 2359296,
+   "print": "c28279a23b31baff"
+  },
+  {
+   "name": "sOld",
+   "frames": 8,
+   "first": 279,
+   "period": 8,
+   "stride": 1.5,
+   "miss": 0,
+   "hands": 2621440,
+   "print": "6a55822cbcd3128c"
+  },
+  {
+   "name": "sPhone",
+   "frames": 8,
+   "first": 288,
+   "period": 8,
+   "stride": 1.5,
+   "miss": 0,
+   "hands": 3145728,
+   "print": "dbf5420397cfd16a"
+  },
+  {
+   "name": "sText",
+   "frames": 8,
+   "first": 297,
+   "period": 7,
+   "stride": 1.5,
+   "miss": 0,
+   "hands": 3145728,
+   "print": "c27d5aa2b012ef02"
+  },
+  {
+   "name": "sPoc",
+   "frames": 8,
+   "first": 306,
+   "period": 6,
+   "stride": 1.5,
+   "miss": 0,
+   "hands": 2359296,
+   "print": "ce9bd1d7f0067dc7"
+  },
+  {
+   "name": "sPocJ",
+   "frames": 8,
+   "first": 315,
+   "period": 6,
+   "stride": 1.5,
+   "miss": 0,
+   "hands": 2359296,
+   "print": "905b510193927602"
+  },
+  {
+   "name": "sHun",
+   "frames": 8,
+   "first": 324,
+   "period": 3,
+   "stride": 1.5,
+   "miss": 0,
+   "hands": 2359296,
+   "print": "6cb8d00a86f639dc"
+  },
+  {
+   "name": "sCross",
+   "frames": 8,
+   "first": 333,
+   "period": 7,
+   "stride": 1.5,
+   "miss": 0,
+   "hands": 2359296,
+   "print": "c6ece39819e87f90"
+  },
+  {
+   "name": "sCase",
+   "frames": 8,
+   "first": 342,
+   "period": 7,
+   "stride": 1.5,
+   "miss": 0,
+   "hands": 2359296,
+   "print": "ab202ce5ac6c9ee8"
+  },
+  {
+   "name": "sPram",
+   "frames": 8,
+   "first": 351,
+   "period": 5,
+   "stride": 1.5,
+   "miss": 0,
+   "hands": 4718592,
+   "print": "1376418a3dfea5fe"
+  },
+  {
+   "name": "sUmb",
+   "frames": 8,
+   "first": 360,
+   "period": 7,
+   "stride": 1.5,
+   "miss": 0,
+   "hands": 2621440,
+   "print": "7ca0988f0e18a234"
+  },
+  {
+   "name": "sStr",
+   "frames": 8,
+   "first": 369,
+   "period": 6,
+   "stride": 1.5,
+   "miss": 0,
+   "hands": 4718592,
+   "print": "8d91d2bb92865629"
+  },
+  {
+   "name": "sDog",
+   "frames": 16,
+   "first": 378,
+   "period": 4,
+   "stride": 1.5,
+   "miss": 0,
+   "hands": 2621440,
+   "print": "f5ad5ca1b8e58ade"
+  },
+  {
+   "name": "sCart",
+   "frames": 8,
+   "first": 395,
+   "period": 8,
+   "stride": 1.5,
+   "miss": 0,
+   "hands": 4456448,
+   "print": "06536bc710adb153"
+  },
+  {
+   "name": "talk",
+   "frames": 24,
+   "first": 404,
+   "period": 6.5,
+   "stride": 1.5,
+   "miss": 0,
+   "hands": 2359296,
+   "print": "98c2b3cb03c7b7a4"
+  },
+  {
+   "name": "laugh",
+   "frames": 24,
+   "first": 429,
+   "period": 5,
+   "stride": 1.5,
+   "miss": 0,
+   "hands": 2359296,
+   "print": "bf5b7f08b697395d"
+  },
+  {
+   "name": "photo",
+   "frames": 8,
+   "first": 454,
+   "period": 6,
+   "stride": 1.5,
+   "miss": 0,
+   "hands": 3145728,
+   "print": "0eaffdb494f3465e"
+  },
+  {
+   "name": "up",
+   "frames": 8,
+   "first": 463,
+   "period": 7,
+   "stride": 1.5,
+   "miss": 0,
+   "hands": 2359296,
+   "print": "6a4ac75dd7c4b5de"
+  },
+  {
+   "name": "point",
+   "frames": 8,
+   "first": 472,
+   "period": 5,
+   "stride": 1.5,
+   "miss": 0,
+   "hands": 10485760,
+   "print": "2d1022ca492a7da8"
+  },
+  {
+   "name": "fear",
+   "frames": 8,
+   "first": 481,
+   "period": 0.6,
+   "stride": 1.5,
+   "miss": 0,
+   "hands": 2359296,
+   "print": "530c7a8632970628"
+  },
+  {
+   "name": "wave",
+   "frames": 12,
+   "first": 490,
+   "period": 2.4,
+   "stride": 1.5,
+   "miss": 0,
+   "hands": 2359296,
+   "print": "fa3c66f4a760664e"
+  },
+  {
+   "name": "sit",
+   "frames": 8,
+   "first": 503,
+   "period": 7,
+   "stride": 1.5,
+   "miss": 0,
+   "hands": 2359296,
+   "print": "c4c5e1120a4a15c5"
+  },
+  {
+   "name": "sitPh",
+   "frames": 8,
+   "first": 512,
+   "period": 7,
+   "stride": 1.5,
+   "miss": 0,
+   "hands": 3145728,
+   "print": "79b2c56786068b3b"
+  },
+  {
+   "name": "sitTalk",
+   "frames": 24,
+   "first": 521,
+   "period": 6,
+   "stride": 1.5,
+   "miss": 0,
+   "hands": 2359296,
+   "print": "d14034153ee9a5d3"
+  },
+  {
+   "name": "feed",
+   "frames": 24,
+   "first": 546,
+   "period": 4.5,
+   "stride": 1.5,
+   "miss": 0,
+   "hands": 2359296,
+   "print": "e55642442325890e"
+  },
+  {
+   "name": "stair",
+   "frames": 8,
+   "first": 571,
+   "period": 7,
+   "stride": 1.5,
+   "miss": 0,
+   "hands": 2359296,
+   "print": "39245d3502cebaa0"
+  },
+  {
+   "name": "stairPh",
+   "frames": 8,
+   "first": 580,
+   "period": 7,
+   "stride": 1.5,
+   "miss": 0,
+   "hands": 3145728,
+   "print": "97785f5a17446661"
+  },
+  {
+   "name": "stairTalk",
+   "frames": 24,
+   "first": 589,
+   "period": 6,
+   "stride": 1.5,
+   "miss": 0,
+   "hands": 2359296,
+   "print": "bf82db19ff8d4149"
+  },
+  {
+   "name": "iceFish",
+   "frames": 24,
+   "first": 614,
+   "period": 9,
+   "stride": 1.5,
+   "miss": 0,
+   "hands": 2621440,
+   "print": "59e88fb0dd26753a"
+  },
+  {
+   "name": "fish",
+   "frames": 24,
+   "first": 639,
+   "period": 14,
+   "stride": 1.5,
+   "miss": 0,
+   "hands": 4718592,
+   "print": "f8f83c0b552798a6"
+  },
+  {
+   "name": "hL2",
+   "frames": 16,
+   "first": 664,
+   "period": 0,
+   "stride": 1.424425699101353,
+   "miss": 0,
+   "hands": 4456448,
+   "print": "152413d552dd52d4"
+  },
+  {
+   "name": "sL2",
+   "frames": 8,
+   "first": 681,
+   "period": 6,
+   "stride": 1.5,
+   "miss": 0.019282739303804086,
+   "hands": 4456448,
+   "print": "9f6ecac2c2b746b8"
+  },
+  {
+   "name": "hR2",
+   "frames": 16,
+   "first": 690,
+   "period": 0,
+   "stride": 1.424425699101353,
+   "miss": 0,
+   "hands": 2621440,
+   "print": "3e4543fd2402c0cb"
+  },
+  {
+   "name": "sR2",
+   "frames": 8,
+   "first": 707,
+   "period": 6,
+   "stride": 1.5,
+   "miss": 0.01610025481920907,
+   "hands": 2621440,
+   "print": "8ccae522c7cc7fc5"
+  },
+  {
+   "name": "hL1",
+   "frames": 16,
+   "first": 716,
+   "period": 0,
+   "stride": 1.424425699101353,
+   "miss": 0,
+   "hands": 4456448,
+   "print": "17c65206cc1323e6"
+  },
+  {
+   "name": "sL1",
+   "frames": 8,
+   "first": 733,
+   "period": 6,
+   "stride": 1.5,
+   "miss": 0,
+   "hands": 4456448,
+   "print": "fc3fe42782199f4d"
+  },
+  {
+   "name": "hR1",
+   "frames": 16,
+   "first": 742,
+   "period": 0,
+   "stride": 1.424425699101353,
+   "miss": 0,
+   "hands": 2621440,
+   "print": "eb64b56d996562bb"
+  },
+  {
+   "name": "sR1",
+   "frames": 8,
+   "first": 759,
+   "period": 6,
+   "stride": 1.5,
+   "miss": 0,
+   "hands": 2621440,
+   "print": "bcbfdc840bc58b58"
+  },
+  {
+   "name": "hL0",
+   "frames": 16,
+   "first": 768,
+   "period": 0,
+   "stride": 1.424425699101353,
+   "miss": 0,
+   "hands": 4456448,
+   "print": "ebf650a09fd08159"
+  },
+  {
+   "name": "sL0",
+   "frames": 8,
+   "first": 785,
+   "period": 6,
+   "stride": 1.5,
+   "miss": 0,
+   "hands": 4456448,
+   "print": "5ae7d76b484dd010"
+  },
+  {
+   "name": "hR0",
+   "frames": 16,
+   "first": 794,
+   "period": 0,
+   "stride": 1.424425699101353,
+   "miss": 0,
+   "hands": 2621440,
+   "print": "ca54265fe6cf46c4"
+  },
+  {
+   "name": "sR0",
+   "frames": 8,
+   "first": 811,
+   "period": 6,
+   "stride": 1.5,
+   "miss": 0,
+   "hands": 2621440,
+   "print": "c765e07240e5f1be"
+  }
+ ],
+ "prints": {
+  "poses": "1f130baf25cdad6c"
+ },
+ "samples": [
+  [
+   0.5609149521631405,
+   -0.6082513629538737,
+   0.3544687528698462,
+   -0.5983289184160445,
+   0,
+   -0.41366002877816377,
+   0.4545776105871167,
+   0.6898259841825466,
+   0,
+   0.5590446958564821,
+   0.7220293699712403,
+   -0.1405628999520498,
+   0,
+   3.538426876118301,
+   2.7798702914408118,
+   -6.075553714233647,
+   1
+  ],
+  [
+   0,
+   -0.7217730104779285,
+   -0.5461188203230201,
+   0.18550813282409795,
+   0,
+   0.4256803367753086,
+   -0.30388606359686743,
+   0.7616198678761755,
+   0,
+   -0.3891725634442259,
+   0.6804577917474794,
+   0.48901658603942705,
+   0,
+   2.1626554088527197,
+   3.216967123993702,
+   -5.869026999933661,
+   1
+  ],
+  [
+   0.23300797714326504,
+   -0.6671898421507501,
+   -0.4960856655407143,
+   0.40295413992803975,
+   0,
+   0.493170290303782,
+   -0.02910119016308177,
+   0.7807377904277708,
+   0,
+   -0.4065170244919676,
+   0.7788885960683858,
+   0.28581773146898753,
+   0,
+   2.433276275828284,
+   3.04008234888296,
+   -6.288756682669485,
+   1
+  ],
+  [
+   0.6714678725863517,
+   -0.19460963600518277,
+   0.17342280689566147,
+   0.886378548663957,
+   0,
+   -0.5805928110288222,
+   0.6705367913742311,
+   -0.2586652491241608,
+   0,
+   -0.691848530579377,
+   -0.6114901907400021,
+   -0.032259405964391336,
+   0,
+   4.154423879265846,
+   2.486005404940198,
+   -4.419533165832137,
+   1
+  ],
+  [
+   0.265702085970306,
+   0.7102854715525905,
+   0.574322790243815,
+   -0.13879190688630122,
+   0,
+   -0.08613686023465653,
+   -0.11405811338373723,
+   -0.9127905016976898,
+   0,
+   -0.5845428146162538,
+   0.7146743253308909,
+   -0.03414115555464531,
+   0,
+   2.6318203455411,
+   2.804343245480779,
+   -3.1690569099678845,
+   1
+  ],
+  [
+   0.7560846976676021,
+   0.2578780051426207,
+   -0.5794642659535562,
+   -0.6718150123775379,
+   0,
+   -0.7495603104508156,
+   -0.5165829286734613,
+   0.15785034275949092,
+   0,
+   -0.4746299478223029,
+   0.5009775984964979,
+   -0.6142989258855516,
+   0,
+   3.3818826439260357,
+   3.5472427206831862,
+   -5.748929029469734,
+   1
+  ],
+  [
+   0.3334270520541841,
+   0.8105889967859461,
+   0.39133243650801414,
+   0.20837397710730887,
+   0,
+   0.41698800628366234,
+   -0.5254268945955446,
+   -0.6353447040469619,
+   0,
+   -0.15060475694476816,
+   0.6514605241161171,
+   -0.6375991723749523,
+   0,
+   2.203116030643373,
+   3.6947855363178674,
+   -3.8058195867030236,
+   1
+  ],
+  [
+   0.5821416778318564,
+   0.7541436160130985,
+   0.4976474182807576,
+   0.19295016303296383,
+   0,
+   0.40369108139497445,
+   -0.313318197360122,
+   -0.7697275686334886,
+   0,
+   -0.3491650456991746,
+   0.7125967065534071,
+   -0.4731860274568481,
+   0,
+   2.023579941901488,
+   3.3681063217929217,
+   -3.295534109002892,
+   1
+  ],
+  [
+   0.11428473204238809,
+   0.29193032141903985,
+   -0.5030312668599918,
+   0.7178798951821052,
+   0,
+   0.4153225774660738,
+   -0.5869517606951824,
+   -0.5801810917058785,
+   0,
+   0.7719450472620288,
+   0.5060261723343165,
+   0.0406653271174261,
+   0,
+   2.9601441982772987,
+   3.8493484839175247,
+   -4.794677797184683,
+   1
+  ],
+  [
+   0.01952096699120698,
+   0.289458427428562,
+   -0.8207775164963969,
+   -0.3100861156418546,
+   0,
+   -0.8004474733273035,
+   -0.11330789920513312,
+   -0.44728120274712807,
+   0,
+   0.3593229371245068,
+   0.40877976992628823,
+   -0.7465932215500561,
+   0,
+   4.402488466196642,
+   3.1454402035828313,
+   -4.274340379321115,
+   1
+  ],
+  [
+   0.05179798053553086,
+   -0.7818946122695367,
+   -0.11411003761514735,
+   -0.47878494810154926,
+   0,
+   0.46320303908929694,
+   0.13330316457778352,
+   -0.7882185755241058,
+   0,
+   0.16643038121560855,
+   -0.9070967299788267,
+   -0.05560362020056997,
+   0,
+   2.3110073308206953,
+   3.191540395160727,
+   -3.9229980753410376,
+   1
+  ],
+  [
+   0.47395024593399027,
+   -0.2208631768791814,
+   0.17551751850313035,
+   0.8797888210852655,
+   0,
+   0.8688504362692246,
+   0.2675321183582015,
+   0.1647446416452245,
+   0,
+   -0.22345847131598182,
+   0.8667384139719083,
+   -0.22901123389879355,
+   0,
+   2.0013387587065345,
+   2.273703342685691,
+   -6.149722713401169,
+   1
+  ],
+  [
+   0.5464019150945245,
+   -0.6740831838256752,
+   0.3890356068885766,
+   -0.4978739496755583,
+   0,
+   -0.18738430427457928,
+   -0.8183513183661199,
+   -0.3857506372635408,
+   0,
+   -0.6034188393680092,
+   -0.1804653102691287,
+   0.675968407541724,
+   0,
+   3.608128326199355,
+   3.8397895917130347,
+   -5.191882330631145,
+   1
+  ],
+  [
+   0.58930843674737,
+   0.2424088749201475,
+   -0.7696522349802711,
+   -0.4499874292233997,
+   0,
+   0.07629668224372493,
+   0.48252213440212743,
+   -0.7841980094337639,
+   0,
+   0.8882747691721358,
+   0.16859163357400375,
+   0.19015811171312275,
+   0,
+   2.2895947822976597,
+   2.128427717485198,
+   -4.219315244859193,
+   1
+  ],
+  [
+   0,
+   -0.7443714612338455,
+   -0.2641907634061581,
+   0.4793012415388923,
+   0,
+   -0.3426238855208007,
+   0.8559115972659029,
+   -0.060328456350403126,
+   0,
+   -0.42677313959582985,
+   -0.22634904485299817,
+   -0.7875570513448003,
+   0,
+   3.5459733027754368,
+   2.162841618814449,
+   -5.1149289245245235,
+   1
+  ],
+  [
+   0.3647499803925529,
+   -0.6688688457321552,
+   -0.6353229295277872,
+   -0.050936768001387356,
+   0,
+   -0.5380868392214151,
+   0.5233062037024498,
+   0.5387285796507363,
+   0,
+   -0.3416025945084487,
+   0.4196792874231744,
+   -0.7488606512845604,
+   0,
+   4.150744355095961,
+   2.9440362948746226,
+   -5.943448649278715,
+   1
+  ],
+  [
+   0.006597523881851752,
+   0.40163406224493436,
+   -0.1931583794343549,
+   0.8093177573785149,
+   0,
+   -0.826628654732935,
+   -0.1950413436680932,
+   0.3636746531500725,
+   0,
+   0.09481803166230074,
+   -0.8821927377980965,
+   -0.25760595132342806,
+   0,
+   4.6969751134280715,
+   2.6644434853276224,
+   -5.916209513832779,
+   1
+  ],
+  [
+   0.46781340492013546,
+   0.9157430240623021,
+   -0.08908221519745584,
+   -0.08422817062008808,
+   0,
+   -0.09036019085724166,
+   -0.06144191206585764,
+   -0.917428601722879,
+   0,
+   0.0828556678733286,
+   0.9175535746137489,
+   -0.06961097560054058,
+   0,
+   3.6822939331276068,
+   2.280990612000412,
+   -3.4803142054036833,
+   1
+  ],
+  [
+   0.4422877971909098,
+   -0.7797629124169692,
+   -0.4094837849265436,
+   0.27912030060620985,
+   0,
+   0.4597603682744325,
+   -0.4035540104645162,
+   0.6923726426653685,
+   0,
+   -0.18494733329363555,
+   0.723244427859282,
+   0.5443595258533975,
+   0,
+   3.25127674012257,
+   3.6794676806622744,
+   -6.271828056340989,
+   1
+  ],
+  [
+   0.1779332740775984,
+   -0.36010485839152023,
+   -0.5984211563842127,
+   -0.6048404107397815,
+   0,
+   -0.45621227739069137,
+   -0.41858851781028583,
+   0.6857618556209213,
+   0,
+   -0.7181992486977999,
+   0.5659426510331521,
+   -0.1323407224581527,
+   0,
+   3.5450641721020086,
+   3.7150438045945,
+   -5.8951895210640926,
+   1
+  ]
+ ]
+}
