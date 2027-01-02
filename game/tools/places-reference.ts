@@ -1,5 +1,6 @@
 /** Снимает станции, адреса и ответы поиска старой игры: node --import ./client/scripts/wgsl-hook.ts game/tools/places-reference.ts */
 import { readFileSync, writeFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 import { decodeCity } from '../../client/src/engine/shared/city/decode.ts';
 import { standIn } from './lib/stand-ins.ts';
 
@@ -74,12 +75,30 @@ const queries = [
 ];
 const searches = queries.map((query) => [query, searchPlaces(query).map(({ title, b, station, viewpoint }) => [title, b ?? station?.[0] ?? viewpoint?.[0] ?? ''])]);
 
+const { isInsideBuilding } = await import('../../client/src/engine/page/player/collision.ts');
+const { vectorLength } = await import('../../client/src/engine/shared/math/vector-length.ts');
+const { clamp } = await import('../../client/src/engine/shared/math/scalar.ts');
+/** Модуль перемещений тянет за собой всю игру, поэтому из него берётся одна эта функция. */
+const placement = readFileSync(new URL('src/engine/page/player/placement.ts', client), 'utf8');
+const body = placement.slice(placement.indexOf('export function goToBuilding')).replace('export ', '');
+const parts = {
+  race: {}, placementState: {}, updateHud: nothing, tileStreamingState, getAddressLocator, isInsideBuilding, vectorLength, clamp,
+  roadsNear: ground.roadsNear, groundHeightAt: ground.groundHeightAt, player,
+  jumpWhenReady: (x: number, y: number, done: () => void) => done(),
+  placePlayer: (x: number, y: number, heading: number) => Object.assign(player, { x, y, yaw: (heading * Math.PI) / 180 }),
+};
+const goToBuilding = new Function(...Object.keys(parts), `${stripTypeScriptTypes(body)}; return goToBuilding;`)(...Object.values(parts));
+const standAt = (building: number) => {
+  goToBuilding(building);
+  return [player.x, player.y, player.yaw, (player as { pitch?: number }).pitch];
+};
+
 const locator = getAddressLocator();
 const numbered = [...Array(city.buildings.count).keys()].filter((building) => city.buildings.houseNumberIndex[building] >= 0);
 const spots = [];
 for (let at = 0; at < numbered.length; at += 211) {
   const spot = locator.spot(numbered[at]);
-  spots.push([numbered[at], spot && [spot.x, spot.y, spot.facadeX, spot.facadeY, spot.distance]]);
+  spots.push([numbered[at], spot && [spot.x, spot.y, spot.facadeX, spot.facadeY, spot.distance], standAt(numbered[at])]);
 }
 const target = new URL('../crates/app/tests/places.json', import.meta.url);
 const rows = (list: unknown[]) => `[\n${list.map((row) => JSON.stringify(row)).join(',\n')}\n]`;

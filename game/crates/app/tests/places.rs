@@ -4,8 +4,9 @@ use std::path::Path;
 use std::sync::{Arc, LazyLock};
 
 use app::screen::map::addresses::Addresses;
-use app::screen::map::places::VIEWPOINTS;
 use app::screen::map::search::{PlaceSearch, Target};
+use app::screen::source::read;
+use app::viewpoints::VIEWPOINTS;
 use serde_json::Value;
 use shared::city::City;
 use world::physics::ground::CityGround;
@@ -65,7 +66,7 @@ fn find_every_query_matches_old_game() {
                     Target::Event(_) => String::new(),
                     Target::House(building) => building.to_string(),
                     Target::Station(index) => search.stations[index].name.clone(),
-                    Target::Viewpoint(index) => VIEWPOINTS[index].name.clone(),
+                    Target::Viewpoint(index) => VIEWPOINTS[index].name.to_owned(),
                 };
                 (found.title, target)
             })
@@ -92,5 +93,39 @@ fn spot_sampled_houses_match_old_game() {
             let own = [spot.at[0], spot.at[1], spot.facade[0], spot.facade[1], spot.distance];
             assert!(own.iter().enumerate().all(|(index, &side)| is_close(side, &row[1][index])), "дом {}: {own:?} и {}", row[0], row[1]);
         }
+    }
+}
+
+#[test]
+fn stand_sampled_houses_match_old_game() {
+    // Arrange
+    let ground = open_ground();
+    let addresses = Addresses::new(&ground);
+
+    for row in rows("spots") {
+        // Act
+        let stand = addresses.stand(row[0].as_u64().unwrap() as usize);
+
+        // Assert
+        let own = [stand.at[0], stand.at[1], stand.yaw, stand.pitch];
+        assert!(own.iter().enumerate().all(|(index, &side)| is_close(side, &row[2][index])), "дом {}: {own:?} и {}", row[0], row[2]);
+    }
+}
+
+#[test]
+fn viewpoints_table_matches_old_game() {
+    // Arrange
+    let source = include_str!("../../../../client/src/engine/page/city/viewpoints.ts");
+
+    // Act
+    let old = read(source, "const VIEWPOINTS: Viewpoint[]");
+
+    // Assert
+    assert_eq!(old.list().len(), VIEWPOINTS.len());
+    for (own, old) in VIEWPOINTS.iter().zip(old.list()) {
+        let old = old.list();
+        assert_eq!((own.name, own.search_words), (old[0].text(), old.get(5).map_or("", |words| words.text())));
+        assert_eq!([own.x, own.y, own.heading], [1, 2, 3].map(|index| old[index].number()), "{}", own.name);
+        assert_eq!(own.pitch.unwrap_or_default(), old.get(4).map_or(0.0, |pitch| pitch.number()), "{}", own.name);
     }
 }

@@ -2,6 +2,7 @@
 //!
 //! Панель это [`layer::Face`]: данные, по которым она нарисована. Пока данные те же, картинка не трогается.
 
+pub mod controls;
 pub mod desk;
 pub mod draw;
 pub mod hud;

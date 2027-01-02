@@ -20,12 +20,12 @@ pub struct AddressSpot {
     pub pitch: Option<f64>,
 }
 
-impl AddressSpot {
-    /// Куда смотреть: курс и наклон. Чем дальше фасад, тем ниже взгляд.
-    pub fn look(&self) -> [f64; 2] {
-        let [x, y] = [0, 1].map(|axis| self.facade[axis] - self.at[axis]);
-        [atan2(x, y), self.pitch.unwrap_or_else(|| clamp(0.3 - length2(x, y) * 0.008, 0.06, 0.2))]
-    }
+/// Где встать и куда смотреть.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Stand {
+    pub at: [f64; 2],
+    pub yaw: f64,
+    pub pitch: f64,
 }
 
 /// Дом с подходящим номером: сам дом, номер как написан и он же без пробелов.
@@ -315,5 +315,114 @@ impl<'a> Addresses<'a> {
             }
         }
         None
+    }
+
+    /// Обочина ближайшей улицы, лучше своей.
+    fn roadside(&self, building: usize, center: [f64; 2]) -> [f64; 2] {
+        let city = &self.ground.city;
+        let street = city.name(city.buildings.street[building].into());
+        let (mut nearest, mut stand) = (1e9, [center[0] + 20.0, center[1]]);
+        for is_own_only in [true, false] {
+            let fits = |road: &Road| !matches!(road.class, 0 | 5 | 6) && (!is_own_only || city.name(road.name_index) == street);
+            for segment in self.segments_near(center, fits) {
+                let along = [segment.to[0] - segment.from[0], segment.to[1] - segment.from[1]];
+                let [x, y] = segment.closest(center);
+                let distance = length2(x - center[0], y - center[1]);
+                if distance < nearest {
+                    let length = match length2(along[0], along[1]) {
+                        0.0 => 1.0,
+                        length => length,
+                    };
+                    let side = if (center[0] - x) * -along[1] + (center[1] - y) * along[0] > 0.0 { -1.0 } else { 1.0 };
+                    let offset = segment.half_width + 1.2;
+                    nearest = distance;
+                    stand = [x - along[1] / length * offset * side, y + along[0] / length * offset * side];
+                }
+            }
+            if nearest < 160.0 {
+                break;
+            }
+        }
+        stand
+    }
+
+    /// Виден ли фасад: последний метр до стены не проверяется.
+    fn is_facade_clear(&self, from: [f64; 2], wall: &Wall) -> bool {
+        let to = wall.point(1.0);
+        let distance = length2(to[0] - from[0], to[1] - from[1]);
+        let mut passed = 0.0;
+        while passed < distance - 1.0 {
+            let [x, y] = [0, 1].map(|axis| from[axis] + (to[axis] - from[axis]) * passed / distance);
+            if self.ground.is_inside_building(x, y) {
+                return false;
+            }
+            passed += 1.5;
+        }
+        true
+    }
+
+    /// Самые длинные стены дома, нормалью наружу.
+    fn facades(&self, building: usize) -> Vec<Wall> {
+        let buildings = &self.ground.city.buildings;
+        let points = buildings.outline_of(building);
+        let mut facades = Vec::new();
+        for index in points.clone() {
+            let (from, to) = (buildings.point(index), buildings.point(if index + 1 < points.end { index + 1 } else { points.start }));
+            let along = [to[0] - from[0], to[1] - from[1]];
+            let length = length2(along[0], along[1]);
+            if length > 5.0 {
+                let middle = [(from[0] + to[0]) / 2.0, (from[1] + to[1]) / 2.0];
+                facades.push(Wall { length, middle, normal: [along[1] / length, -along[0] / length], gap: 0.0 });
+            }
+        }
+        facades.sort_by(|a, b| b.length.total_cmp(&a.length));
+        facades.truncate(12);
+        for facade in &mut facades {
+            let [x, y] = facade.point(1.0);
+            if self.ground.is_inside_building(x, y) {
+                facade.normal = facade.normal.map(|side| -side);
+            }
+        }
+        facades
+    }
+
+    /// К дому, к которому не подойти с улицы, встают как получится.
+    fn stand_anyhow(&self, building: usize) -> Stand {
+        let center = self.footprint(building).center;
+        let roadside = self.roadside(building, center);
+        let facades = self.facades(building);
+        let face = |at: [f64; 2], look: [f64; 2]| Stand { at, yaw: atan2(look[0] - at[0], look[1] - at[1]), pitch: 0.12 };
+        let is_seen = |facade: &&Wall| {
+            let way = [roadside[0] - facade.middle[0], roadside[1] - facade.middle[1]];
+            length2(way[0], way[1]) < 45.0
+                && way[0] * facade.normal[0] + way[1] * facade.normal[1] > 3.0
+                && self.is_facade_clear(roadside, facade)
+        };
+        if let Some(facade) = facades.iter().find(is_seen) {
+            return face(roadside, facade.middle);
+        }
+        let (mut best, mut stand) = (-1e9, face(roadside, center));
+        for facade in &facades {
+            let fits = |distance: &f64| {
+                let [x, y] = facade.point(*distance);
+                !self.ground.is_inside_building(x, y) && self.ground.height(x, y, 30.0).is_some() && self.is_facade_clear([x, y], facade)
+            };
+            let Some(distance) = [18.0, 14.0, 10.0, 7.0].into_iter().find(fits) else { continue };
+            let at = facade.point(distance);
+            let away = length2(at[0] - roadside[0], at[1] - roadside[1]);
+            let score = distance * 0.6 + min(facade.length, 40.0) * 0.4 - away * 0.12;
+            if score > best {
+                (best, stand) = (score, face(at, facade.middle));
+            }
+        }
+        stand
+    }
+
+    /// Где встать, чтобы увидеть дом. Чем дальше фасад, тем ниже взгляд.
+    pub fn stand(&self, building: usize) -> Stand {
+        let Some(AddressSpot { at, facade, pitch, .. }) = self.spot(building) else { return self.stand_anyhow(building) };
+        let [x, y] = [facade[0] - at[0], facade[1] - at[1]];
+        let pitch = pitch.unwrap_or_else(|| clamp(0.3 - length2(x, y) * 0.008, 0.06, 0.2));
+        Stand { at, yaw: atan2(x, y), pitch }
     }
 }

@@ -145,10 +145,10 @@ impl HealthPanel {
     /// Полосы снизу вверх от точки. Возвращает верх последней.
     pub fn show_bars(&mut self, desk: &mut Desk, [x, bottom]: [f64; 2], body: &Body) -> f64 {
         let mut y = bottom - ROW;
-        if let Some(charge) = body.charge {
-            if self.charge.show(desk, [x, y], charge.left, true, charge.is_low) {
-                y -= ROW;
-            }
+        if let Some(charge) = body.charge
+            && self.charge.show(desk, [x, y], charge.left, true, charge.is_low)
+        {
+            y -= ROW;
         }
         if let Some(stamina) = body.stamina {
             let is_shown = body.is_battle || stamina.left < FULL;

@@ -6,7 +6,8 @@ use shared::math::length2;
 use world::physics::ground::CityGround;
 
 use super::addresses::{Addresses, HouseMatch};
-use super::places::{Station, VIEWPOINTS, metro_stations};
+use super::places::{Station, metro_stations};
+use crate::viewpoints::VIEWPOINTS;
 
 const KINDS: [&str; 19] = [
     "улица",
@@ -204,7 +205,7 @@ impl PlaceSearch {
         let query = query.as_str();
         if query.chars().count() < 2 {
             let places = VIEWPOINTS.iter().enumerate();
-            let places = places.map(|(index, place)| Found { title: place.name.clone(), target: Target::Viewpoint(index) });
+            let places = places.map(|(index, place)| Found { title: place.name.to_owned(), target: Target::Viewpoint(index) });
             return CityEvent::ALL.map(event).into_iter().chain(places).collect();
         }
         let mut results = Vec::new();
@@ -232,11 +233,11 @@ impl PlaceSearch {
             format!(" {title}").contains(&format!(" {query}"))
         };
         for (index, place) in VIEWPOINTS.iter().enumerate() {
-            if !has_query(&place.name) && !place.words.as_deref().is_some_and(has_query) {
+            if !has_query(place.name) && !has_query(place.search_words) {
                 continue;
             }
-            let found = Found { title: place.name.clone(), target: Target::Viewpoint(index) };
-            if normalize(&place.name).starts_with(query) {
+            let found = Found { title: place.name.to_owned(), target: Target::Viewpoint(index) };
+            if normalize(place.name).starts_with(query) {
                 results.insert(first, found);
                 first += 1;
             } else {
