@@ -1,10 +1,8 @@
 /**
  * Полные ответы старого воркера плиток: для поиска расхождений, сами отпечатки лежат в client/tests/golden/engine.
  * Кладёт в game/reference/tiles по два файла на ответ: <задание>-<плитка>-<вид>.json с деревом полей и .bin с массивами.
- * С --time вместо этого меряет время сборки каждой плитки и печатает его.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { performance } from 'node:perf_hooks';
 
 import { startWorker } from '../../client/scripts/worker-in-node.ts';
 import { packedMetroData } from '../../client/src/engine/page/traffic/metro.ts';
@@ -44,24 +42,15 @@ const pack = (answer: unknown) => {
   return { tree: walk(answer), bytes: Buffer.concat(parts) };
 };
 
-const isTiming = process.argv.includes('--time');
-if (!isTiming) mkdirSync(folder, { recursive: true });
+mkdirSync(folder, { recursive: true });
 for (const [task, tiles] of Object.entries(TASKS)) {
   const worker = await openWorker();
-  // первый круг только прогревает
-  for (const isWarm of isTiming ? [false, true] : [true])
-    for (const tileIndex of tiles)
-      for (const kind of [0, 1]) {
-        const start = performance.now();
-        worker.send({ tileIndex, kind });
-        const time = performance.now() - start;
-        const [answer] = await worker.settle((answers) => answers.length > 0);
-        if (isTiming) {
-          if (isWarm) console.log(`${tileIndex} ${kind} ${time.toFixed(2)}`);
-          continue;
-        }
-        const { tree, bytes } = pack(answer);
-        writeFileSync(new URL(`${task}-${tileIndex}-${kind}.json`, folder), JSON.stringify(tree));
-        writeFileSync(new URL(`${task}-${tileIndex}-${kind}.bin`, folder), bytes);
-      }
+  for (const tileIndex of tiles)
+    for (const kind of [0, 1]) {
+      worker.send({ tileIndex, kind });
+      const [answer] = await worker.settle((answers) => answers.length > 0);
+      const { tree, bytes } = pack(answer);
+      writeFileSync(new URL(`${task}-${tileIndex}-${kind}.json`, folder), JSON.stringify(tree));
+      writeFileSync(new URL(`${task}-${tileIndex}-${kind}.bin`, folder), bytes);
+    }
 }
