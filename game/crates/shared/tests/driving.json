@@ -6,5 +6,17 @@
  "drive.fiesta": "cdea2e4e5e1fd45c",
  "drive.accent": "304a5e60cd79659f",
  "surface": "47bb006d6b3ceb44",
- "follow": "52282634a4445d99"
+ "follow": "52282634a4445d99",
+ "marks.dash": "0a418ee31a79d57f 792345",
+ "marks.solid": "033accb141d10653 224577",
+ "marks.arrow": "8d5cba4c3354dcb5 34441",
+ "marks.crossing": "295015f12edb0648 31934",
+ "marks.posts": "13ad80982089236d 55837",
+ "marks.placed": "d752cd89aa1e523e 25341",
+ "layout": "007ff4108e8b75d4",
+ "faces": "35be23d53c3d3f35",
+ "signs": "142e543425cfd831",
+ "sidewalk": "bff29b1fa33b4916",
+ "fences": "756828928d3660b1",
+ "corridor": "5e7d453a697c0196"
 }
