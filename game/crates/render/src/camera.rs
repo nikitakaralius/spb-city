@@ -26,6 +26,12 @@ pub struct Camera {
     pub projection: Mat4,
 }
 
+/// Место без масштаба. Он и так единица с точностью до округления, но старая игра убирала и это.
+fn without_scale(world: &Mat4) -> Mat4 {
+    let (position, turn, scale) = world.decompose();
+    if scale == Vec3::ONE { *world } else { Mat4::compose(position, turn, Vec3::ONE) }
+}
+
 impl Camera {
     pub fn new(lens: Lens, near: f64, far: f64) -> Self {
         let mut camera = Self {
@@ -105,7 +111,10 @@ impl Camera {
 
     pub fn update_place(&mut self) {
         self.world = Mat4::compose(self.position, self.turn, Vec3::ONE);
-        self.world_inverse = self.world.inverse();
+        self.world_inverse = match self.lens {
+            Lens::Perspective { .. } => without_scale(&self.world).inverse(),
+            Lens::Flat { .. } => self.world.inverse(),
+        };
     }
 
     pub fn update_projection(&mut self) {

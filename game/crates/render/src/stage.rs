@@ -136,6 +136,11 @@ impl ShadowCanvas for StageShadows<'_> {
         self.stage.scene.limit_landmarks(level);
     }
 
+    fn unhide_landmarks(&mut self) {
+        let Scene { landmarks, meshes, .. } = &mut self.stage.scene;
+        landmarks.iter().for_each(|landmark| meshes[landmark.mesh].is_hidden = false);
+    }
+
     fn show_map(&mut self, cascade: usize, map: TargetKey) {
         let scene = &self.stage.scene;
         scene.shared.shadow_map(cascade).set(scene.store[map].depth);

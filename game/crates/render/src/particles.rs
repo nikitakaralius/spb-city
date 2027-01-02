@@ -136,8 +136,9 @@ impl ParticleCloud {
         let mut at = 0;
         while at < self.count() {
             let particle = &mut self.particles[at];
-            particle.life = (f64::from(particle.life) - dt) as f32;
-            if particle.life <= 0. {
+            let life = f64::from(particle.life) - dt;
+            particle.life = life as f32;
+            if life <= 0. {
                 self.particles.swap_remove(at);
                 self.places.swap_remove(at);
                 self.colors.swap_remove(at);
@@ -162,6 +163,11 @@ impl ParticleCloud {
             at += 1;
         }
     }
+}
+
+/// Точек кадра на метр в метре от глаза. height: высота кадра, fov: угол обзора в градусах.
+pub fn point_scale(height: f64, fov: f64) -> f64 {
+    height / (2. * js::tan((fov * PI) / 360.))
 }
 
 /// Частицы в сцене: брызги, искры, пыль. Рисуются точками.
@@ -200,7 +206,7 @@ impl Particles {
 
     /// height и fov: высота картинки и угол обзора.
     pub fn step(&mut self, scene: &mut Scene, dt: f64, height: f64, fov: f64, floor: f64) {
-        self.scale.set(height / (2. * js::tan((fov * PI) / 360.)));
+        self.scale.set(point_scale(height, fov));
         self.cloud.step(dt, floor);
         let count = self.cloud.count();
         scene.store[self.node].is_visible = count > 0;

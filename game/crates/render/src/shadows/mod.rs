@@ -3,6 +3,8 @@
 mod mobile;
 mod split;
 mod streaming;
+#[cfg(test)]
+mod tests;
 
 pub use mobile::MobileCascades;
 pub use split::ShadowSplit;
@@ -29,6 +31,8 @@ pub trait ShadowCanvas {
     fn draw(&mut self, map: TargetKey, camera: &Camera, cascade: usize, casters: Casters, split: Option<&mut ShadowSplit>);
     /// Грубость памятников в тени; None: каждый снова такой, каким его видно.
     fn limit_landmarks(&mut self, level: Option<usize>);
+    /// Показывает спрятанные памятники, но грубыми они остаются.
+    fn unhide_landmarks(&mut self);
     /// Шейдеры берут тень этого каскада отсюда.
     fn show_map(&mut self, cascade: usize, map: TargetKey);
     fn show_matrix(&mut self, cascade: usize, matrix: Mat4);
@@ -303,8 +307,9 @@ impl Shadows {
             canvas.clear(map.target);
             canvas.draw(map.target, &map.camera, cascade, Casters::All, None);
             if cascade > 0 {
-                canvas.limit_landmarks(None);
+                canvas.unhide_landmarks();
             }
         }
+        canvas.limit_landmarks(None);
     }
 }

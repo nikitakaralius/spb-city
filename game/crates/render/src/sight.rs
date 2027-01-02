@@ -38,3 +38,66 @@ impl Sides {
         self.0.iter().all(|[a, b, c, d]| a * x + b * y + c * z + d + (a.abs() + c.abs()) * half_side + b.abs() * half_height >= 0.)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::camera::{Camera, Lens};
+    use crate::meshes::Blocks;
+    use crate::mirror::cut_by_water;
+    use crate::scene::cull_blocks;
+    use gpu::scene::Geometry;
+    use serde_json::Value;
+    use shared::digest::{Dice, Digest};
+    use shared::math::Vec3;
+
+    fn random_camera(dice: &mut Dice) -> Camera {
+        let lens = Lens::Perspective { fov: dice.between(30., 90.), aspect: dice.between(0.5, 2.2) };
+        let mut camera = Camera::new(lens, dice.between(0.12, 8.), 14000.);
+        camera.position = Vec3::new(dice.between(-3000., 3000.), dice.between(-20., 60.), dice.between(-3000., 3000.));
+        camera.set_angles([dice.between(-1.4, 1.4), dice.between(-7., 7.), dice.between(-0.3, 0.3)]);
+        camera.update();
+        camera
+    }
+
+    #[test]
+    fn sides_random_cameras_keep_same_things_as_old_game() {
+        // Arrange
+        let reference: Value = serde_json::from_str(include_str!("../tests/frame.json")).unwrap();
+        let (mut dice, mut print) = (Dice::new(15), Digest::new());
+
+        // Act
+        for _ in 0..400 {
+            let camera = random_camera(&mut dice);
+            let cut = cut_by_water(&camera.projection, &camera.world, &camera.world_inverse, -2.2);
+            let sides = Sides::new(&cut.unwrap_or_else(|| camera.to_screen()), cut.is_some());
+            for _ in 0..30 {
+                let mut around = || dice.between(-300., 300.);
+                let [x, y, z] = [camera.position.x + around(), around() / 8., camera.position.z + around()];
+                let (width, height) = (dice.between(0., 80.), dice.between(0., 60.));
+                let answers = [
+                    sides.see_sphere(&Sphere { center: Vec3::new(x, y, z), radius: width }),
+                    sides.touch([x, x + width, y, y + height, z, z + width], 1.),
+                    sides.see_block([x, y, z, height], width),
+                ];
+                print.numbers(&answers.map(u8::from));
+            }
+            let mut blocks = Blocks {
+                center: [camera.position.x + dice.between(-300., 300.), -camera.position.z + dice.between(-300., 300.)],
+                top: dice.between(5., 60.),
+                details: std::array::from_fn(|_| dice.below(3) as u8),
+                starts: vec![0],
+            };
+            for at in 1..34 {
+                blocks.starts.push(blocks.starts[at - 1] + dice.below(3) as usize * 30);
+            }
+            let mut geometry = Geometry::new();
+            cull_blocks(&blocks, &sides, &mut geometry);
+            let groups: Vec<u32> = geometry.groups.iter().flat_map(|group| [group.start as u32, group.count as u32]).collect();
+            print.numbers(&groups);
+        }
+
+        // Assert
+        assert_eq!(print.hex(), reference["sight"]);
+    }
+}

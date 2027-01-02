@@ -1,6 +1,6 @@
 use crate::ambient_map::{AmbientMap, AmbientWork};
 use crate::camera::Camera;
-use crate::camera_rig::{CameraPose, FovGlide, target_fov};
+use crate::camera_rig::{CameraPose, FovGlide, headlights, target_fov};
 use crate::film_look::FilmLook;
 use crate::frame_view::{FrameView, PlayerMode};
 use crate::landmarks::{Landmark, LandmarkShape};
@@ -13,7 +13,6 @@ use crate::settings::Setting;
 use crate::shadows::{ShadowSituation, Shadows};
 use crate::stage::Stage;
 use gpu::scene::{Sight, TargetKey, View};
-use shared::js;
 use shared::math::{Color, Mat4, Vec2, Vec3, Vec4, clamp, lerp};
 
 /// Матрица зеркала, в котором ничего не видно.
@@ -108,13 +107,6 @@ fn sea_waves(view: &FrameView) -> [f64; 2] {
     let flood = clamp((view.water_level + 1.5) / 2.5, 0., 1.);
     let calm = lerp(1., 0.05, view.sky.winter);
     [lerp(calm, 1.3, view.sky.wetness) * (1. + flood * 2.2), flood]
-}
-
-/// Фары: место перед капотом и направление, ночью ярче.
-fn headlights(view: &FrameView) -> Vec4 {
-    let strength = if view.mode == PlayerMode::Car { view.sky.night } else { 0. };
-    let (sin, cos) = (js::sin(view.car_turn), js::cos(view.car_turn));
-    Vec4::new(view.car[0] + sin * 2.2, -view.car[1] - cos * 2.2, sin * strength, -cos * strength)
 }
 
 fn shade_view(stage: &mut Stage, view: &View, eye: Vec3) {

@@ -192,9 +192,10 @@ impl Show {
         picture
     }
 
+    /// Кадр с ожиданием видеокарты: без него их сотни в секунду, и ответ о видимости воды опаздывает на десятки.
     fn step(&mut self) {
         self.frame.draw(&mut self.stage, &mut self.post, &mut self.street, 1. / 60., || 0.);
-        self.stage.renderer.finish();
+        self.stage.renderer.read_frame();
     }
 }
 

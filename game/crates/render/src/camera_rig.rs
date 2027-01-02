@@ -1,7 +1,7 @@
 use crate::camera::Camera;
 use crate::frame_view::{FrameView, PlayerMode};
 use shared::js;
-use shared::math::{Vec3, clamp};
+use shared::math::{Vec3, Vec4, clamp};
 
 /// Дальше этого ближнюю границу кадра не отодвигают.
 const FARTHEST_NEAR: f64 = 8.;
@@ -59,6 +59,13 @@ impl FovGlide {
         self.mode = Some(mode);
         self.fov
     }
+}
+
+/// Фары: место перед капотом и направление, ночью ярче.
+pub fn headlights(view: &FrameView) -> Vec4 {
+    let strength = if view.mode == PlayerMode::Car { view.sky.night } else { 0. };
+    let (sin, cos) = (js::sin(view.car_turn), js::cos(view.car_turn));
+    Vec4::new(view.car[0] + sin * 2.2, -view.car[1] - cos * 2.2, sin * strength, -cos * strength)
 }
 
 /// Место и углы камеры, пока их собирают.
