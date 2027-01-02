@@ -117,9 +117,8 @@ impl Running {
         } else if !self.game.frame(now) {
             std::thread::sleep(EARLY);
             return Ok(true);
-        } else if self.game.world.is_veiled && self.game.left() == 0 && !self.game.probe() {
-            self.game.lift_veil();
-            self.bench = is_bench.then(|| Bench::new(now));
+        } else if is_bench && !self.game.world.is_veiled {
+            self.bench = Some(Bench::new(now));
         }
         self.follow_capture();
         if self.game.take_full_screen() {

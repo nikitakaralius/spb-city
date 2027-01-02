@@ -137,9 +137,9 @@ impl Questions {
         queue.submit([encoder.finish()]);
         let period = self.period;
         self.listen(copy, move |numbers| {
-            let spent = |pair: &[u64]| pair[1].saturating_sub(pair[0]) as f64 * period / 1e6;
+            let spent = |pair: &[u64; 2]| pair[1].saturating_sub(pair[0]) as f64 * period / 1e6;
             let answer = |(&(_, turn), pair)| Answer { turn, milliseconds: Some(spent(pair)), is_seen: None };
-            ended.iter().zip(numbers.chunks_exact(2)).map(answer).collect()
+            ended.iter().zip(numbers.as_chunks::<2>().0).map(answer).collect()
         });
     }
 

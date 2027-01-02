@@ -171,6 +171,12 @@ impl Game {
         self.last_frame_at = Some(now);
         self.govern(now, since, &scene);
         self.step(now, js::clamp(since / 1000., 0., LONGEST_STEP));
+        if self.world.is_veiled {
+            self.world.left = self.left();
+            if self.world.left == 0 && !self.world.holds_veil && !self.probe() {
+                self.lift_veil();
+            }
+        }
         true
     }
 
@@ -201,7 +207,7 @@ impl Game {
     }
 
     /// Пока город закрыт и готов, меряет видеокарту. true: открывать ещё рано.
-    pub fn probe(&mut self) -> bool {
+    fn probe(&mut self) -> bool {
         let now = self.world.platform.clock.now();
         self.with_governor(|governor, host| governor.probe(now, host))
     }

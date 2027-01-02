@@ -68,6 +68,10 @@ pub struct World {
     pub view: FrameView,
     /// город ещё закрыт заставкой: сетки грузятся все сразу, улицы стоят
     pub is_veiled: bool,
+    /// начальный экран не отпускает игрока: город готов, но ещё закрыт
+    pub holds_veil: bool,
+    /// сколько осталось догрузить вокруг игрока; 0: город можно открывать
+    pub left: usize,
     /// открыта карта: игрок стоит, рисуют изредка
     pub is_map_open: bool,
     /// сколько узоров материалов не испечено
@@ -127,6 +131,8 @@ impl World {
             window,
             view: FrameView::default(),
             is_veiled: true,
+            holds_veil: false,
+            left: usize::MAX,
             is_map_open: false,
             patterns_left: 0,
             requests: vec![],
