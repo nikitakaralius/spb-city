@@ -217,3 +217,23 @@ fn stand_still_under_police_fire_player_dies_and_comes_back() {
     assert!(is_back, "игрок не ожил");
     assert_eq!(level(&game), 0);
 }
+
+#[test]
+fn fire_grapple_at_facade_pulls_player_to_it() {
+    // Arrange
+    let mut game = open("--at 320,-260 --look 120,35");
+    let (x, y, height) = (game.world.player.x, game.world.player.y, game.world.player.eye_height);
+
+    // Act
+    tap(&mut game, "KeyQ");
+    draw(&mut game, 5);
+    let is_hooked = game.world.player.feet.grapple().anchor().is_some();
+    game.handle(&InputEvent::KeyDown { code: "KeyW".into(), is_repeat: false });
+    draw(&mut game, 40);
+
+    // Assert
+    let player = &game.world.player;
+    assert!(is_hooked, "крюк не зацепился");
+    assert!(player.eye_height > height + 2., "высота была {height}, стала {}", player.eye_height);
+    assert!((player.x - x).hypot(player.y - y) > 2.);
+}

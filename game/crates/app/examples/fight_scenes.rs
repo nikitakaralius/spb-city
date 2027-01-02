@@ -218,12 +218,21 @@ fn loot(folder: &Path) {
     shoot.save("loot-open");
 }
 
+fn hook(folder: &Path) {
+    let mut shoot = Shoot::open(folder, "--at 320,-260 --look 120,35");
+    shoot.tap("KeyQ");
+    shoot.wait(20);
+    shoot.save("hook");
+}
+
 fn main() {
     let mut args = std::env::args().skip(1);
     let folder = PathBuf::from(args.next().expect("первым идёт папка для картинок"));
     std::fs::create_dir_all(&folder).expect("папка создалась");
     let asked: Vec<String> = args.collect();
-    for (name, scene) in [("arms", arms as fn(&Path)), ("blood", blood), ("chase", chase), ("pursuit", pursuit), ("loot", loot)] {
+    for (name, scene) in
+        [("arms", arms as fn(&Path)), ("blood", blood), ("chase", chase), ("pursuit", pursuit), ("loot", loot), ("hook", hook)]
+    {
         if asked.is_empty() || asked.iter().any(|one| one == name) {
             scene(&folder);
         }
