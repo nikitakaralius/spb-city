@@ -12,14 +12,17 @@ use city::props::scatter::{
     Playground, StreetSpace, build_curb_snow, place_cafes, scatter_loose_props, scatter_playground_props, scatter_sidewalk_furniture,
     scatter_street_clutter,
 };
-use city::props::{Fences, KitSpots, LooseProp, Prop, SegmentGrid, StreetKit, TrimmedFacade, window_trim};
-use city::tiles::{TileMeshBuilder, road_segments, tile_origin};
+use city::props::{
+    Fences, KitSpots, Lamp, LooseProp, Prop, SegmentGrid, StreetKit, TrimmedFacade, is_near_moika_road, street_lamps, window_trim,
+};
+use city::tiles::{BuildingHits, GROUND_BASE, TileMeshBuilder, is_on_bridge_approach, road_segments, tile_origin};
 use plan_kit::{PLAN, assert_print};
 use prop_space::{MadeUpSpace, is_in_water};
 use shared::city::{Road, TILE_COUNT, tile_index_at};
 use shared::digest::{Dice, Digest};
 use shared::driving::obstacles::Corridor;
 use shared::geometry::FacadeTrim;
+use shared::js;
 
 const REFERENCE: &str = include_str!("props.json");
 /// Центр, Невский, спальный район, Васильевский остров, Петроградская, окраина.
@@ -468,6 +471,66 @@ fn window_trim_случайные_фасады_как_в_старой_игре()
                 let color = f64::from(piece.color);
                 digest.text(name_of(piece.kind)).numbers(&[piece.along, piece.height, piece.width, color, piece.stretch]);
             }
+        }
+    });
+}
+
+#[test]
+fn building_hits_случайные_точки_десяти_плиток_как_в_старой_игре() {
+    let mut dice = Dice::new(96);
+    check("buildingHits", |digest| {
+        for tile in TILES {
+            let [left, bottom] = tile_origin(tile);
+            let hits = BuildingHits::new(&PLAN, tile);
+            for _ in 0..1500 {
+                let at = [left + dice.between(-20.0, 520.0), bottom + dice.between(-20.0, 520.0)];
+                let (angle, half) = (dice.between(-4.0, 4.0), dice.between(0.1, 6.0));
+                let blocked = [
+                    hits.is_inside(at, GROUND_BASE),
+                    hits.is_inside(at, 32),
+                    hits.hits_square(at, half),
+                    hits.hits_at_offsets(at, angle, [[half * 2.0, half], [-half, 0.0]]),
+                    hits.is_in_pond(at),
+                ];
+                let [a, b, c, d, e] = blocked.map(|is_blocked| f64::from(u8::from(is_blocked)));
+                digest.numbers(&[a, b, c, d, e, hits.ray(at, [js::cos(angle), js::sin(angle)], 30.0, half * 2.0)]);
+            }
+        }
+    });
+}
+
+#[test]
+fn is_on_bridge_approach_случайные_точки_у_съезда_как_в_старой_игре() {
+    let mut dice = Dice::new(97);
+    check("bridgeApproach", |digest| {
+        for _ in 0..5000 {
+            let at = [dice.between(4560.0, 5040.0), dice.between(-1520.0, -1180.0)];
+            digest.number(f64::from(u8::from(is_on_bridge_approach(at, dice.between(0.0, 3.0)))));
+        }
+    });
+}
+
+#[test]
+fn is_near_moika_road_случайные_точки_центра_как_в_старой_игре() {
+    let mut dice = Dice::new(98);
+    check("moika", |digest| {
+        for tile in TILES {
+            let [left, bottom] = tile_origin(tile);
+            for _ in 0..600 {
+                let at = [left + dice.between(0.0, 500.0), bottom + dice.between(0.0, 500.0)];
+                digest.number(f64::from(u8::from(is_near_moika_road(&PLAN, PLAN.roads_in(tile), at))));
+            }
+        }
+    });
+}
+
+#[test]
+fn street_lamps_весь_город_как_в_старой_игре() {
+    check("lamps", |digest| {
+        for tile in 0..TILE_COUNT {
+            let lamps = street_lamps(&PLAN, tile, &BuildingHits::new(&PLAN, tile));
+            let packed = |lamp: &Lamp| [lamp.at[0], lamp.at[1], lamp.at[2], lamp.packed_angle(), f64::from(lamp.kind as u8)];
+            digest.numbers(&lamps.iter().flat_map(packed).collect::<Vec<_>>());
         }
     });
 }

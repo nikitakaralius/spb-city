@@ -10,13 +10,14 @@ import { scatterSidewalkFurniture } from '../../client/src/engine/worker/props/s
 import { buildCurbSnow, placeCafes } from '../../client/src/engine/worker/props/sidewalk-furniture.ts';
 import { buildFences } from '../../client/src/engine/worker/props/fences.ts';
 import { addWindowTrim } from '../../client/src/engine/worker/props/shop-windows.ts';
-import { indexSegments } from '../../client/src/engine/worker/props/street-lamps.ts';
+import { indexSegments, isNearMoikaRoad, placeStreetLamps } from '../../client/src/engine/worker/props/street-lamps.ts';
 import { hash01 } from '../../client/src/engine/shared/city/grid.ts';
 import { parkingSide } from '../../client/src/engine/shared/traffic/lanes.ts';
 import { vectorLength } from '../../client/src/engine/shared/math/vector-length.ts';
 import { addBox, facadeGrid } from '../../client/src/engine/worker/geometry/facades.ts';
 import { collectObstacleCells } from '../../client/src/engine/worker/tiles/obstacle-cells.ts';
-import { isInPond } from '../../client/src/engine/worker/tiles/ground-mask.ts';
+import { isOnBridgeApproach } from '../../client/src/engine/worker/landmarks/nevsky-bridge.ts';
+import { buildingHits, isInPond } from '../../client/src/engine/worker/tiles/ground-mask.ts';
 import { roadClear } from '../../client/src/engine/worker/tiles/street.ts';
 import { buildingRings, roadSegmentsAt, SubTileMeshBuilder, TileMeshBuilder } from '../../client/src/engine/worker/tiles/tile-geometry.ts';
 import { createDice } from './lib/digest.ts';
@@ -267,6 +268,48 @@ record('windowTrim', (digest) => {
       { ...facade, ok: (along, floor, halfWidth) => (along * 7 + floor * 3 + halfWidth) % 10 > 1 },
     );
   }
+});
+
+record('buildingHits', (digest) => {
+  const dice = createDice(96);
+  for (const tile of TILES) {
+    const [left, bottom] = originOf(tile);
+    for (let i = 0; i < 1500; i++) {
+      const [x, y, angle, half] = [left + dice.between(-20, 520), bottom + dice.between(-20, 520), dice.between(-4, 4), dice.between(0.1, 6)];
+      digest.numbers([
+        Number(buildingHits.in(tile, x, y)),
+        Number(buildingHits.in(tile, x, y, 32)),
+        Number(buildingHits.hitsSquare(tile, x, y, half)),
+        Number(buildingHits.hitsAtOffsets(tile, x, y, angle, [[half * 2, half], [-half, 0]])),
+        Number(isInPond(tile, x, y)),
+        buildingHits.ray(tile, x, y, Math.cos(angle), Math.sin(angle), 30, half * 2),
+      ]);
+    }
+  }
+});
+record('bridgeApproach', (digest) => {
+  const dice = createDice(97);
+  for (let i = 0; i < 5000; i++) digest.number(Number(isOnBridgeApproach(dice.between(4560, 5040), dice.between(-1520, -1180), dice.between(0, 3))));
+});
+record('moika', (digest) => {
+  const dice = createDice(98);
+  for (const tile of TILES) {
+    const [left, bottom] = originOf(tile);
+    const roads = plan.roadsByTileWorkerCity.get(tile) || [];
+    for (let i = 0; i < 600; i++) digest.number(Number(isNearMoikaRoad(roads, left + dice.between(0, 500), bottom + dice.between(0, 500))));
+  }
+});
+const lampsStarted = performance.now();
+record('lamps', (digest) => {
+  let count = 0;
+  for (let tile = 0; tile < 4355; tile++) {
+    // игра помнит соседей моста с первой построенной плитки, и фонари зависят от порядка загрузки; здесь каждая плитка первая
+    for (const road of plan.roadsByTileWorkerCity.get(tile) || []) road.nearbySegments = undefined;
+    const lamps = placeStreetLamps(tile);
+    count += lamps.length / 5;
+    digest.numbers(lamps);
+  }
+  console.log(`фонарей: ${count}, мс: ${Math.round(performance.now() - lampsStarted)}`);
 });
 
 writeFileSync(new URL('../crates/city/tests/props.json', import.meta.url), JSON.stringify(prints, null, 2) + '\n');

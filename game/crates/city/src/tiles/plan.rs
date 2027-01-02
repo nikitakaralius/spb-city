@@ -215,6 +215,13 @@ impl CityPlan {
         self.city.buildings.in_tile(Some(tile).filter(|&tile| tile < TILE_COUNT))
     }
 
+    /// Плитка и восемь соседних, которые есть в городе.
+    pub fn tiles_around(&self, tile: usize) -> impl Iterator<Item = usize> + use<> {
+        const AROUND: [[isize; 2]; 9] = [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]];
+        let neighbour = move |[column, row]: [isize; 2]| tile.checked_add_signed(column + row * TILE_COLUMNS as isize);
+        AROUND.into_iter().filter_map(neighbour).filter(|&tile| tile < TILE_COUNT)
+    }
+
     /// Кольца дома: внешнее первым, дальше дворы.
     pub fn rings_of(&self, building: usize) -> Vec<Vec<[f64; 2]>> {
         let buildings = &self.city.buildings;
