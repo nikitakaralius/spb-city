@@ -1650,10 +1650,12 @@ name = "render"
 version = "0.1.0"
 dependencies = [
  "gpu",
+ "indexmap",
  "png",
  "pollster",
  "serde_json",
  "shared",
+ "slotmap",
 ]
 
 [[package]]

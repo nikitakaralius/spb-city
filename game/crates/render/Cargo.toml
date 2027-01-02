@@ -9,7 +9,9 @@ workspace = true
 
 [dependencies]
 gpu.workspace = true
+indexmap.workspace = true
 shared.workspace = true
+slotmap = "1.1"
 
 [dev-dependencies]
 serde_json.workspace = true

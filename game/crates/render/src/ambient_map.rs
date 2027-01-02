@@ -23,6 +23,16 @@ enum Work {
     },
 }
 
+/// Что осталось сделать с картой.
+#[derive(Clone, Copy, Debug)]
+pub enum AmbientWork {
+    Nothing,
+    /// только посчитать свет
+    Light,
+    /// снять город этой камерой, потом посчитать свет
+    City(Box<View>),
+}
+
 #[derive(Debug)]
 struct Schedule {
     last_frame: i64,
@@ -105,27 +115,27 @@ impl AmbientMap {
         store[self.blurred].color
     }
 
-    /// Обновляет карту, если пора: ответ true. `place`: где игрок, `city`: число, которое меняется вместе с плитками
-    /// вокруг, `draw_city`: рисует город одной глубиной, как дальнюю тень.
-    #[allow(clippy::too_many_arguments)]
-    pub fn step(
+    /// Решает, что обновить в этом кадре. `place`: где игрок, `city`: число, которое меняется вместе с плитками вокруг.
+    /// Ответ `City`: картинка высот уже выбрана и очищена, город надо нарисовать в неё одной глубиной, как дальнюю тень.
+    pub fn begin(
         &mut self,
         renderer: &mut Renderer,
         store: &mut Store,
-        screen: &ScreenPass,
         shared: &Uniforms,
         frame: u32,
         place: Vec2,
         city: f64,
-        draw_city: impl FnOnce(&mut Renderer, &mut Store, &View),
-    ) -> bool {
+    ) -> AmbientWork {
         let corner = |schedule: &Schedule, is_kept: bool| {
             let Vec2 { x, y } = schedule.center;
             Vec4::new(x - WORLD / 2., -y - WORLD / 2., WORLD, f64::from(u8::from(is_kept)))
         };
         match self.schedule.plan(frame, place, city) {
-            Work::Nothing => return false,
-            Work::Light => shared.set("uCtO", Vec4 { w: 1., ..shared.get("uCtO").map_or(corner(&self.schedule, true), |at| at.vec4()) }),
+            Work::Nothing => AmbientWork::Nothing,
+            Work::Light => {
+                shared.set("uCtO", Vec4 { w: 1., ..shared.get("uCtO").map_or(corner(&self.schedule, true), |at| at.vec4()) });
+                AmbientWork::Light
+            }
             Work::Heights { has_moved } => {
                 let view = self.schedule.view();
                 shared.set("uVP", view.to_screen());
@@ -133,12 +143,15 @@ impl AmbientMap {
                 renderer.set_target(store, Some(self.heights), 0);
                 renderer.set_clear_color(Color::WHITE, 1.);
                 renderer.clear();
-                draw_city(renderer, store, &view);
+                AmbientWork::City(Box::new(view))
             }
         }
+    }
+
+    /// Считает свет по картинке высот.
+    pub fn finish(&self, renderer: &mut Renderer, store: &mut Store, screen: &ScreenPass) {
         screen.draw(renderer, store, self.light, Some(self.raw));
         screen.draw(renderer, store, self.blur, Some(self.blurred));
-        true
     }
 }
 
