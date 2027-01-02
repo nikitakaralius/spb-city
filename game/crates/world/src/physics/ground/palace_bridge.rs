@@ -33,6 +33,11 @@ impl PalaceBridge {
         is_new
     }
 
+    /// Мост уже разведён: так начинают по ссылке.
+    pub fn raise_at_once(&mut self) {
+        (self.is_raising, self.raise) = (true, 1.0);
+    }
+
     /// Двигает крылья. Отдаёт true, если они сдвинулись.
     pub fn step(&mut self, dt: f64) -> bool {
         let gap = f64::from(u8::from(self.is_raising)) - self.raise;

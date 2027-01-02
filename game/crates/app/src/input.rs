@@ -108,6 +108,9 @@ impl Input {
     /// is_taken: событие кто-то забрал себе, зажатым оно не считается.
     pub(crate) fn note(&mut self, event: &InputEvent, is_taken: bool) {
         match event {
+            InputEvent::KeyDown { code, .. } if code == "Escape" => self.wants_capture = false,
+            // щелчок по городу только захватывает мышь
+            InputEvent::MouseDown(MouseButton::Left) if !is_taken && !self.is_captured => self.wants_capture = true,
             InputEvent::KeyDown { code, .. } if !is_taken => {
                 self.keys.insert(code.clone());
             }
@@ -152,9 +155,23 @@ mod tests {
     }
 
     #[test]
-    fn note_lost_focus_releases_everything() {
+    fn note_click_on_city_asks_for_mouse_and_escape_returns_it() {
         // Arrange
         let mut input = Input::default();
+
+        // Act
+        input.note(&InputEvent::MouseDown(MouseButton::Left), false);
+        let after_click = (input.wants_capture, input.is_pressed(MouseButton::Left));
+        input.note(&InputEvent::KeyDown { code: "Escape".into(), is_repeat: false }, true);
+
+        // Assert
+        assert_eq!((after_click, input.wants_capture), ((true, false), false));
+    }
+
+    #[test]
+    fn note_lost_focus_releases_everything() {
+        // Arrange
+        let mut input = Input { is_captured: true, ..Input::default() };
         input.note(&InputEvent::KeyDown { code: "KeyW".into(), is_repeat: false }, false);
         input.note(&InputEvent::MouseDown(MouseButton::Left), false);
 

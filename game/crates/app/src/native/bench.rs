@@ -5,10 +5,16 @@ use crate::game::Game;
 use crate::launch::Command;
 use std::collections::HashMap;
 use std::rc::Rc;
+use std::time::{Duration, Instant};
 
 const USUAL_SIZE: (u32, u32) = (1920, 1080);
 /// Город на месте старта достраивается не меньше и не больше этого, мс.
 const SETTLE: (f64, f64) = (3000., 25_000.);
+
+/// Столько кадров процессор готовит впрок, как с окном.
+const AHEAD: usize = 2;
+/// Дольше ответа видеокарты не ждут.
+const LONGEST_WAIT: Duration = Duration::from_secs(1);
 
 enum Stage {
     Settle { from: f64 },
@@ -81,7 +87,7 @@ impl Bench {
     }
 
     pub fn finish(mut self, game: &mut Game) -> Report {
-        game.hear_gpu();
+        wait_for_gpu(game, 0);
         self.listen(game);
         let window = game.window();
         let graphics = &game.stage.scene.graphics;
@@ -89,7 +95,7 @@ impl Bench {
             build: env!("CARGO_PKG_VERSION").to_owned(),
             gpu: game.stage.renderer.gpu_name().to_owned(),
             screen: format!("{} на {}, плотность {}", window.width, window.height, window.pixel_ratio),
-            quality: graphics.level(),
+            quality: graphics.requested,
             sharpness: graphics.resolution_scale,
             loading: self.loading,
         };
@@ -113,6 +119,14 @@ pub fn tell(report: &Report) -> Result<(), String> {
     Ok(())
 }
 
+/// Ждёт, пока видеокарта закончит всё, кроме стольких кадров.
+fn wait_for_gpu(game: &mut Game, most: usize) {
+    let started = Instant::now();
+    while game.unfinished() > most && started.elapsed() < LONGEST_WAIT {
+        std::thread::sleep(Duration::from_micros(100));
+    }
+}
+
 /// Замер без окна: кадры идут один за другим, экран их не держит.
 pub fn run_hidden(command: &Command) -> Result<(), String> {
     let mut game = hidden_game(command, command.size.unwrap_or(USUAL_SIZE), true)?;
@@ -123,7 +137,9 @@ pub fn run_hidden(command: &Command) -> Result<(), String> {
     })?;
     game.lift_veil();
     let mut bench = Bench::new(clock.now());
-    while bench.frame(&mut game, clock.now()) {}
+    while bench.frame(&mut game, clock.now()) {
+        wait_for_gpu(&mut game, AHEAD);
+    }
     tell(&bench.finish(&mut game))?;
     let errors = complaints(&game);
     if errors.is_empty() { Ok(()) } else { Err(format!("Видеокарта жалуется:\n{}", errors.join("\n"))) }

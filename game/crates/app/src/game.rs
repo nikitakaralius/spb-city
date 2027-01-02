@@ -98,6 +98,9 @@ impl Game {
         let post = PostPipeline::new(&mut stage.scene.store, stage.scene.shared.all());
         let place = world.launch.place.unwrap_or_else(Player::usual_place);
         world.player.start(&place, &world.ground);
+        if world.launch.is_bridge_raised {
+            world.ground.palace_bridge.raise_at_once();
+        }
         steps::connect(&mut world, &mut stage);
         let now = world.platform.clock.now();
         let mut game = Self {
@@ -187,7 +190,8 @@ impl Game {
         if self.stage.renderer.is_busy() {
             self.compiled_at = now;
         }
-        for (_, time) in self.gpu_watch.listen(&mut self.stage.renderer) {
+        self.gpu_watch.listen(&mut self.stage.renderer);
+        for time in self.gpu_watch.fresh.drain(..) {
             self.governor.answered(time);
         }
         self.governor.is_on_battery = scene.is_on_battery;
@@ -270,10 +274,10 @@ impl Game {
         self.gpu_watch.drawn
     }
 
-    /// Ждёт последних ответов видеокарты: замер окончен.
-    pub fn hear_gpu(&mut self) {
-        self.stage.renderer.finish();
+    /// Сколько нарисованных кадров видеокарта ещё не закончила.
+    pub fn unfinished(&mut self) -> usize {
         self.gpu_watch.listen(&mut self.stage.renderer);
+        self.gpu_watch.waiting.len()
     }
 
     /// Открывает город: дальше сетки грузятся порциями, а улицы живут.
@@ -378,6 +382,8 @@ const MOST_QUESTIONS: usize = 60;
 struct GpuWatch {
     drawn: u64,
     waiting: VecDeque<(u64, Question)>,
+    /// ответы, о которых регулятор ещё не знает
+    fresh: Vec<f64>,
     is_logging: bool,
     log: Vec<(u64, f64)>,
 }
@@ -399,17 +405,15 @@ impl GpuWatch {
         }
     }
 
-    fn listen(&mut self, renderer: &mut Renderer) -> Vec<(u64, f64)> {
-        let mut answers = vec![];
+    fn listen(&mut self, renderer: &mut Renderer) {
         while let Some((frame, question)) = self.waiting.front() {
             let Some(time) = renderer.time(question) else { break };
-            answers.push((*frame, time));
+            self.fresh.push(time);
+            if self.is_logging {
+                self.log.push((*frame, time));
+            }
             self.waiting.pop_front();
         }
-        if self.is_logging {
-            self.log.extend(&answers);
-        }
-        answers
     }
 }
 
