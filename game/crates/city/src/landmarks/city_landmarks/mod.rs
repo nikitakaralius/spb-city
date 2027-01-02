@@ -1,4 +1,6 @@
 pub mod academy_of_arts;
+pub mod admiralty;
+pub mod alexandrinsky_facade;
 pub mod anichkov_horse_tamers;
 pub mod aurora_cruiser;
 pub mod baltiysky_station;
@@ -11,6 +13,7 @@ pub mod colors;
 pub mod equestrian_monuments;
 pub mod finlyandsky_station_sign;
 pub mod football_pitch;
+pub mod general_staff;
 pub mod glass_roofs;
 pub mod gorod_geroy_sign;
 pub mod kit;
@@ -36,6 +39,7 @@ pub mod summer_garden_fence;
 pub mod television_tower;
 pub mod universitetskaya_sphinxes;
 pub mod victory_square;
+pub mod vosstaniya_station;
 
 use shared::math::length2;
 

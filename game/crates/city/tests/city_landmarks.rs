@@ -10,7 +10,7 @@ use city::landmarks::city_landmarks::kit::add_stroke_text;
 use city::landmarks::city_landmarks::palace_bridge::{PalaceBridge, build_palace_bridge};
 use city::landmarks::city_landmarks::sign_text::add_sign_text;
 use city::landmarks::city_landmarks::{self as sights, is_at_new_station_site};
-use city::landmarks::{elagin_palace, petrograd_monument, petrogradsky_islands, tall_masts};
+use city::landmarks::{elagin_palace, konstantinovsky_palace, petrograd_monument, petrogradsky_islands, tall_masts};
 use serde::Deserialize;
 use shared::city::District;
 use shared::digest::{Dice, Digest};
@@ -94,6 +94,11 @@ fn landmarks_each_matches_old_game() {
     let district = metro_district();
     let landmarks: Vec<(&str, Landmark)> = vec![
         ("academy_of_arts", Box::new(sights::academy_of_arts::add_academy_of_arts)),
+        ("admiralty", Box::new(sights::admiralty::add_admiralty)),
+        ("alexandrinsky_facade", Box::new(sights::alexandrinsky_facade::add_alexandrinsky_facade)),
+        ("general_staff", Box::new(sights::general_staff::add_general_staff)),
+        ("vosstaniya_station", Box::new(sights::vosstaniya_station::add_vosstaniya_station)),
+        ("konstantinovsky_palace", Box::new(konstantinovsky_palace::add_konstantinovsky_palace)),
         ("anichkov_horse_tamers", Box::new(sights::anichkov_horse_tamers::add_anichkov_horse_tamers)),
         ("aurora_cruiser", Box::new(sights::aurora_cruiser::add_aurora_cruiser)),
         ("baltiysky_station", Box::new(sights::baltiysky_station::add_baltiysky_station)),
