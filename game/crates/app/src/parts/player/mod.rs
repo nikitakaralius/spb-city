@@ -292,11 +292,11 @@ fn seen_mode(mode: PlayerMode) -> frame_view::PlayerMode {
 impl Part for Player {
     /// Начали в воде или в стене: ставит рядом, на берег или на катер.
     fn connect(world: &mut World, _: &mut Stage) {
-        let World { player, ground, .. } = &*world;
-        let (x, y) = (player.x, player.y);
-        if player.mode == PlayerMode::Walk && (ground.height(x, y, 30.).is_none() || ground.is_inside_building(x, y)) {
-            let yaw = player.yaw.to_degrees();
-            act(world, 0., player::Input::default(), |body, moment| body.place(moment, [x, y], yaw, None));
+        let player = &world.player;
+        let (x, y, yaw, pitch) = (player.x, player.y, player.yaw, player.pitch);
+        if player.mode == PlayerMode::Walk {
+            act(world, 0., player::Input::default(), |body, moment| body.place(moment, [x, y], yaw.to_degrees(), None));
+            world.player.pitch = pitch;
         }
     }
 
