@@ -24,17 +24,21 @@ fn platform_of(command: &Command, is_lasting: bool) -> Result<Platform, String> 
         storage: if is_lasting { Rc::new(DiskStorage::open()) } else { Rc::new(ShortMemory::default()) },
         threads: Rc::new(ThreadPool::new()),
         is_mobile: false,
+        is_on_battery: platform::watch_battery(),
+        screen_rate: None,
     })
 }
 
-/// Игра без окна.
-fn hidden_game(command: &Command, size: (u32, u32)) -> Result<Game, String> {
+/// Игра без окна. has_governor: подбирать уровень по скорости, если его не назвали.
+fn hidden_game(command: &Command, size: (u32, u32), has_governor: bool) -> Result<Game, String> {
     let platform = platform_of(command, false)?;
     let shared = SharedUniforms::default();
     let renderer = pollster::block_on(Renderer::headless(size.0, size.1, shared.all())).map_err(|error| error.to_string())?;
     let city = open_city(&*platform.files)?.ok_or("карта города не прочиталась")?;
     let window = WindowSize { width: size.0.into(), height: size.1.into(), pixel_ratio: 1. };
-    Ok(Game::new(renderer, shared, city, platform, command.options.clone(), window))
+    let mut options = command.options.clone();
+    options.is_quality_fixed |= !has_governor;
+    Ok(Game::new(renderer, shared, city, platform, options, window))
 }
 
 fn run(command: &Command) -> Result<(), String> {

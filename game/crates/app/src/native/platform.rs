@@ -3,10 +3,12 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
-use std::time::{Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 /// Часы компьютера.
 #[derive(Debug)]
@@ -123,6 +125,28 @@ impl Storage for DiskStorage {
             self.save();
         }
     }
+}
+
+/// Как часто спрашивать о батарее.
+const BATTERY_PAUSE: Duration = Duration::from_secs(30);
+
+/// Следит, от батареи ли работает компьютер. Умеет только macOS, остальные считаются включёнными в сеть.
+pub fn watch_battery() -> Arc<AtomicBool> {
+    let is_on_battery = Arc::new(AtomicBool::new(false));
+    if cfg!(target_os = "macos") {
+        let watched = Arc::downgrade(&is_on_battery);
+        let watch = move || {
+            while let Some(is_on_battery) = watched.upgrade() {
+                let Ok(answer) = Command::new("/usr/bin/pmset").args(["-g", "ps"]).output() else { return };
+                is_on_battery.store(String::from_utf8_lossy(&answer.stdout).contains("'Battery Power'"), Ordering::Relaxed);
+                drop(is_on_battery);
+                thread::sleep(BATTERY_PAUSE);
+            }
+        };
+        // без этого потока игра работает так же, только не бережёт батарею
+        let _ = thread::Builder::new().name("батарея".into()).spawn(watch);
+    }
+    is_on_battery
 }
 
 /// Потоки для плиток и памятников. Сами выходят, когда игра закрыта.

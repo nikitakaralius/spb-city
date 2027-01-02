@@ -65,10 +65,13 @@ pub fn handle(world: &mut World, stage: &mut Stage, event: &InputEvent) {
     world.input.note(event, is_taken);
 }
 
-/// Всё, что до рисования.
-pub fn before_frame(world: &mut World, stage: &mut Stage, dt: f64) {
-    // movePlayer: сеть и бой могут держать игрока, дальше его ведёт один из режимов
+/// Игрок двигается: `movePlayer`. Сеть и бой могут держать его, дальше его ведёт один из режимов.
+pub fn walk(world: &mut World, stage: &mut Stage, dt: f64) {
     in_order!(walk(world, stage, dt): Battle, Net, Player, Car);
+}
+
+/// Всё остальное до рисования.
+pub fn before_frame(world: &mut World, stage: &mut Stage, dt: f64) {
     // assembleArrivedTiles, stepBuildQueue, streamTiles
     in_order!(stream(world, stage, dt): Town, Sights, Streets, People, Car, Weapon, Net, Screen);
     if world.is_veiled {

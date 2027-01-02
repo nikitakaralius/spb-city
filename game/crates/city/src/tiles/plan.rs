@@ -118,11 +118,6 @@ fn is_skipped_bridge(city: &City, road: &Road) -> bool {
     SKIPPED_BRIDGES.contains(&city.name(road.name_index))
 }
 
-/// Районы вокруг города: участки, линии электропередачи, стройки, поезда метро.
-pub fn open_district() -> Result<District, BadPack> {
-    District::decode(include_str!("../../data/districts.txt").trim_end())
-}
-
 fn road_painter(city: &City) -> RoadPainter {
     const PALACE_BRIDGE: BridgeDeck = BridgeDeck { start: [-507.0, 342.5], end: [-353.0, 134.5], half_width: 11.0, runout: 7.0 };
     let mut painter = RoadPainter::default();
@@ -141,7 +136,7 @@ impl CityPlan {
     }
 
     pub fn new(mut city: City, around: Surroundings) -> Result<Self, BadPack> {
-        let district = open_district()?;
+        let district = District::decode(include_str!("../../data/districts.txt").trim_end())?;
         city.rail.extend(district.rail_lines.iter().map(|line| line.as_flattened().iter().map(|&v| v as f32).collect()));
 
         let (extra_lots, extra_paths) = extra_lots_and_paths(include_str!("../../data/extra-lots.txt"));

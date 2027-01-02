@@ -11,7 +11,7 @@ const STEP: f64 = 1. / 60.;
 
 /// Снимает один кадр без окна.
 pub fn take(command: &Command, path: &str) -> Result<(), String> {
-    let mut game = hidden_game(command, command.size.unwrap_or(USUAL_SIZE))?;
+    let mut game = hidden_game(command, command.size.unwrap_or(USUAL_SIZE), false)?;
     let mut now = 0.;
     let mut draw = |game: &mut crate::game::Game| {
         now += STEP * 1000.;

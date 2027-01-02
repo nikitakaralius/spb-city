@@ -108,11 +108,6 @@ pub struct Mesh {
 }
 
 impl Mesh {
-    /// Сетка сама ездит или поворачивается: её тень рисуют каждый кадр.
-    pub fn mark_moving(&mut self) {
-        self.caster = Some(Caster::Moving);
-    }
-
     pub(crate) fn is_instanced(&self) -> bool {
         self.is_instanced
     }

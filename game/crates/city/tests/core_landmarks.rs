@@ -184,8 +184,7 @@ fn build_core_landmarks_around_centre_matches_old_game() {
     // Arrange
     let request: Request = serde_json::from_str(include_str!("../../../../client/tests/engine/requests/landmarks.json")).unwrap();
     let golden: Value = serde_json::from_str(include_str!("../../../../client/tests/golden/engine/landmarks.json")).unwrap();
-    let mut tags: Vec<LandmarkTag> =
-        request.tags.iter().map(|tag| LandmarkTag { x: tag.x, y: tag.y, radius: tag.r, lowest_top: 0.0, top: None }).collect();
+    let mut tags: Vec<LandmarkTag> = request.tags.iter().map(|tag| LandmarkTag { x: tag.x, y: tag.y, radius: tag.r, top: None }).collect();
     let [x, y] = request.at;
     let is_near = |center: [f64; 2], level: CellLevel| {
         let [dx, dy] = [center[0] - x, center[1] + y].map(|distance| (distance.abs() - 110.0).max(0.0));

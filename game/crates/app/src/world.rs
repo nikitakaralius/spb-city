@@ -1,4 +1,3 @@
-use crate::game::WindowSize;
 use crate::input::Input;
 use crate::launch::LaunchOptions;
 use crate::pacing::Pacer;
@@ -63,11 +62,12 @@ pub struct World {
     pub random: SeededRandom,
     pub moment: Moment,
     pub pacer: Pacer,
-    pub window: WindowSize,
     /// снимок игрока, по которому рисуют этот кадр; до кадра это прошлый
     pub view: FrameView,
     /// город ещё закрыт заставкой: сетки грузятся все сразу, улицы стоят
     pub is_veiled: bool,
+    /// открыта карта: игрок стоит, рисуют изредка
+    pub is_map_open: bool,
     /// сколько узоров материалов не испечено
     pub patterns_left: usize,
     requests: Vec<Request>,
@@ -115,9 +115,9 @@ impl World {
             random,
             moment: Moment::default(),
             pacer: Pacer::default(),
-            window: WindowSize { width: 1., height: 1., pixel_ratio: 1. },
             view: FrameView::default(),
             is_veiled: true,
+            is_map_open: false,
             patterns_left: 0,
             requests: vec![],
         }

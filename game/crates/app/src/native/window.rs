@@ -7,6 +7,7 @@ use crate::platform::Platform;
 use gpu::draw::Renderer;
 use render::shared_uniforms::SharedUniforms;
 use std::sync::Arc;
+use std::time::Duration;
 use winit::application::ApplicationHandler;
 use winit::dpi::LogicalSize;
 use winit::event::{DeviceEvent, DeviceId, ElementState, MouseScrollDelta, TouchPhase, WindowEvent};
@@ -17,6 +18,8 @@ use winit::window::{CursorGrabMode, Fullscreen, Window, WindowId};
 const TITLE: &str = "Петербург";
 /// Строка прокрутки в точках, как в браузере.
 const LINE: f64 = 40.;
+/// Кадру ещё не время: столько подождать и спросить снова.
+const EARLY: Duration = Duration::from_millis(1);
 
 struct Running {
     window: Arc<Window>,
@@ -59,10 +62,12 @@ fn code_of(key: PhysicalKey) -> Option<String> {
 
 impl Running {
     fn open(events: &ActiveEventLoop, command: &Command) -> Result<Self, String> {
-        let platform: Platform = platform_of(command, !command.options.is_bench)?;
+        let mut platform: Platform = platform_of(command, !command.options.is_bench)?;
         let (width, height) = command.size.unwrap_or((1440, 900));
         let attributes = Window::default_attributes().with_title(TITLE).with_inner_size(LogicalSize::new(width, height));
         let window = Arc::new(events.create_window(attributes).map_err(|error| error.to_string())?);
+        platform.screen_rate =
+            window.current_monitor().and_then(|screen| screen.refresh_rate_millihertz()).map(|rate| f64::from(rate) / 1000.);
         let size = size_of(&window);
         let (width, height) = size.in_pixels();
         let shared = SharedUniforms::default();
@@ -109,12 +114,12 @@ impl Running {
                 bench::tell(&report)?;
                 return Ok(false);
             }
-        } else {
-            self.game.frame(now);
-            if self.game.world.is_veiled && self.game.left() == 0 {
-                self.game.lift_veil();
-                self.bench = is_bench.then(|| Bench::new(now));
-            }
+        } else if !self.game.frame(now) {
+            std::thread::sleep(EARLY);
+            return Ok(true);
+        } else if self.game.world.is_veiled && self.game.left() == 0 && !self.game.probe() {
+            self.game.lift_veil();
+            self.bench = is_bench.then(|| Bench::new(now));
         }
         self.follow_capture();
         if self.game.take_full_screen() {

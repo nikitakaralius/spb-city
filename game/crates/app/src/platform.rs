@@ -2,6 +2,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
 
 /// Время. Отсчёт с запуска, миллисекунды.
 pub trait Clock {
@@ -50,6 +51,10 @@ pub struct Platform {
     pub threads: Rc<dyn Threads>,
     /// управляют пальцем
     pub is_mobile: bool,
+    /// питание от батареи; вход обновляет сам
+    pub is_on_battery: Arc<AtomicBool>,
+    /// частота экрана, если вход её знает; иначе игра узнает её сама
+    pub screen_rate: Option<f64>,
 }
 
 /// Память до конца запуска: для снимков и замеров, чтобы их не меняли настройки игрока.

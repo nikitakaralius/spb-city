@@ -3,8 +3,8 @@ use super::hidden_game;
 use crate::bench::{Gauge, Leg, Machine, ROUTE_SECONDS, Report, shot_at};
 use crate::game::Game;
 use crate::launch::Command;
-use gpu::device::Question;
-use std::collections::VecDeque;
+use std::collections::HashMap;
+use std::rc::Rc;
 
 const USUAL_SIZE: (u32, u32) = (1920, 1080);
 /// Город на месте старта достраивается не меньше и не больше этого, мс.
@@ -19,15 +19,15 @@ enum Stage {
 pub struct Bench {
     stage: Stage,
     frames: Vec<Gauge>,
-    /// о каких кадрах видеокарта ещё не ответила
-    waiting: VecDeque<(usize, Question)>,
+    /// какой по счёту нарисованный кадр какой записи отвечает
+    drawn: HashMap<u64, usize>,
     loading: f64,
 }
 
 impl Bench {
     /// now: миллисекунды с запуска, когда место старта стало видно.
     pub fn new(now: f64) -> Self {
-        Self { stage: Stage::Settle { from: now }, frames: vec![], waiting: VecDeque::new(), loading: now / 1000. }
+        Self { stage: Stage::Settle { from: now }, frames: vec![], drawn: HashMap::new(), loading: now / 1000. }
     }
 
     fn lead(game: &mut Game, seconds: f64) -> Leg {
@@ -46,6 +46,7 @@ impl Bench {
                 game.frame(now);
                 let waited = now - from;
                 if waited >= SETTLE.0 && (game.left() == 0 || waited >= SETTLE.1) {
+                    game.log_gpu_times();
                     self.stage = Stage::Fly { from: now, last: now };
                 }
             }
@@ -55,14 +56,14 @@ impl Bench {
                     return false;
                 }
                 let leg = Self::lead(game, seconds);
-                let clock = std::rc::Rc::clone(&game.world.platform.clock);
-                let has_timer = game.stage.renderer.has_timer();
-                let question = has_timer.then(|| game.stage.renderer.begin_time());
+                let clock = Rc::clone(&game.world.platform.clock);
                 let started = clock.now();
-                game.frame(now);
+                if !game.frame(now) {
+                    return true;
+                }
                 let work = clock.now() - started;
                 if now > last {
-                    self.waiting.extend(question.map(|question| (self.frames.len(), question)));
+                    self.drawn.insert(game.drawn(), self.frames.len());
                     self.frames.push(Gauge { leg, time: now - last, work, gpu: None });
                 }
                 self.stage = Stage::Fly { from, last: now };
@@ -72,15 +73,15 @@ impl Bench {
     }
 
     fn listen(&mut self, game: &mut Game) {
-        while let Some((at, question)) = self.waiting.front() {
-            let Some(time) = game.stage.renderer.time(question) else { break };
-            self.frames[*at].gpu = Some(time);
-            self.waiting.pop_front();
+        for (drawn, time) in game.gpu_times() {
+            if let Some(&at) = self.drawn.get(&drawn) {
+                self.frames[at].gpu = Some(time);
+            }
         }
     }
 
     pub fn finish(mut self, game: &mut Game) -> Report {
-        game.stage.renderer.finish();
+        game.hear_gpu();
         self.listen(game);
         let window = game.window();
         let graphics = &game.stage.scene.graphics;
@@ -114,8 +115,8 @@ pub fn tell(report: &Report) -> Result<(), String> {
 
 /// Замер без окна: кадры идут один за другим, экран их не держит.
 pub fn run_hidden(command: &Command) -> Result<(), String> {
-    let mut game = hidden_game(command, command.size.unwrap_or(USUAL_SIZE))?;
-    let clock = std::rc::Rc::clone(&game.world.platform.clock);
+    let mut game = hidden_game(command, command.size.unwrap_or(USUAL_SIZE), true)?;
+    let clock = Rc::clone(&game.world.platform.clock);
     load(&mut game, |game| {
         Bench::lead(game, 0.);
         game.frame(clock.now());

@@ -1,11 +1,13 @@
 use crate::input::InputEvent;
 use crate::launch::LaunchOptions;
-use crate::pacing::PacerState;
+use crate::pacing::governor::{self, Governor, Host};
+use crate::pacing::{FramePacing, PacerState, Scene as PacedScene};
 use crate::parts::player::Player;
 use crate::platform::{FileAnswer, Files, Platform};
 use crate::steps;
 use crate::world::{Moment, Request, World};
 use canvas::Studio;
+use gpu::device::Question;
 use gpu::draw::Renderer;
 use render::device::Device;
 use render::frame::Frame;
@@ -13,13 +15,15 @@ use render::patterns::Patterns;
 use render::post::PostPipeline;
 use render::quality::{Care, Graphics};
 use render::scene::Scene;
-use render::settings::{GraphicsSettings, SettingsHome};
+use render::settings::{GraphicsSettings, Setting, SettingsHome};
 use render::shared_uniforms::SharedUniforms;
 use render::stage::Stage;
 use shared::city::City;
 use shared::js;
 use shared::motion::PlayerMode;
+use std::collections::VecDeque;
 use std::sync::Arc;
+use std::sync::atomic::Ordering;
 
 /// Самый длинный шаг кадра, секунды: после заминки мир не прыгает.
 const LONGEST_STEP: f64 = 0.05;
@@ -64,6 +68,12 @@ pub struct Game {
     pub frame: Frame,
     patterns: Patterns,
     window: WindowSize,
+    pub governor: Governor,
+    pacing: FramePacing,
+    is_half_rate: bool,
+    /// миллисекунды, до которых видеокарта собирала шейдеры
+    compiled_at: f64,
+    gpu_watch: GpuWatch,
     last_frame_at: Option<f64>,
     wants_exit: bool,
     wants_full_screen: bool,
@@ -89,9 +99,25 @@ impl Game {
         let place = world.launch.place.unwrap_or_else(Player::usual_place);
         world.player.start(&place, &world.ground);
         steps::connect(&mut world, &mut stage);
-        let mut game =
-            Self { world, stage, post, frame, patterns, window, last_frame_at: None, wants_exit: false, wants_full_screen: false };
+        let now = world.platform.clock.now();
+        let mut game = Self {
+            governor: first_governor(&world, &stage, now),
+            world,
+            stage,
+            post,
+            frame,
+            patterns,
+            window,
+            pacing: FramePacing::default(),
+            is_half_rate: false,
+            compiled_at: now,
+            gpu_watch: GpuWatch::default(),
+            last_frame_at: None,
+            wants_exit: false,
+            wants_full_screen: false,
+        };
         game.resize(window);
+        game.with_governor(|governor, host| governor.start(host));
         game
     }
 
@@ -102,7 +128,6 @@ impl Game {
     /// Окно сменило размер или плотность точек.
     pub fn resize(&mut self, window: WindowSize) {
         self.window = window;
-        self.world.window = window;
         self.stage.scene.graphics.settings.pixel_ratio = window.pixel_ratio;
         let (width, height) = window.in_pixels();
         self.stage.renderer.set_window_size(width, height);
@@ -114,6 +139,7 @@ impl Game {
     }
 
     pub fn handle(&mut self, event: &InputEvent) {
+        self.pacing.touch(self.world.platform.clock.now());
         steps::handle(&mut self.world, &mut self.stage, event);
     }
 
@@ -128,38 +154,126 @@ impl Game {
         steps::left(&self.world, &self.stage) + self.patterns.left() + usize::from(self.stage.renderer.is_busy())
     }
 
-    /// Шаг мира и кадр. now: миллисекунды на часах игры.
-    pub fn frame(&mut self, now: f64) {
-        let dt = self.last_frame_at.map_or(0., |last| js::clamp((now - last) / 1000., 0., LONGEST_STEP));
+    /// Шаг мира и кадр. now: миллисекунды на часах игры. false: рисовать рано, вернуться чуть позже.
+    pub fn frame(&mut self, now: f64) -> bool {
+        let since = self.last_frame_at.map_or(0., |last| now - last);
+        if self.world.platform.is_mobile {
+            self.pacing.count_display_rate(now);
+        }
+        let scene = self.paced_scene();
+        if self.last_frame_at.is_some() && self.pacing.is_too_early(now, since, &scene) {
+            return false;
+        }
         self.last_frame_at = Some(now);
-        self.step(now, dt);
+        self.govern(now, since, &scene);
+        self.step(now, js::clamp(since / 1000., 0., LONGEST_STEP));
+        true
+    }
+
+    fn paced_scene(&self) -> PacedScene {
+        let (World { player, .. }, graphics) = (&self.world, &self.stage.scene.graphics);
+        PacedScene {
+            frame_limit: graphics.settings[Setting::FrameLimit],
+            is_half_rate: self.is_half_rate || graphics.is_weak_and_low(),
+            is_open: !self.world.is_veiled && !self.world.view.is_jumping,
+            is_map_open: self.world.is_map_open,
+            is_on_battery: self.world.platform.is_on_battery.load(Ordering::Relaxed),
+            pose: [player.x, player.y, player.eye_height, player.yaw, player.pitch],
+        }
+    }
+
+    /// Регулятор судит о прошлом кадре.
+    fn govern(&mut self, now: f64, since: f64, scene: &PacedScene) {
+        if self.stage.renderer.is_busy() {
+            self.compiled_at = now;
+        }
+        for (_, time) in self.gpu_watch.listen(&mut self.stage.renderer) {
+            self.governor.answered(time);
+        }
+        self.governor.is_on_battery = scene.is_on_battery;
+        let is_active = scene.is_open && scene.frame_limit > 0. && !scene.is_map_open && !self.pacing.is_idle();
+        self.with_governor(|governor, host| governor.step(since, is_active, now, host));
+    }
+
+    /// Пока город закрыт и готов, меряет видеокарту. true: открывать ещё рано.
+    pub fn probe(&mut self) -> bool {
+        let now = self.world.platform.clock.now();
+        self.with_governor(|governor, host| governor.probe(now, host))
+    }
+
+    fn with_governor<T>(&mut self, work: impl FnOnce(&mut Governor, &mut dyn Host) -> T) -> T {
+        let missing = steps::left(&self.world, &self.stage);
+        let Self { governor, world, stage, post, frame, patterns, window, pacing, is_half_rate, compiled_at, .. } = self;
+        let mut host = Controls {
+            is_compiling: stage.renderer.is_busy(),
+            missing,
+            patterns_left: patterns.left(),
+            is_90_hz: pacing.is_90_hz(),
+            compiled_at: *compiled_at,
+            world,
+            stage,
+            post,
+            frame,
+            window: *window,
+            is_half_rate,
+        };
+        work(governor, &mut host)
     }
 
     /// Кадр с заданным шагом: у съёмки время идёт ровно, сколько бы кадр ни рисовался.
     pub fn step(&mut self, now: f64, dt: f64) {
-        let Self { world, stage, post, frame, patterns, .. } = self;
+        let Self { world, stage, post, frame, patterns, governor, gpu_watch, .. } = self;
+        let clock = std::rc::Rc::clone(&world.platform.clock);
+        let started = clock.now();
         world.moment = Moment { now, seconds: now / 1000., dt };
+        steps::walk(world, stage, dt);
         let graphics = &stage.scene.graphics;
         let is_high = world.player.eye_height > 30.;
-        world.pacer.step(
-            dt,
-            now,
-            PacerState {
-                is_adaptive: graphics.requested == 0 && !world.is_veiled,
-                is_heavy_scene: is_high && !matches!(world.player.mode, PlayerMode::Roof | PlayerMode::Top | PlayerMode::Intro),
-                is_throttled: graphics.is_weak_and_low() || graphics.care.is_middling,
-            },
-        );
+        let state = PacerState {
+            is_adaptive: graphics.requested == 0 && !world.is_veiled,
+            is_heavy_scene: is_high && !matches!(world.player.mode, PlayerMode::Roof | PlayerMode::Top | PlayerMode::Intro),
+            is_throttled: graphics.is_weak_and_low() || graphics.care.is_middling,
+        };
+        world.pacer.step(dt, now, state);
         patterns.step(stage);
         world.patterns_left = patterns.left();
         steps::before_frame(world, stage, dt);
-        let clock = std::rc::Rc::clone(&world.platform.clock);
-        frame.draw(stage, post, world, if dt > 0. { dt } else { 0.016 }, || clock.now());
+        if !governor.is_skipping() {
+            gpu_watch.begin(&mut stage.renderer);
+            let began = clock.now();
+            frame.draw(stage, post, world, if dt > 0. { dt } else { 0.016 }, || clock.now());
+            governor.submitted(clock.now() - began);
+            gpu_watch.end(&mut stage.renderer);
+        }
         steps::after_frame(world, stage, dt);
-        stage.renderer.finish();
-        let work = self.world.platform.clock.now() - now;
-        self.world.pacer.work(work, now);
+        if !governor.is_skipping() {
+            stage.renderer.finish();
+        }
+        let ended = clock.now();
+        governor.worked(ended - started);
+        world.pacer.work(ended - started, ended);
         self.fulfil();
+    }
+
+    /// Ответы видеокарты с прошлого вызова: номер нарисованного кадра и миллисекунды. Их же слушает регулятор.
+    pub fn gpu_times(&mut self) -> Vec<(u64, f64)> {
+        std::mem::take(&mut self.gpu_watch.log)
+    }
+
+    /// Записывать ответы видеокарты для замера.
+    pub fn log_gpu_times(&mut self) {
+        self.gpu_watch.is_logging = true;
+    }
+
+    /// Сколько кадров нарисовано.
+    pub fn drawn(&self) -> u64 {
+        self.gpu_watch.drawn
+    }
+
+    /// Ждёт последних ответов видеокарты: замер окончен.
+    pub fn hear_gpu(&mut self) {
+        self.stage.renderer.finish();
+        self.gpu_watch.listen(&mut self.stage.renderer);
     }
 
     /// Открывает город: дальше сетки грузятся порциями, а улицы живут.
@@ -212,17 +326,15 @@ impl Game {
             None => storage.remove(QUALITY_KEY),
         }
         self.stage.scene.graphics.is_auto = level.is_none();
+        let now = self.world.platform.clock.now();
         if let Some(level) = level {
             self.stage.scene.graphics.settings.reset_for_level(level);
             self.save_settings();
-            self.apply_quality(level, None);
+            self.stage.scene.graphics.apply(level, None);
+            self.frame.change_quality(&mut self.stage, &mut self.post, self.window.width, self.window.height);
+            self.with_governor(|governor, host| governor.reset(now, host));
         }
-    }
-
-    /// Меняет уровень, не трогая выбор игрока.
-    pub fn apply_quality(&mut self, level: usize, resolution_scale: Option<f64>) {
-        self.stage.scene.graphics.apply(level, resolution_scale);
-        self.frame.change_quality(&mut self.stage, &mut self.post, self.window.width, self.window.height);
+        self.governor.set_auto(level.is_none(), now);
     }
 
     fn settings_changed(&mut self) {
@@ -255,6 +367,165 @@ impl Game {
 const QUALITY_KEY: &str = "spbgr";
 /// Настройки графики поверх уровня.
 const SETTINGS_KEY: &str = "spbgs";
+/// Уровень, на котором регулятор остановился в прошлый раз.
+const AUTO_LEVEL_KEY: &str = "spbau";
+
+/// Сколько кадров ждут ответа видеокарты. Дальше она, видно, не ответит.
+const MOST_QUESTIONS: usize = 60;
+
+/// Спрашивает видеокарту о каждом кадре.
+#[derive(Default)]
+struct GpuWatch {
+    drawn: u64,
+    waiting: VecDeque<(u64, Question)>,
+    is_logging: bool,
+    log: Vec<(u64, f64)>,
+}
+
+impl GpuWatch {
+    fn begin(&mut self, renderer: &mut Renderer) {
+        self.drawn += 1;
+        if renderer.has_timer() {
+            self.waiting.push_back((self.drawn, renderer.begin_time()));
+            if self.waiting.len() > MOST_QUESTIONS {
+                self.waiting.pop_front();
+            }
+        }
+    }
+
+    fn end(&self, renderer: &mut Renderer) {
+        if renderer.has_timer() {
+            renderer.end_time();
+        }
+    }
+
+    fn listen(&mut self, renderer: &mut Renderer) -> Vec<(u64, f64)> {
+        let mut answers = vec![];
+        while let Some((frame, question)) = self.waiting.front() {
+            let Some(time) = renderer.time(question) else { break };
+            answers.push((*frame, time));
+            self.waiting.pop_front();
+        }
+        if self.is_logging {
+            self.log.extend(&answers);
+        }
+        answers
+    }
+}
+
+/// Рычаги регулятора: прямо к сцене и кадру.
+struct Controls<'a> {
+    world: &'a mut World,
+    stage: &'a mut Stage,
+    post: &'a mut PostPipeline,
+    frame: &'a mut Frame,
+    window: WindowSize,
+    is_half_rate: &'a mut bool,
+    is_compiling: bool,
+    missing: usize,
+    patterns_left: usize,
+    is_90_hz: bool,
+    compiled_at: f64,
+}
+
+impl Controls<'_> {
+    fn fit(&mut self) {
+        self.frame.resize(self.stage, self.post, self.window.width, self.window.height);
+    }
+}
+
+impl Host for Controls<'_> {
+    fn level(&self) -> usize {
+        self.stage.scene.graphics.requested
+    }
+
+    fn pixel_ratio(&self) -> f64 {
+        self.window.pixel_ratio
+    }
+
+    fn sharpness_of(&self, level: usize) -> f64 {
+        self.stage.scene.graphics.settings.preset(Setting::Resolution, level)
+    }
+
+    fn is_sharpness_chosen(&self) -> bool {
+        self.stage.scene.graphics.settings.is_chosen(Setting::Resolution)
+    }
+
+    fn is_weak(&self) -> bool {
+        self.stage.scene.graphics.is_weak_and_low()
+    }
+
+    fn is_ready(&self) -> bool {
+        !self.is_compiling && !self.world.view.is_jumping
+    }
+
+    fn is_busy(&self) -> bool {
+        !self.is_ready() || self.world.player.mode == PlayerMode::Sub
+    }
+
+    fn is_building(&self) -> bool {
+        self.missing > 0
+    }
+
+    fn is_queued(&self) -> bool {
+        self.is_compiling || (self.world.platform.is_mobile && self.level() == 0 && self.patterns_left > 0)
+    }
+
+    fn is_loading(&self) -> bool {
+        self.missing > 0
+    }
+
+    fn is_calm(&self) -> bool {
+        self.world.moment.now - self.compiled_at > QUIET
+    }
+
+    fn is_90_hz(&self) -> bool {
+        self.is_90_hz
+    }
+
+    fn set_level(&mut self, level: usize, scale: f64) {
+        self.stage.scene.graphics.apply(level, Some(scale));
+        self.frame.change_quality(self.stage, self.post, self.window.width, self.window.height);
+    }
+
+    fn set_scale(&mut self, scale: f64) {
+        self.stage.scene.graphics.resolution_scale = scale;
+        self.fit();
+    }
+
+    fn set_economy(&mut self, economy: u8) {
+        self.stage.scene.graphics.economy = if self.is_weak() { 2 } else { economy };
+        self.fit();
+    }
+
+    fn set_half_rate(&mut self, is_half: bool) {
+        *self.is_half_rate = is_half;
+    }
+
+    /// Стены тут сразу полные: готовить к новому уровню нечего.
+    fn prepare(&mut self, _: usize) {}
+
+    fn remember_level(&mut self, level: usize) {
+        self.world.platform.storage.set(AUTO_LEVEL_KEY, &level.to_string());
+    }
+}
+
+/// Столько миллисекунд после сборки шейдеров смена размера картинки ещё заметна.
+const QUIET: f64 = 800.;
+
+fn first_governor(world: &World, stage: &Stage, now: f64) -> Governor {
+    let (platform, graphics) = (&world.platform, &stage.scene.graphics);
+    let setup = governor::Setup {
+        is_mobile: platform.is_mobile,
+        has_timer: stage.renderer.has_timer(),
+        is_auto: graphics.is_auto,
+        is_fixed: world.launch.is_quality_fixed,
+        is_apple_desktop: graphics.device.is_apple_desktop,
+        remembered_level: platform.storage.get(AUTO_LEVEL_KEY).and_then(|level| level.parse().ok()),
+        screen_rate: platform.screen_rate,
+    };
+    Governor::new(setup, now)
+}
 
 fn first_graphics(device: Device, platform: &Platform, launch: &LaunchOptions, pixel_ratio: f64) -> Graphics {
     let storage = &platform.storage;
