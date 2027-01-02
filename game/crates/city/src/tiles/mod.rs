@@ -1,0 +1,19 @@
+//! Основа плиток: город, разложенный по плиткам, и сборщик сетки.
+
+mod exclusions;
+mod grid;
+mod junctions;
+mod lots;
+mod mesh;
+mod obstacle_cells;
+mod plan;
+mod street_roads;
+
+pub use exclusions::{MASK_CLEARINGS, SKIPPED_BRIDGES, TREE_CLEARINGS, YARD_CLEARINGS};
+pub use grid::{TileIndex, Tiled, bounds_of};
+pub use junctions::Junctions;
+pub use lots::{ParkingSpot, PathStrip, PowerWire, TileLot, is_sleeping_district, parking_spots};
+pub use mesh::{StreetSplit, TileMesh, TileMeshBuilder, Wall};
+pub use obstacle_cells::obstacle_cells;
+pub use plan::{CityPlan, GroundArea, Surroundings, ViewCorridor, tile_origin};
+pub use street_roads::{NearRoad, RoadSegment, nearest_road, road_segments};

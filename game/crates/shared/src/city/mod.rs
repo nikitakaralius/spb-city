@@ -29,7 +29,7 @@ pub use embankments::{RAILWAY_BRIDGE_LINE, RailwayBridgeSpan, has_embankment_sta
 pub use fountains::{Basin, Fountain, Jet, extra_jets, fountains};
 pub use grid::{CITY_MIN_X, CITY_MIN_Y, TILE_COLUMNS, TILE_COUNT, TILE_ROWS, TILE_SIZE, hash01, project_lon_lat, tile_index_at};
 pub use layers::{GreenPolygon, Path, PointOfInterest, StreetNode, WaterLine, WaterPolygon};
-pub use letters::LetterStream;
+pub use letters::{LetterStream, decode_base64};
 pub use pack::BadPack;
 pub use piers::{is_pier_excluded, is_troitsky_bridge};
 pub use road_fixes::is_on_extra_deck;

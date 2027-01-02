@@ -45,7 +45,7 @@ impl<'a> LetterStream<'a> {
 }
 
 /// Обычный base64.
-pub(super) fn decode_base64(text: &str) -> Vec<u8> {
+pub fn decode_base64(text: &str) -> Vec<u8> {
     let letters: Vec<u8> = text.trim_end_matches('=').bytes().collect();
     let bytes = letters.chunks(4).flat_map(|group| {
         let bits = group.iter().enumerate().fold(0u32, |bits, (i, &letter)| bits | u32::from(digit_of(letter)) << (18 - 6 * i));
