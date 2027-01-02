@@ -1,5 +1,6 @@
 //! `cargo run -p app --example panels -- <папка> [часть имени]`: снимки всех панелей экрана.
 
+mod fight;
 mod gallery;
 mod hud;
 mod map;
@@ -14,5 +15,6 @@ fn main() {
     let mut gallery = Gallery::open(folder.into());
     hud::shoot(&mut gallery, &wanted);
     map::shoot(&mut gallery, &wanted);
+    fight::shoot(&mut gallery, &wanted);
     menu::shoot(&mut gallery, &wanted);
 }
