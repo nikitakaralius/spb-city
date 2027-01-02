@@ -26,6 +26,11 @@ import { beginReload, createTrigger, pull, release, step as stepTrigger, take } 
 import { toClip } from '../../client/src/shared/clip.ts';
 import { createRandom } from '../../client/tests/support/world.ts';
 import { createDice, createDigest } from './lib/digest.ts';
+import { createCrates } from '../../client/src/weapon/crates.ts';
+import { armsIn, BATTLE, CITY, keyOf } from '../../client/src/weapon/crates/grid.ts';
+import { packGuns } from '../../client/scripts/gun-models.ts';
+import { createWeaponModels } from '../../client/src/weapon/models.ts';
+import { buildBag } from '../../client/src/weapon/models/bag.ts';
 import type { TriggerEvent } from '../../client/src/weapon/trigger.ts';
 import type { WeaponName } from '../../client/src/weapon/catalog.ts';
 import type { Plan, Reload } from '../../client/src/weapon/reload/plan.ts';
@@ -353,6 +358,55 @@ record('air', 'quads', (digest) => {
     digest.numbers(tracerQuads({ from: vector(dice, 60), to: vector(dice, 90), age: dice.between(0, 0.12) }, (point) => toClip(camera, point), 1.5));
   }
 });
+
+const gunModels = createWeaponModels(JSON.parse(packGuns(new URL('../../client/models/', import.meta.url))));
+for (const [name, mesh] of Object.entries(gunModels.crates(['pistol', 'rifle', 'medkit', 'module']))) record('models', `crate-${name}`, (digest) => digest.numbers(mesh()));
+for (const open of [false, true]) record('models', `bag-${open}`, (digest) => digest.numbers(buildBag({ open })));
+for (const [name, picture] of Object.entries(gunModels.pictures()))
+  record('models', `picture-${name}`, (digest) => {
+    const { mesh, behind } = picture();
+    digest.numbers(mesh).number(Number(Boolean(behind)));
+  });
+for (const name of NAMES)
+  record('models', `gun-${name}`, (digest) => {
+    for (const [part, mesh] of Object.entries(gunModels.parts(name)).sort(([a], [b]) => (a < b ? -1 : 1))) digest.text(part).numbers(mesh);
+  });
+
+const FINDS_LIST = Object.keys(FINDS);
+/** Город, в котором часть мест занята, часть далеко от улиц. */
+const streets = (player: { x: number; y: number }) => ({
+  player,
+  freeAt: (x: number, y: number) => (Math.sin(x * 0.3) > 0.8 ? null : [x + Math.sin(y) * 4, y + Math.cos(x) * 4]),
+  streetAt: (x: number, y: number) => Math.sin(x * 0.02 + y * 0.03) > -0.3,
+  ground: (x: number, y: number) => (Math.sin(y) > 0.9 ? null : Math.sin(x * 0.01)),
+});
+for (const battle of [false, true])
+  record('crates', battle ? 'battle' : 'city', (digest) => {
+    const dice = createDice(91);
+    const player = { x: 0, y: 0 };
+    const game = streets(player);
+    const grid = battle ? BATTLE : CITY;
+    const crates = createCrates(game as never, {}, { battle });
+    const packOf = () => ({ weapons: NAMES.filter(() => dice.below(12) === 0), kits: dice.below(3), modules: FINDS_LIST.filter(() => dice.below(12) === 0) });
+    for (let i = 0; i < 3000; i++) {
+      if (dice.below(10) === 0) [player.x, player.y] = [player.x + dice.between(-60, 90), player.y + dice.between(-90, 60)];
+      if (dice.below(700) === 0) crates.reset();
+      if (dice.below(300) === 0) crates.settle();
+      if (battle && dice.below(200) === 0)
+        crates.fill(grid.cellsAround(player.x, player.y, 6).filter(() => dice.below(3) > 0).map(({ column, row }, number) => ({ number, cell: { column, row }, pack: packOf() })) as never);
+      if (battle && dice.below(3) === 0) digest.number(Number(crates.lift(dice.below(150), packOf() as never, dice.below(3) === 0 ? NAMES[dice.below(NAMES.length)] : 'empty')));
+      if (!battle && dice.below(4) === 0 && crates.all().length) crates.open(crates.all()[dice.below(crates.all().length)], dice.between(0, 900));
+      crates.step(i * 16);
+      if (i % 5) continue;
+      for (const crate of crates.all()) {
+        digest.text(keyOf(crate)).text(crate.weapon).numbers([crate.x, crate.y, crate.height, crate.yaw]);
+        if ('pack' in crate) digest.number((crate as never as { number: number }).number).text(JSON.stringify(crate.pack));
+      }
+      const some = crates.get(dice.below(100));
+      digest.text(some ? keyOf(some) : '');
+    }
+    for (const cell of grid.cellsAround(0, 0, 20)) digest.text(armsIn(cell)).text(keyOf(cell));
+  });
 
 const folder = new URL('../crates/play/tests/weapon/', import.meta.url);
 mkdirSync(folder, { recursive: true });
