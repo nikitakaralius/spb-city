@@ -8,7 +8,9 @@ use shared::city::{City, Road};
 use shared::js::{self, max, min};
 use shared::math::length2;
 use shared::random::Random;
-use shared::traffic::{CityUsage, road_mid_point};
+use shared::traffic::{CityUsage, TileUsage, road_mid_point};
+
+use crate::people::crowd::person::YardPath;
 
 use super::lanes::lanes_per_direction;
 
@@ -60,15 +62,20 @@ struct Activity {
     industrial: f64,
 }
 
+fn busyness(mix: &TileUsage) -> f64 {
+    max(0.035, min(1.0, mix.density / 1.5)) * (0.62 + 0.38 * min(1.0, mix.center * 1.25)) * (1.0 - 0.86 * min(1.0, mix.industrial * 1.5))
+}
+
 /// Оживлённость улиц, считается один раз на дорогу.
 pub struct StreetActivity {
     usage: CityUsage,
     roads: HashMap<usize, Activity>,
+    yards: HashMap<u64, f64>,
 }
 
 impl StreetActivity {
     pub fn new(city: &City) -> Self {
-        Self { usage: CityUsage::new(city), roads: HashMap::new() }
+        Self { usage: CityUsage::new(city), roads: HashMap::new(), yards: HashMap::new() }
     }
 
     fn of(&mut self, city: &City, road: &Road) -> Activity {
@@ -78,9 +85,7 @@ impl StreetActivity {
             let name = road.name_index.checked_sub(1).map_or("", |index| &city.names[index]);
             let mix = usage.around(x, y);
             Activity {
-                busyness: max(0.035, min(1.0, mix.density / 1.5))
-                    * (0.62 + 0.38 * min(1.0, mix.center * 1.25))
-                    * (1.0 - 0.86 * min(1.0, mix.industrial * 1.5)),
+                busyness: busyness(&mix),
                 boost: BUSY_STREETS.iter().find(|(street, _)| *street == name).map_or(1.0, |(_, boost)| *boost),
                 embankment: if name.to_lowercase().contains("набережная") { 0.42 } else { 1.0 },
                 industrial: mix.industrial,
@@ -95,6 +100,18 @@ impl StreetActivity {
         (lanes / METERS_PER_CAR[usize::from(road.class)])
             * (0.55 + 0.45 * min(1.0, activity.busyness * 1.3))
             * (1.0 - 0.5 * min(1.0, activity.industrial * 1.4))
+    }
+
+    /// Прохожих на метр дорожки двора. Помнит её по номеру.
+    pub fn yard_weight(&mut self, yard: &YardPath) -> f64 {
+        if let Some(weight) = self.yards.get(&yard.number) {
+            return *weight;
+        }
+        let [x, y] = road_mid_point(&yard.road);
+        let mix = self.usage.around(x, y);
+        let weight = (2.0 / METERS_PER_WALKER[4]) * max(0.2, min(0.34, busyness(&mix)));
+        self.yards.insert(yard.number, weight);
+        weight
     }
 
     /// Прохожих на метр дороги.
@@ -140,11 +157,19 @@ pub struct SpawnSpot {
 pub struct SpawnField {
     pub total: f64,
     pieces: Vec<SpawnPiece>,
+    /// Дворы вокруг и номер первого из них: он идёт за последней дорогой города.
+    yards: Vec<Arc<YardPath>>,
+    first_yard: usize,
 }
 
 impl SpawnField {
     pub fn piece_count(&self) -> usize {
         self.pieces.len()
+    }
+
+    /// Дорожка двора с этим номером; пусто: это дорога города.
+    pub fn yard(&self, road: usize) -> Option<&Arc<YardPath>> {
+        self.yards.get(road.checked_sub(self.first_yard)?)
     }
 
     pub fn pick(&self, random: &mut dyn Random) -> Option<SpawnSpot> {
@@ -204,24 +229,43 @@ impl SpawnSampler {
         roads: &Arc<[usize]>,
         center: [f64; 2],
         clock: &mut dyn FnMut() -> f64,
+        weight: impl FnMut(&Road) -> f64,
+    ) {
+        self.step_with_yards(dt, city, (roads, &[]), center, clock, weight, |_| 0.0);
+    }
+
+    /// То же, где появляются и во дворах.
+    #[expect(clippy::too_many_arguments, reason = "у дорог и дворов свои списки и веса")]
+    pub fn step_with_yards(
+        &mut self,
+        dt: f64,
+        city: &City,
+        (roads, yards): (&Arc<[usize]>, &[Arc<YardPath>]),
+        center: [f64; 2],
+        clock: &mut dyn FnMut() -> f64,
         mut weight: impl FnMut(&Road) -> f64,
+        mut yard_weight: impl FnMut(&YardPath) -> f64,
     ) {
         if self.job.is_none() {
             self.timer -= dt;
             if self.timer < 0.0 || self.current.is_none() {
                 self.timer = 1.0;
-                self.job = Some(SpawnJob { roads: roads.clone(), next: 0, center, field: SpawnField::default() });
+                let field = SpawnField { yards: yards.to_vec(), first_yard: city.roads.len(), ..SpawnField::default() };
+                self.job = Some(SpawnJob { roads: roads.clone(), next: 0, center, field });
             }
         }
         let started = clock();
         while let Some(job) = &mut self.job
             && clock() - started < SAMPLER_BUDGET
         {
-            if let Some(&road) = job.roads.get(job.next) {
-                let road = &city.roads[road];
-                job.next += 1;
-                let weight = weight(road);
-                job.add_road(road, weight, self.radius, self.near_radius);
+            let next = job.next;
+            job.next += 1;
+            if let Some(&index) = job.roads.get(next) {
+                let road = &city.roads[index];
+                job.add_road(road, index, weight(road), self.radius, self.near_radius);
+            } else if let Some(yard) = job.field.yards.get(next - job.roads.len()).cloned() {
+                let index = city.roads.len() + next - job.roads.len();
+                job.add_road(&yard.road, index, yard_weight(&yard), self.radius, self.near_radius);
             } else {
                 self.current = self.job.take().map(|job| job.field);
             }
@@ -230,7 +274,7 @@ impl SpawnSampler {
 }
 
 impl SpawnJob {
-    fn add_road(&mut self, road: &Road, weight: f64, radius: f64, near_radius: Option<f64>) {
+    fn add_road(&mut self, road: &Road, index: usize, weight: f64, radius: f64, near_radius: Option<f64>) {
         if weight == 0.0 {
             return;
         }
@@ -251,7 +295,7 @@ impl SpawnJob {
                 let nearness = near_radius.map_or(1.0, |near| if distance_squared < near * near { 1.7 } else { 0.42 });
                 self.field.total += (length / pieces) * weight * nearness;
                 self.field.pieces.push(SpawnPiece {
-                    road: road.index,
+                    road: index,
                     segment: segment - 1,
                     total: self.field.total,
                     along: (length * k) / pieces,

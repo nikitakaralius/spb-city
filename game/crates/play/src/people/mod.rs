@@ -57,6 +57,21 @@ pub struct Street<'a> {
     pub random: &'a mut dyn Random,
 }
 
+/// Улица глазами пули: кто где стоит.
+pub struct Seen<'a> {
+    pub ground: &'a dyn Terrain,
+    pub people: &'a People,
+    pub crowd: &'a [PersonId],
+    pub stage: &'a Stage,
+    pub guests: &'a [Target],
+}
+
+impl Street<'_> {
+    pub fn seen(&self) -> Seen<'_> {
+        Seen { ground: &*self.world, people: self.people, crowd: self.crowd, stage: self.stage, guests: self.guests }
+    }
+}
+
 /// Второе попадание так скоро после первого: тот же выстрел дробью, крови не прибавляет.
 const VOLLEY: f64 = 0.05;
 

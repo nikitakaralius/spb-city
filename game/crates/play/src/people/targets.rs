@@ -1,11 +1,11 @@
 use shared::js::min;
 use world::people::crowd::person::PersonId;
-use world::people::stage::{Stage, StagePersonId};
+use world::people::stage::StagePersonId;
 
 use super::bodies::Fallen;
 use super::hits::{Cylinder, hit_capsule, hit_cylinder};
 use super::man::is_child;
-use super::{Street, TownPeople};
+use super::{Seen, Street, TownPeople};
 use crate::shots;
 
 /// Житель города: прохожий из толпы или полицейский с площадки.
@@ -105,7 +105,7 @@ fn standing(man: Man, body: Cylinder) -> Target {
 }
 
 impl TownPeople {
-    fn walkers(&self, street: &Street<'_>) -> Vec<Target> {
+    fn walkers(&self, street: &Seen<'_>) -> Vec<Target> {
         let in_crowd = street.crowd.iter().filter(|&&id| !self.fallen.contains_key(&Man::Walker(id)));
         in_crowd
             .filter_map(|&id| {
@@ -117,8 +117,8 @@ impl TownPeople {
             .collect()
     }
 
-    fn cops(&self, street: &Street<'_>) -> Vec<Target> {
-        let stage: &Stage = street.stage;
+    fn cops(&self, street: &Seen<'_>) -> Vec<Target> {
+        let Seen { stage, .. } = street;
         if !stage.is_ready() {
             return Vec::new();
         }
@@ -132,8 +132,8 @@ impl TownPeople {
             }
             let [x, y] = stage.world(figure.x, figure.z);
             let base = stage.base();
-            let under_stage = street.world.ground(x, y, Some(base)).unwrap_or(base) - base;
-            let bottom = street.world.ground(x, y, Some(0.0)).unwrap_or(0.0) - under_stage + figure.y;
+            let under_stage = street.ground.ground(x, y, Some(base)).unwrap_or(base) - base;
+            let bottom = street.ground.ground(x, y, Some(0.0)).unwrap_or(0.0) - under_stage + figure.y;
             let height = 1.84 * figure.height_scale + min(0.0, man.pose.dy.unwrap_or(0.0));
             Some(standing(id, Cylinder { x, z: -y, bottom, height, radius: BODY_RADIUS }))
         })
@@ -141,7 +141,7 @@ impl TownPeople {
     }
 
     /// Все, кто рядом с этим местом сцены стоит на ногах.
-    pub fn nearby(&self, street: &Street<'_>, at: [f64; 3]) -> Vec<Target> {
+    pub fn nearby(&self, street: &Seen<'_>, at: [f64; 3]) -> Vec<Target> {
         let mut targets = self.walkers(street);
         let [x, y] = street.stage.place();
         if shared::js::hypot(&[x - at[0], y + at[2]]) < STAGE_FAR {
@@ -153,11 +153,11 @@ impl TownPeople {
     /// Стоящий полицейский с площадки.
     pub(super) fn find_cop(&self, street: &Street<'_>, slot: usize) -> Option<Target> {
         let id = Who::Man(Man::Cop(street.stage.person_id(slot)));
-        self.cops(street).into_iter().find(|target| target.who == id)
+        self.cops(&street.seen()).into_iter().find(|target| target.who == id)
     }
 
     /// Первый на луче не дальше `limit` и расстояние до него: прохожие, полицейские, другие игроки и упавшие.
-    pub fn trace(&self, street: &Street<'_>, from: [f64; 3], dir: [f64; 3], limit: f64) -> Option<(Target, f64)> {
+    pub fn trace(&self, street: &Seen<'_>, from: [f64; 3], dir: [f64; 3], limit: f64) -> Option<(Target, f64)> {
         let mut best: Option<(Target, f64)> = None;
         let mut consider = |distance: Option<f64>, target: Target| {
             if let Some(distance) = distance.filter(|&distance| distance < best.map_or(limit, |(_, nearest)| nearest)) {

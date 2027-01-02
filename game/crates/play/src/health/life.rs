@@ -60,6 +60,11 @@ impl Life {
         self.dead > 0.0
     }
 
+    /// Сколько секунд осталось лежать, ноль у живого.
+    pub fn dead_time(&self) -> f64 {
+        self.dead
+    }
+
     pub fn is_out(&self) -> bool {
         self.is_out
     }

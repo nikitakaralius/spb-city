@@ -6,7 +6,7 @@ use crate::frame_view::{FrameView, PlayerMode};
 use crate::landmarks::{Landmark, LandmarkShape};
 use crate::mirror::{MirrorMemory, MirrorPlan, cut_by_water};
 use crate::pass::Pass;
-use crate::post::{Exposure, ExposureClock, Grade, Lens, PostPipeline, VehicleBox, VehicleTrack, exposure_key};
+use crate::post::{Exposure, ExposureClock, Grade, Lens, PostPipeline, VehicleBox, VehicleTrack, WalkerTrack, exposure_key};
 use crate::scene::Scene;
 use crate::screen_pass::ScreenPass;
 use crate::settings::Setting;
@@ -68,6 +68,9 @@ pub trait FrameWorld {
 
     /// Видимость плиток, деревья, фонари, машина и катер игрока.
     fn update(&mut self, stage: &mut Stage, view: &FrameView, camera: &Camera, dt: f64);
+
+    /// Кладёт в сцену людей. `track` отвечает номером сдвига идущего для сглаживания.
+    fn show_figures(&mut self, _stage: &mut Stage, _track: &mut dyn FnMut(&mut WalkerTrack, Vec3) -> usize) {}
 
     /// Следы на воде, брызги, поле волн.
     fn step_water(&mut self, _stage: &mut Stage, _view: &FrameView, _camera: &Camera, _dt: f64) {}
@@ -195,6 +198,7 @@ impl Frame {
         }
         let pose = self.aim_camera(stage, world, &view, dt);
         world.update(stage, &view, &self.camera, dt);
+        world.show_figures(stage, &mut |track, place| post.track_walker(track, place));
         let Scene { store, meshes, tiles, .. } = &mut stage.scene;
         meshes.schedule_uploads(store, view.is_jumping || view.is_veiled);
         tiles.settle(|mesh| meshes.get(mesh).map(|mesh| mesh.is_uploaded));

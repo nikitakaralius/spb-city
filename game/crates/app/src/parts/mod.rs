@@ -1,5 +1,6 @@
 pub mod battle;
 pub mod car;
+pub mod field;
 pub mod net;
 pub mod outdoors;
 pub mod people;

@@ -7,9 +7,10 @@ use canvas::Studio;
 use render::camera::Camera;
 use render::camera_rig::CameraPose;
 use render::frame_view::FrameView;
-use render::post::PostPipeline;
+use render::post::{PostPipeline, WalkerTrack};
 use render::stage::Stage;
 use shared::city::City;
+use shared::math::Vec3;
 use shared::random::SeededRandom;
 use std::sync::Arc;
 use world::office::Office;
@@ -26,6 +27,9 @@ pub struct Setup<'a> {
     pub window: WindowSize,
     pub random: &'a mut SeededRandom,
 }
+
+/// Человек и его место в сцене; ответ: номер его сдвига, 0 у стоящего.
+pub type TrackWalker<'a> = &'a mut dyn FnMut(&mut WalkerTrack, Vec3) -> usize;
 
 /// Места кадра, в которые часть может встать. Порядок частей в каждом месте записан в `steps.rs`.
 pub trait Part {
@@ -57,6 +61,9 @@ pub trait Part {
 
     /// Кладёт своё в сцену: камера уже стоит.
     fn show(_world: &mut World, _stage: &mut Stage, _view: &FrameView, _camera: &Camera, _dt: f64) {}
+
+    /// Кладёт в сцену людей. `track` отвечает номером сдвига идущего для сглаживания.
+    fn show_figures(_world: &mut World, _stage: &mut Stage, _track: TrackWalker<'_>) {}
 
     /// Перед самой сценой: камера уже дрогнула на долю точки.
     fn show_last(_world: &mut World, _stage: &mut Stage) {}

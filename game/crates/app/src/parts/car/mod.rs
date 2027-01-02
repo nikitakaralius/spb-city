@@ -3,6 +3,8 @@ mod panel;
 
 use crate::input::InputEvent;
 use crate::part::{Part, Setup};
+use crate::parts::field::fork;
+use crate::parts::people::Crossing;
 use crate::parts::player::Player;
 use crate::world::World;
 use look::CarLooks;
@@ -99,11 +101,16 @@ struct Seat<'a> {
     crash: &'a mut Crash,
     crew: &'a Crew,
     look: DriverLook,
+    /// прохожие на пути машин
+    people: Crossing<'a>,
 }
 
 /// Даёт машине улицу. Взгляд водителя и взгляд игрока одно и то же.
 fn on_street<T>(world: &mut World, act: impl FnOnce(&mut Seat<'_>, &mut CarStreet<'_>, &mut dyn shared::random::Random) -> T) -> T {
-    let World { car, streets, ground, player, outdoors, random, .. } = world;
+    let World { car, streets, ground, player, outdoors, random, people, props, .. } = world;
+    let mut own_random = fork(random);
+    let viewer = [player.x, player.y, player.yaw];
+    let people = Crossing::new(people, ground, outdoors.flood.water_level(), &mut props.particles.cloud, viewer, &mut own_random);
     let Car { vehicle, boarding, crash, crew, tiles, obstacles, .. } = car;
     let mut street = CarStreet {
         ground,
@@ -119,7 +126,7 @@ fn on_street<T>(world: &mut World, act: impl FnOnce(&mut Seat<'_>, &mut CarStree
         own_parked: vehicle.own.parked,
         blows: None,
     };
-    let mut seat = Seat { vehicle, boarding, crash, crew, look: DriverLook { yaw: player.yaw, pitch: player.pitch } };
+    let mut seat = Seat { vehicle, boarding, crash, crew, look: DriverLook { yaw: player.yaw, pitch: player.pitch }, people };
     let answer = act(&mut seat, &mut street, random);
     (player.yaw, player.pitch) = (seat.look.yaw, seat.look.pitch);
     answer
@@ -206,7 +213,7 @@ fn drive(world: &mut World, stage: &Stage, dt: f64) {
     let road = RoadGrip { wet: shared.wet.number(), winter: shared.winter.number() };
     let time = world.moment.seconds;
     let news = on_street(world, |seat, street, random| {
-        let mut ride = Ride { crash: seat.crash, people: None, road, time, random };
+        let mut ride = Ride { crash: seat.crash, people: Some(&mut seat.people), road, time, random };
         seat.vehicle.step(street, &mut seat.look, controls, &mut ride, dt)
     });
     let World { car, player, props, random, .. } = world;
@@ -224,7 +231,7 @@ fn step_crash(world: &mut World, stage: &Stage) {
     let shared = &stage.scene.shared;
     let road = RoadGrip { wet: shared.wet.number(), winter: shared.winter.number() };
     let moment = CrashMoment { now: world.moment.now, player: [world.player.x, world.player.y], road };
-    on_street(world, |seat, street, random| seat.crash.step(street, None, &moment, random));
+    on_street(world, |seat, street, random| seat.crash.step(street, Some(&mut seat.people), &moment, random));
     let World { car, town, props, random, .. } = world;
     for spot in car.tiles.take_hidden() {
         town.around.hide_parked(spot);

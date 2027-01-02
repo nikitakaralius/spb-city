@@ -15,7 +15,7 @@ pub use guns::build_gun;
 pub use mesh::{Bar, Mesh, MeshBuilder, MeshParts, Rgb, Vertex};
 pub use modules::{module_mesh, some_modules};
 pub use packed::{GunModel, GunModels, Packed, SCALE};
-pub use source::{ModelError, pack_guns};
+pub use source::{GunAssembly, ModelError, pack_guns};
 
 use crate::weapon::crates::CrateKind;
 use crate::weapon::modules::{find_options, rack, standard_magazine, standard_parts};

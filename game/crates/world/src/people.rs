@@ -15,5 +15,6 @@ pub mod sitters;
 pub mod skeleton;
 pub mod stage;
 pub mod street;
+pub mod town_street;
 pub mod tram_passengers;
 pub mod walkers;

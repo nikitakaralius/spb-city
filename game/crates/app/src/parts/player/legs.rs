@@ -1,7 +1,6 @@
 //! Ноги игрока: между ходьбой мира и силами, подкатом, крюком, здоровьем и оружием.
 
 use super::around::Blocks;
-use crate::parts::weapon::Weapon;
 use play::health::feet::{self, Feet, FeetWorld, Ground};
 use play::health::{Health, PlayerBody, Scene, stride};
 use play::shots::{self, Hit, Trace};
@@ -41,8 +40,6 @@ pub trait Hands {
         is_wanted
     }
 }
-
-impl Hands for Weapon {}
 
 /// Тело для правил здоровья и ног.
 pub fn body_of(player: &Player, feet: &Feet) -> PlayerBody {

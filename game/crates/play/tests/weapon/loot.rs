@@ -475,7 +475,7 @@ fn battle_map_useless_crate_is_not_shown() {
     // Arrange
     let mut rig = battle_with_crates(&[Pack::of_module(Find::Dot), Pack::of_module(Find::Dot)]);
     let here = [rig.player.look.x, rig.player.look.y];
-    let before = rig.gun.map_finds(here, 0.0, 1.0, 200.0);
+    let before = rig.gun.finds_on_map(here).places(0.0, 1.0, 200.0);
 
     // Act
     take(&mut rig);
@@ -483,7 +483,7 @@ fn battle_map_useless_crate_is_not_shown() {
 
     // Assert
     assert_eq!(before.iter().map(|(kind, _)| *kind).collect::<Vec<_>>(), [Some(CrateKind::Module); 2]);
-    assert!(rig.gun.map_finds(here, 0.0, 1.0, 200.0).is_empty());
+    assert!(rig.gun.finds_on_map(here).places(0.0, 1.0, 200.0).is_empty());
 }
 
 #[test]
@@ -543,7 +543,7 @@ fn battle_mark_and_map_reach_only_near_finds() {
 
         // Assert
         assert_eq!(rig.gun.hud.mark.is_some(), is_marked);
-        assert_eq!(rig.gun.map_finds([0.0, 0.0], 0.0, 1.0, 130.0).len(), 1);
+        assert_eq!(rig.gun.finds_on_map([0.0, 0.0]).places(0.0, 1.0, 130.0).len(), 1);
     }
 }
 

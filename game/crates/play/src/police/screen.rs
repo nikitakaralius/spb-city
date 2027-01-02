@@ -126,15 +126,29 @@ pub struct PoliceMark {
     pub turn: Option<f64>,
 }
 
+/// Где сейчас полиция вокруг игрока: место в городе и курс у машины.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PoliceOnMap {
+    player: [f64; 3],
+    places: Vec<([f64; 2], Option<f64>)>,
+}
+
+impl PoliceOnMap {
+    /// Отметки в точках от середины карты. Далёкие прижаты к краю.
+    pub fn marks(&self, scale: f64, edge: f64) -> Vec<PoliceMark> {
+        let [x, y, yaw] = self.player;
+        let map = MapPlace::new([x, y], yaw, scale, edge);
+        self.places.iter().map(|&(at, turn)| PoliceMark { at: map.place(at), turn: turn.map(|turn| turn - yaw) }).collect()
+    }
+}
+
 impl super::Police {
-    /// Полиция на карте вокруг игрока. Далёкие прижаты к краю карты.
-    pub fn map_marks(&self, beat: &Beat, scale: f64, edge: f64) -> Vec<PoliceMark> {
-        let map = MapPlace::new([beat.player.x, beat.player.y], beat.player.yaw, scale, edge);
-        let cops = self.patrol.alive().map(|cop| PoliceMark { at: map.place(cop.place()), turn: None });
+    pub fn on_map(&self, beat: &Beat) -> PoliceOnMap {
+        let cops = self.patrol.alive().map(|cop| (cop.place(), None));
         let cars = self.chase.units().iter().filter_map(|unit| {
             let car = beat.world.car(unit.car)?;
-            Some(PoliceMark { at: map.place(car.place()), turn: Some(car.motion.yaw - beat.player.yaw) })
+            Some((car.place(), Some(car.motion.yaw)))
         });
-        cops.chain(cars).collect()
+        PoliceOnMap { player: [beat.player.x, beat.player.y, beat.player.yaw], places: cops.chain(cars).collect() }
     }
 }

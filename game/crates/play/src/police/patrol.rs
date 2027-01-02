@@ -46,6 +46,11 @@ impl Patrol {
         self.cops.iter().flatten().filter(|cop| !cop.is_down)
     }
 
+    /// Стоит ли на этом месте площадки полицейский этого игрока.
+    pub fn has(&self, slot: usize) -> bool {
+        self.cops.get(slot).is_some_and(Option::is_some)
+    }
+
     pub fn is_deployed(&self) -> bool {
         self.cops.iter().any(Option::is_some)
     }

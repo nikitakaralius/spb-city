@@ -1,7 +1,7 @@
 use super::capture::{complaints, load, save};
 use super::hidden_game;
 use crate::game::Game;
-use crate::input::InputEvent;
+use crate::input::{InputEvent, MouseButton};
 use crate::launch::{Command, FirstPage};
 use std::path::Path;
 
@@ -11,6 +11,26 @@ const USUAL_FRAMES: u32 = 90;
 const BETWEEN_KEYS: u32 = 60;
 /// Шаг времени съёмки: от запуска к запуску одинаковый.
 const STEP: f64 = 1. / 60.;
+
+/// Нажимает клавишу или кнопку мыши `MouseLeft`, `MouseRight`. С плюсом впереди она остаётся зажатой: `+MouseRight`.
+fn press(game: &mut Game, code: &str) {
+    let (code, is_held) = code.strip_prefix('+').map_or((code, false), |code| (code, true));
+    let button = match code {
+        "MouseLeft" => Some(MouseButton::Left),
+        "MouseRight" => Some(MouseButton::Right),
+        _ => None,
+    };
+    let (down, up) = if let Some(button) = button {
+        game.handle(&InputEvent::Captured(true));
+        (InputEvent::MouseDown(button), InputEvent::MouseUp(button))
+    } else {
+        (InputEvent::KeyDown { code: code.to_owned(), is_repeat: false }, InputEvent::KeyUp { code: code.to_owned() })
+    };
+    game.handle(&down);
+    if !is_held {
+        game.handle(&up);
+    }
+}
 
 /// Снимает один кадр без окна.
 pub fn take(command: &Command, path: &str) -> Result<(), String> {
@@ -35,8 +55,7 @@ pub fn take(command: &Command, path: &str) -> Result<(), String> {
     };
     for code in &command.keys {
         run(&mut game, BETWEEN_KEYS);
-        game.handle(&InputEvent::KeyDown { code: code.clone(), is_repeat: false });
-        game.handle(&InputEvent::KeyUp { code: code.clone() });
+        press(&mut game, code);
     }
     run(&mut game, command.frames.unwrap_or(USUAL_FRAMES));
     let picture = game.stage.renderer.read_frame().ok_or("кадр не прочитался")?;

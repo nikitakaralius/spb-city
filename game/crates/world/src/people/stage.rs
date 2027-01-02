@@ -137,6 +137,11 @@ impl Stage {
         [self.x, self.y]
     }
 
+    /// В который раз площадку позвали: прежние люди на новом месте уже не стоят.
+    pub fn visit(&self) -> u64 {
+        self.visit.into()
+    }
+
     /// Площадка стоит рядом с игроком.
     pub fn is_ready(&self) -> bool {
         self.is_called

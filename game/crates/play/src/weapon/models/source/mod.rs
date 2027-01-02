@@ -47,25 +47,18 @@ struct Triangle {
     points: [Vec3; 3],
 }
 
-/// Читает файл по имени без расширения.
-type ReadFile<'a> = &'a dyn Fn(&str) -> std::io::Result<Vec<u8>>;
-
-struct Workshop<'a> {
-    read: ReadFile<'a>,
-    files: HashMap<&'static str, Glb>,
+#[derive(Default)]
+struct Workshop {
+    files: HashMap<String, Glb>,
 }
 
-impl Workshop<'_> {
-    fn open(&mut self, file: &'static str) -> Result<&Glb, ModelError> {
-        if !self.files.contains_key(file) {
-            let bytes = (self.read)(file).map_err(|error| ModelError::Read(file.to_owned(), error))?;
-            let glb = Glb::parse(&bytes).ok_or_else(|| ModelError::Broken(format!("Модель {file} не разобрать")))?;
-            self.files.insert(file, glb);
-        }
-        Ok(&self.files[file])
+impl Workshop {
+    fn open(&self, file: &str) -> Result<&Glb, ModelError> {
+        let missing = || ModelError::Read(file.to_owned(), std::io::ErrorKind::NotFound.into());
+        self.files.get(file).ok_or_else(missing)
     }
 
-    fn triangles(&mut self, piece: &Piece, bones: &Bones) -> Result<Vec<Triangle>, ModelError> {
+    fn triangles(&self, piece: &Piece, bones: &Bones) -> Result<Vec<Triangle>, ModelError> {
         let glb = self.open(piece.file)?;
         let mut triangles = Vec::new();
         for primitive in &glb.primitives {
@@ -97,7 +90,7 @@ impl Workshop<'_> {
         Ok(triangles)
     }
 
-    fn modules(&mut self, modules: &[(Part, Vec<Piece>)], bones: &Bones) -> Result<Vec<Triangle>, ModelError> {
+    fn modules(&self, modules: &[(Part, Vec<Piece>)], bones: &Bones) -> Result<Vec<Triangle>, ModelError> {
         let everything = Bones::default();
         let mut all = Vec::new();
         for (part, pieces) in modules {
@@ -113,7 +106,7 @@ impl Workshop<'_> {
         Ok(all)
     }
 
-    fn gun(&mut self, source: &GunSource) -> Result<GunModel, ModelError> {
+    fn gun(&self, source: &GunSource) -> Result<GunModel, ModelError> {
         let GunSource { bones, pieces, trim, modules } = source;
         let mut body = Vec::new();
         for piece in pieces {
@@ -154,15 +147,62 @@ fn pack(triangles: &[Triangle], names: impl Iterator<Item = Part>, first: &[Rgb]
     Packed { palette, parts }
 }
 
-/// Собирает все модели. `read` отдаёт файл из `client/models` по имени без `.glb`.
-pub fn pack_guns(read: ReadFile) -> Result<GunModels, ModelError> {
-    let mut workshop = Workshop { read, files: HashMap::new() };
-    // пистолет первым: значок модуля берут с первого оружия, куда он встаёт
-    let mut names = WeaponName::ALL.to_vec();
-    names.sort_by_key(|&name| name != WeaponName::Pistol);
-    let guns = names.into_iter().map(|name| Ok((name, workshop.gun(&gun_source(name))?))).collect::<Result<_, ModelError>>()?;
-    let modules = shared_modules();
-    let triangles = workshop.modules(&modules, &Bones::default())?;
-    let shared = pack(&triangles, modules.iter().map(|(part, _)| *part), &[pieces::ACCENT, pieces::SHADE]);
-    Ok(GunModels { guns, shared: Some(shared) })
+/// Собирает модели по одной за раз: вся работа сразу задержала бы кадр.
+pub struct GunAssembly {
+    workshop: Workshop,
+    shared: Vec<(Part, Vec<Piece>)>,
+    /// ещё не собранные, следующее последним
+    left: Vec<(WeaponName, GunSource)>,
+    guns: IndexMap<WeaponName, GunModel>,
+}
+
+impl Default for GunAssembly {
+    fn default() -> Self {
+        // пистолет первым: значок модуля берут с первого оружия, куда он встаёт
+        let mut names = WeaponName::ALL.to_vec();
+        names.sort_by_key(|&name| name != WeaponName::Pistol);
+        let left = names.into_iter().rev().map(|name| (name, gun_source(name))).collect();
+        Self { workshop: Workshop::default(), shared: shared_modules(), left, guns: IndexMap::new() }
+    }
+}
+
+impl GunAssembly {
+    /// Имена нужных файлов из `client/models`, без расширения.
+    pub fn files(&self) -> Vec<&'static str> {
+        let own = self.left.iter().flat_map(|(_, source)| source.pieces.iter().chain(source.modules.iter().flat_map(|(_, pieces)| pieces)));
+        let mut files: Vec<_> = own.chain(self.shared.iter().flat_map(|(_, pieces)| pieces)).map(|piece| piece.file).collect();
+        files.sort_unstable();
+        files.dedup();
+        files
+    }
+
+    pub fn add(&mut self, file: &str, bytes: &[u8]) -> Result<(), ModelError> {
+        let glb = Glb::parse(bytes).ok_or_else(|| ModelError::Broken(format!("Модель {file} не разобрать")))?;
+        self.workshop.files.insert(file.to_owned(), glb);
+        Ok(())
+    }
+
+    /// Собирает одно оружие, в конце общие модули. Все файлы уже должны быть здесь. Отдаёт модели, когда готовы все.
+    pub fn step(&mut self) -> Result<Option<GunModels>, ModelError> {
+        if let Some((name, source)) = self.left.pop() {
+            self.guns.insert(name, self.workshop.gun(&source)?);
+            return Ok(None);
+        }
+        let triangles = self.workshop.modules(&self.shared, &Bones::default())?;
+        let shared = pack(&triangles, self.shared.iter().map(|(part, _)| *part), &[pieces::ACCENT, pieces::SHADE]);
+        Ok(Some(GunModels { guns: std::mem::take(&mut self.guns), shared: Some(shared) }))
+    }
+}
+
+/// Собирает все модели сразу. `read` читает файл по имени без расширения.
+pub fn pack_guns(read: &dyn Fn(&str) -> std::io::Result<Vec<u8>>) -> Result<GunModels, ModelError> {
+    let mut assembly = GunAssembly::default();
+    for file in assembly.files() {
+        assembly.add(file, &read(file).map_err(|error| ModelError::Read(file.to_owned(), error))?)?;
+    }
+    loop {
+        if let Some(models) = assembly.step()? {
+            return Ok(models);
+        }
+    }
 }

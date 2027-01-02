@@ -112,6 +112,11 @@ impl NearbyRoads {
         &self.drivable
     }
 
+    /// Улицы вокруг игрока, где ездят машины.
+    pub fn drivable(&self) -> &Arc<[usize]> {
+        &self.drivable
+    }
+
     /// Куда идёт дорога, на проезжей части которой лежит точка.
     pub fn direction_at(&self, city: &City, x: f64, y: f64) -> Option<[f64; 2]> {
         let is_inside = |bounds: &[f64; 4]| x >= bounds[0] && x <= bounds[2] && y >= bounds[1] && y <= bounds[3];

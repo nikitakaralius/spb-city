@@ -55,7 +55,7 @@ impl ParticleCloud {
     }
 
     /// Выпускает пучок. Когда место кончилось, новые заменяют случайные старые.
-    pub fn emit(&mut self, puff: &Puff, random: &mut impl Random) {
+    pub fn emit(&mut self, puff: &Puff, random: &mut (impl Random + ?Sized)) {
         for _ in 0..puff.count {
             let slot = if self.count() < LIMIT {
                 self.particles.push(Particle::default());
@@ -88,7 +88,7 @@ impl ParticleCloud {
     }
 
     /// Всплеск воды: капли вверх, капли в стороны и облачко.
-    pub fn splash(&mut self, place: Vec3, strength: f64, random: &mut impl Random) {
+    pub fn splash(&mut self, place: Vec3, strength: f64, random: &mut (impl Random + ?Sized)) {
         let power = strength.sqrt();
         let water = [0.82, 0.87, 0.9];
         let up = |y: f64| Vec3::new(0., y, 0.);

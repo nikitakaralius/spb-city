@@ -144,7 +144,7 @@ impl TestStreet {
     }
 
     pub fn trace(&mut self, from: [f64; 3], dir: [f64; 3], limit: f64) -> Option<(Target, f64)> {
-        self.use_town(|town, street| town.trace(street, from, dir, limit))
+        self.use_town(|town, street| town.trace(&street.seen(), from, dir, limit))
     }
 
     pub fn shoot(&mut self, from: [f64; 3], dir: [f64; 3], force: f64) -> Target {

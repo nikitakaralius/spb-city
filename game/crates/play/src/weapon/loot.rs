@@ -508,24 +508,38 @@ impl Gun {
         self.stash.reset();
     }
 
-    /// Находки на миникарте: что лежит и место в точках от её середины. `None`: рюкзак.
-    pub fn map_finds(&self, [x, y]: [f64; 2], yaw: f64, scale: f64, edge: f64) -> Vec<(Option<CrateKind>, [f64; 2])> {
-        let map = MapPlace::new([x, y], yaw, scale, edge);
-        let is_seen = |place: [f64; 2]| {
-            let away = distance([x, y], place);
-            away * scale <= edge && away <= self.loot.map_reach
-        };
+    /// Находки вокруг игрока, которые видны на миникарте.
+    pub fn finds_on_map(&self, [x, y]: [f64; 2]) -> MapFinds {
+        let is_near = |place: [f64; 2]| distance([x, y], place) <= self.loot.map_reach;
         let crates = self.crates.all().filter(|_| self.is_loot_shown()).filter_map(|found| {
             let kind = self.useful_in(found)?;
             Some((Some(kind), [found.place.x, found.place.y]))
         });
         let bags = self.bags.all().filter(|bag| self.is_useful(bag)).map(|bag| (None, [bag.x, bag.y]));
-        crates.chain(bags).filter(|(_, place)| is_seen(*place)).map(|(kind, place)| (kind, map.place(place))).collect()
+        let finds = crates.chain(bags).filter(|(_, place)| is_near(*place)).collect();
+        MapFinds { finds, player: [x, y], is_battle: self.is_battle }
+    }
+}
+
+/// Находки на миникарте: что лежит и где в городе. `None`: рюкзак.
+#[derive(Clone, Debug)]
+pub struct MapFinds {
+    finds: Vec<(Option<CrateKind>, [f64; 2])>,
+    player: [f64; 2],
+    is_battle: bool,
+}
+
+impl MapFinds {
+    /// Места в точках от середины миникарты.
+    pub fn places(&self, yaw: f64, scale: f64, edge: f64) -> Vec<(Option<CrateKind>, [f64; 2])> {
+        let map = MapPlace::new(self.player, yaw, scale, edge);
+        let seen = self.finds.iter().filter(|(_, place)| distance(self.player, *place) * scale <= edge);
+        seen.map(|&(kind, place)| (kind, map.place(place))).collect()
     }
 
-    /// Рисует находки на миникарте. У ящика точка квадратная, у рюкзака круглая, в бою вместо точек плитки.
-    pub fn draw_map(&self, canvas: &mut Canvas, place: [f64; 2], yaw: f64, scale: f64, edge: f64) {
-        for (kind, [x, y]) in self.map_finds(place, yaw, scale, edge) {
+    /// У ящика точка квадратная, у рюкзака круглая, в бою вместо точек плитки.
+    pub fn draw(&self, canvas: &mut Canvas, yaw: f64, scale: f64, edge: f64) {
+        for (kind, [x, y]) in self.places(yaw, scale, edge) {
             if self.is_battle {
                 let tile = match kind {
                     Some(CrateKind::Weapon(_)) => TileName::Gun,

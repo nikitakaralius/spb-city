@@ -3,7 +3,7 @@
 //! Образец: `client/src/engine/page/boot/startup/frame-loop.ts`, `visible-city.ts`, `render/render-frame.ts` и `client/src/game.ts`.
 
 use crate::input::InputEvent;
-use crate::part::Part;
+use crate::part::{Part, TrackWalker};
 use crate::parts::battle::Battle;
 use crate::parts::car::Car;
 use crate::parts::net::Net;
@@ -145,6 +145,10 @@ impl FrameWorld for World {
     fn update(&mut self, stage: &mut Stage, view: &FrameView, camera: &Camera, dt: f64) {
         // видимость плиток, деревья, фонари, огни, потом всё, что двигается
         in_order!(show(self, stage, view, camera, dt): Town, Props, Sights, Outdoors, Car, Streets, People, Player, Weapon, Police, Net, Battle, Screen);
+    }
+
+    fn show_figures(&mut self, stage: &mut Stage, track: TrackWalker<'_>) {
+        in_order!(show_figures(self, stage, track): People, Police, Net, Battle);
     }
 
     fn step_water(&mut self, stage: &mut Stage, view: &FrameView, camera: &Camera, dt: f64) {
