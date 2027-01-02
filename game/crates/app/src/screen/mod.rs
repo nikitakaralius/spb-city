@@ -6,3 +6,5 @@ pub mod desk;
 pub mod draw;
 pub mod hud;
 pub mod layer;
+pub mod map;
+pub mod source;
