@@ -6,6 +6,8 @@ mod crates;
 mod golden;
 mod gun;
 mod hands;
+#[cfg(not(target_arch = "wasm32"))]
+mod layers;
 mod loot;
 mod models;
 mod modules;

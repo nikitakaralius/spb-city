@@ -26,6 +26,8 @@ pub mod models;
 pub mod modules;
 pub mod names;
 pub mod offers;
+pub mod on_ground;
+pub mod overlay;
 pub mod pack;
 pub mod parts;
 pub mod picture;

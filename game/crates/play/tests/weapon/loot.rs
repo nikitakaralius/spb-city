@@ -455,7 +455,7 @@ fn battle_with_crates(packs: &[Pack]) -> Rig {
 fn battle_crate_many_things_held_key_takes_all() {
     // Arrange
     let inside = Pack { weapons: vec![Scar], kits: 1, modules: vec![Find::Dot] };
-    let mut rig = battle_with_crates(&[inside.clone()]);
+    let mut rig = battle_with_crates(std::slice::from_ref(&inside));
     let offered = prompt(&rig);
 
     // Act

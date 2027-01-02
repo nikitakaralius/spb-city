@@ -30,3 +30,7 @@ web-sys = { version = "0.3", features = ["BinaryType", "Crypto", "Event", "Messa
 
 [dev-dependencies]
 sha2 = "0.10"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+png = "0.18"
+pollster = "0.4"

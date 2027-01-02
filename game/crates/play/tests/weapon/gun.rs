@@ -13,6 +13,8 @@ use shared::math::Vec3;
 use crate::golden::{golden, list, matches_golden, same};
 use crate::rig::{Rig, Town, man, mesh_name, sight};
 
+type Act = fn(&mut Rig);
+
 const NAMES: [WeaponName; 3] = [WeaponName::Pistol, WeaponName::Rifle, WeaponName::Shotgun];
 
 fn solids(picture: &Picture) -> Value {
@@ -253,7 +255,7 @@ fn shot_every_weapon_throws_case_as_before() {
 
 #[test]
 fn camera_shot_aimed_and_reload_shakes_as_before() {
-    let scenes: [(&str, fn(&mut Rig)); 3] = [
+    let scenes: [(&str, Act); 3] = [
         ("shot", |rig| rig.press(Button::Fire)),
         ("aimed", |rig| {
             rig.press(Button::Aim);
