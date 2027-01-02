@@ -8,6 +8,8 @@ use shared::driving::{BridgeDeck, RoadPainter, mark_roads_with_tracks};
 use shared::landmarks::{Clearing, STRELNA_YARD, elagin_palace, embankment_park};
 use shared::traffic::{CityUsage, SignalPost, TrafficSignals};
 
+use crate::geometry::houses::HouseIndex;
+
 use super::lots::{extra_lots_and_paths, power_wires};
 use super::{Junctions, PathStrip, PowerWire, SKIPPED_BRIDGES, TileIndex, TileLot, Tiled, bounds_of};
 
@@ -60,6 +62,7 @@ pub struct CityPlan {
     pub bridge_ceiling: Option<BridgeCeiling>,
     pub road_painter: RoadPainter,
     pub usage: CityUsage,
+    pub houses: HouseIndex,
     /// Расчистки мест и фонтанов.
     pub clear_spots: Vec<Clearing>,
     pub view_corridors: Vec<ViewCorridor>,
@@ -180,6 +183,7 @@ impl CityPlan {
             bridge_ceiling: BridgeCeiling::new(&city.roads),
             road_painter: road_painter(&city),
             usage: CityUsage::new(&city),
+            houses: HouseIndex::new(&city),
             clear_spots,
             view_corridors: around.view_corridors,
             skips_diameter_lamps: around.skips_diameter_lamps,

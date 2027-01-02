@@ -2,6 +2,7 @@
 
 pub mod clip;
 mod facade_grid;
+pub mod houses;
 pub mod mesh_processing;
 mod outline;
 mod polygons;

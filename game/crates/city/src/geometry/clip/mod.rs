@@ -11,7 +11,7 @@ use shared::js::round;
 pub const CLIP_SCALE: f64 = 100.0;
 
 /// Точка в сантиметрах от угла плитки.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Point {
     pub x: i64,
     pub y: i64,

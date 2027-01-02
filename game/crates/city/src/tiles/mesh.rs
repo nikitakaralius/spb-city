@@ -167,6 +167,13 @@ impl TileMeshBuilder {
         self.indices[start + 6..].reverse();
     }
 
+    /// Меняет четвёртое число цвета у вершин, добавленных после первых `first`.
+    pub fn set_alpha_from(&mut self, first: usize, alpha: u8) {
+        for color in self.colors[first * 4..].as_chunks_mut::<4>().0 {
+            color[3] = alpha;
+        }
+    }
+
     pub fn mark(&self) -> MeshMark {
         MeshMark { vertices: self.vertex_count(), main: self.indices.len(), details: self.details.len() }
     }
