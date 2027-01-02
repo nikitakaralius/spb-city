@@ -212,8 +212,9 @@ impl Fonts {
             find(&name.0)
         })?;
         let font = self.font(Source::System(id))?;
-        let fits = [("wght", f32::from(spec.weight)), ("opsz", spec.size as f32)];
-        let font = font.instance_builder().variations(fits.map(|(axis, value)| Variation::new(Tag::new(&axis_name(axis)), value))).build();
+        let axes = [harfrust::Tag::new(b"wght"), harfrust::Tag::new(b"opsz")];
+        let fits = axes.into_iter().zip([f32::from(spec.weight), spec.size as f32]);
+        let font = font.instance_builder().variations(fits).build();
         Some(Face { font, stretch: 1.0, is_slanted: spec.is_italic && installed.face(id)?.style == fontdb::Style::Normal })
     }
 
@@ -236,13 +237,6 @@ impl Fonts {
 
 /// Наклон прямых букв вместо курсива, как в Skia.
 const SLANT: f64 = 0.25;
-
-#[cfg(not(target_arch = "wasm32"))]
-fn axis_name(name: &str) -> [u8; 4] {
-    let mut axis = [b' '; 4];
-    axis.iter_mut().zip(name.bytes()).for_each(|(to, from)| *to = from);
-    axis
-}
 
 /// Как зовут в системе общие имена из CSS.
 #[cfg(not(target_arch = "wasm32"))]
