@@ -3362,6 +3362,8 @@ dependencies = [
  "gpu",
  "indexmap",
  "md5",
+ "png",
+ "pollster",
  "render",
  "serde_json",
  "shared",
