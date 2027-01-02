@@ -20,12 +20,12 @@ pub const CLIP_BONES: usize = 22;
 /// На какой высоте рука несёт предмет или держит чужую руку.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum HoldLevel {
-    /// Держит ребёнка за руку.
+    /// Ребёнок тянется к руке взрослого.
     Child,
-    /// Идут за руку.
-    Hand,
-    /// Держится повыше: рука ребёнка в руке взрослого.
-    Adult,
+    /// Взрослый ведёт ребёнка.
+    Parent,
+    /// Идут вдвоём за руку.
+    Couple,
 }
 
 /// Движение прохожего.
@@ -196,7 +196,7 @@ fn sitting_talk(t: f64, base: Pose, lean: f64) -> Pose {
 impl Clip {
     /// Все клипы в том порядке, в каком лежат их кадры.
     pub fn all() -> impl Iterator<Item = Self> {
-        let holds = [HoldLevel::Adult, HoldLevel::Hand, HoldLevel::Child].into_iter().flat_map(|level| {
+        let holds = [HoldLevel::Couple, HoldLevel::Parent, HoldLevel::Child].into_iter().flat_map(|level| {
             [HandSide::Left, HandSide::Right].into_iter().flat_map(move |side| [Self::HoldWalk(level, side), Self::HoldStand(level, side)])
         });
         PLAIN_CLIPS.into_iter().chain(holds)
@@ -205,8 +205,8 @@ impl Clip {
     fn index(self) -> usize {
         let hold = |level: HoldLevel, side: HandSide| {
             let row = match level {
-                HoldLevel::Adult => 0,
-                HoldLevel::Hand => 4,
+                HoldLevel::Couple => 0,
+                HoldLevel::Parent => 4,
                 HoldLevel::Child => 8,
             };
             PLAIN_CLIPS.len() + row + if side == HandSide::Left { 0 } else { 2 }
@@ -551,8 +551,8 @@ impl Clip {
 
 fn held_hand(level: HoldLevel, side: HandSide) -> (Option<Grip>, Option<Grip>) {
     let (x, y) = match level {
-        HoldLevel::Adult => (0.3, 0.815),
-        HoldLevel::Hand => (0.235, 0.83),
+        HoldLevel::Couple => (0.3, 0.815),
+        HoldLevel::Parent => (0.235, 0.83),
         HoldLevel::Child => (0.36, 1.27),
     };
     let grip = handle(-x, y);
