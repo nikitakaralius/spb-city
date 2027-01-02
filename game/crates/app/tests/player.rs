@@ -7,6 +7,7 @@ use app::native::hidden_game;
 use app::world::World;
 use shared::motion::{PlayerMode, Stance};
 use std::collections::HashMap;
+use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
 const SIZE: (u32, u32) = (320, 180);
@@ -266,4 +267,21 @@ fn run_past_people_on_fast_screen_keeps_them_in_place() {
     println!("сдвигов {seen}, самый длинный {longest:.3} м");
     assert!(seen > 500, "рядом почти никого: {seen}");
     assert!(longest < 0.25, "человек прыгнул на {longest:.2} м");
+}
+
+#[test]
+fn choose_frame_limit_waits_for_screen_only_with_limit() {
+    // Arrange
+    let mut games = ["1", "2"].map(|limit| open(&format!("{SQUARE} --settings {{\"fps\":{limit}}}")));
+    for game in &games {
+        game.world.platform.is_on_battery.store(false, Ordering::Relaxed);
+    }
+
+    // Act
+    let playing = games.each_ref().map(Game::is_unlimited);
+    games.iter_mut().for_each(|game| game.world.is_map_open = true);
+    let on_map = games.each_ref().map(Game::is_unlimited);
+
+    // Assert
+    assert_eq!((playing, on_map), ([false, true], [false, false]));
 }

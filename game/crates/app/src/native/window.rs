@@ -108,6 +108,8 @@ impl Running {
 
     /// Рисует кадр. false: пора закрываться.
     fn draw(&mut self, is_bench: bool) -> Result<bool, String> {
+        let is_unlimited = self.game.is_unlimited();
+        self.game.stage.renderer.show_at_once(is_unlimited);
         let now = self.game.world.platform.clock.now();
         if let Some(bench) = &mut self.bench {
             if !bench.frame(&mut self.game, now) {

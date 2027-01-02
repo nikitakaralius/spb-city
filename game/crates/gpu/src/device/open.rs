@@ -50,6 +50,17 @@ impl Window {
             Window::Hidden(_) => *self = Self::hidden(device, width, height, trash),
         }
     }
+
+    /// Показывать кадр сразу или дождаться экрана. Если сразу нельзя, остаётся ожидание.
+    pub fn show_at_once(&mut self, device: &Device, is_at_once: bool) {
+        let mode = if is_at_once { PresentMode::AutoNoVsync } else { PresentMode::AutoVsync };
+        if let Window::Surface { surface, config } = self
+            && config.present_mode != mode
+        {
+            config.present_mode = mode;
+            surface.configure(device, config);
+        }
+    }
 }
 
 /// Что видеокарта сообщила не вовремя: ошибки и то, что она отвалилась.

@@ -189,6 +189,11 @@ impl Gpu {
         self.window.resize(&self.device, width, height, self.trash.clone());
     }
 
+    /// Показывать кадр сразу, не дожидаясь экрана.
+    pub fn show_at_once(&mut self, is_at_once: bool) {
+        self.window.show_at_once(&self.device, is_at_once);
+    }
+
     /// Отдаёт память всего, что больше не нужно. Зовут после отправки.
     pub fn sweep(&mut self) {
         self.trash.sweep(&mut self.spent);

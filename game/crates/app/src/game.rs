@@ -198,6 +198,12 @@ impl Game {
         }
     }
 
+    /// Предела кадров нет, город открыт и батарею беречь незачем: кадр можно показывать, не дожидаясь экрана.
+    pub fn is_unlimited(&self) -> bool {
+        let scene = self.paced_scene();
+        scene.frame_limit >= 2. && scene.is_open && !scene.is_half_rate && !scene.is_map_open && !scene.is_on_battery
+    }
+
     /// Регулятор судит о прошлом кадре.
     fn govern(&mut self, now: f64, since: f64, scene: &PacedScene) {
         if self.stage.renderer.is_busy() {

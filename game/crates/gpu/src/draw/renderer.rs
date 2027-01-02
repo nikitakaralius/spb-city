@@ -236,6 +236,11 @@ impl Renderer {
         self.recorder.gpu.resize_window(width.max(1), height.max(1));
     }
 
+    /// Показывать кадр сразу, не дожидаясь экрана: на мышь игра отвечает раньше.
+    pub fn show_at_once(&mut self, is_at_once: bool) {
+        self.recorder.gpu.show_at_once(is_at_once);
+    }
+
     /// Картинка, в которую сейчас рисуют; None: экран.
     pub fn target(&self) -> Option<TargetKey> {
         self.recorder.at.target
