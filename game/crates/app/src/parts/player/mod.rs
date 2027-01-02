@@ -338,6 +338,7 @@ impl Part for Player {
     }
 
     fn live(world: &mut World, _: &mut Stage, dt: f64) {
+        follow_flood(world);
         let seconds = world.moment.seconds;
         act(world, dt, player::Input::default(), |body, moment| body.step_tram_ride(moment, seconds));
         let World { player, city, streets, ground, outdoors, launch, .. } = world;
@@ -439,6 +440,26 @@ impl Part for Player {
             world.input.release_all();
         }
     }
+}
+
+/// Вода на улицах сажает в катер, ушедшая ставит обратно на ноги.
+fn follow_flood(world: &mut World) {
+    let news = world.outdoors.flood_news;
+    if !(news.loses_tram || news.boards_boat || news.is_aground) {
+        return;
+    }
+    act(world, 0., player::Input::default(), |body, moment| {
+        if news.loses_tram {
+            body.set_mode(moment, PlayerMode::Walk);
+        }
+        if news.boards_boat {
+            body.set_mode(moment, PlayerMode::Boat);
+        }
+        if news.is_aground {
+            let (x, y, yaw) = (body.player.x, body.player.y, body.player.yaw);
+            body.place(moment, [x, y], yaw.to_degrees(), None);
+        }
+    });
 }
 
 /// Наклон взгляда, с которым смотрят на эту видовую точку.

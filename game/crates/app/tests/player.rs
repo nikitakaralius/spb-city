@@ -202,3 +202,32 @@ fn hurt_to_death_lets_go_of_keys_and_revives() {
     assert!(crawled < 1., "мёртвый прошёл {crawled}");
     assert!(!game.world.player.health.life.is_dead());
 }
+
+#[test]
+fn flood_on_the_square_puts_into_boat_and_back_on_feet() {
+    // Arrange
+    let mut game = open(SQUARE);
+    press(&mut game, "KeyU");
+
+    // Act
+    draw(&mut game, 700);
+    let in_flood = (game.world.player.mode, game.world.outdoors.flood.is_on_streets());
+    press(&mut game, "KeyU");
+    draw(&mut game, 700);
+
+    // Assert
+    assert_eq!(in_flood, (PlayerMode::Boat, true));
+    assert_eq!(game.world.player.mode, PlayerMode::Walk);
+}
+
+#[test]
+fn open_at_the_wall_steps_away_and_keeps_asked_pitch() {
+    // Act
+    let game = open("--at 1135,-1040 --look 20,8");
+
+    // Assert
+    let player = &game.world.player;
+    assert!(distance(place(&game.world), [1133.667, -1038.004]) < 0.01, "{:?}", place(&game.world));
+    assert!((player.yaw.to_degrees() + 40.).abs() < 0.01);
+    assert!((player.pitch.to_degrees() - 8.).abs() < 0.01);
+}
