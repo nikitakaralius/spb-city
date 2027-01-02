@@ -111,11 +111,10 @@ fn boat_key_near_river_boards_sails_and_returns_ashore() {
     let mut game = open(SQUARE);
     press(&mut game, "KeyB");
     release(&mut game, "KeyB");
-    let mut waited = 0;
-    while game.world.player.mode != PlayerMode::Boat && waited < 900 {
+    let started = Instant::now();
+    while game.world.player.mode != PlayerMode::Boat && started.elapsed() < Duration::from_secs(120) {
         draw(&mut game, 1);
         std::thread::sleep(Duration::from_millis(2));
-        waited += 1;
     }
     let (mode, start) = (game.world.player.mode, place(&game.world));
 

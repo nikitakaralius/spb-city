@@ -260,7 +260,7 @@ impl Game {
             is_heavy_scene: is_high && !matches!(world.player.mode, PlayerMode::Roof | PlayerMode::Top | PlayerMode::Intro),
             is_throttled: graphics.is_weak_and_low() || graphics.care.is_middling,
         };
-        world.pacer.step(dt, now, state);
+        world.pacer.step(dt, clock.now(), state);
         patterns.step(stage);
         world.patterns_left = patterns.left();
         steps::before_frame(world, stage, dt);

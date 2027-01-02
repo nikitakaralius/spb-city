@@ -17,6 +17,7 @@ use sound::graph::{Context, Studio};
 const LONGEST_LOAD: Duration = Duration::from_secs(180);
 const RATE: f64 = 48_000.;
 const FRAME: f64 = 1. / 60.;
+const LONGEST_STEP: f64 = 0.1;
 
 /// Город без сервера: к чужой игре проверки не подключаются.
 pub fn open(args: &str) -> Game {
@@ -34,19 +35,22 @@ pub fn join(args: &str, name: &str, server: &str, size: (u32, u32)) -> Game {
     game
 }
 
-/// Несколько игр идут вместе по настоящим часам: у сервера время своё.
+/// Несколько игр идут вместе по настоящим часам: у сервера время своё. На занятом компьютере кадры длиннее шага игры,
+/// поэтому секунды считаются пройденные игрой.
 pub fn live(games: &mut [&mut Game], seconds: f64, mut watch: impl FnMut(&mut [&mut Game])) {
-    let (started, mut last) = (Instant::now(), Instant::now());
-    while started.elapsed().as_secs_f64() < seconds {
+    let (mut last, mut played) = (Instant::now(), 0.);
+    while played < seconds {
         let passed = last.elapsed().as_secs_f64();
         if passed < FRAME {
             std::thread::sleep(Duration::from_secs_f64(FRAME - passed));
             continue;
         }
         last = Instant::now();
+        let dt = passed.min(LONGEST_STEP);
+        played += dt;
         for game in games.iter_mut() {
             let now = game.world.moment.now + 1000. * passed;
-            game.step(now, passed.min(0.1));
+            game.step(now, dt);
             game.stage.renderer.read_frame();
         }
         watch(games);
