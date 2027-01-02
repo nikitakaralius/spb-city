@@ -1,8 +1,8 @@
-use crate::landmarks::city_landmarks::kit::{add_man};
-use crate::landmarks::central_sights::add_carved_door;
+use crate::landmarks::carved_door::add_carved_door;
+use crate::landmarks::city_landmarks::kit::add_man;
 use crate::landmarks::city_landmarks::saint_isaacs_cathedral::colors::{ISAAC_BRONZE, ISAAC_PLINTH, ISAAC_RED_GRANITE, ISAAC_STONE};
-use crate::landmarks::facade_kit::add_roof_statue;
 use crate::landmarks::facade_kit::add_pediment;
+use crate::landmarks::facade_kit::add_roof_statue;
 use shared::geometry::{MeshBuilder, Polygon, SlabFaces, WallSlab, add_flat_polygon, add_wall_slab};
 use shared::landmarks::statues::{ColumnShaft, add_column_shaft};
 
@@ -47,13 +47,16 @@ pub fn add_main_portico(mesh: &mut MeshBuilder) {
         15.0,
         ISAAC_PLINTH,
     );
-    add_wall_slab(mesh, WallSlab { faces: SlabFaces::FRONT_ONLY, ..WallSlab::new(0.0, 20.95, 26.0, 0.95, 39.4, 39.5, [206.0, 168.0, 82.0]).of(11.0) });
+    add_wall_slab(
+        mesh,
+        WallSlab { faces: SlabFaces::FRONT_ONLY, ..WallSlab::new(0.0, 20.95, 26.0, 0.95, 39.4, 39.5, [206.0, 168.0, 82.0]).of(11.0) },
+    );
     add_pediment(mesh, 0.0, 23.2, 45.8, 8.2, 21.0, 40.8, ISAAC_PLINTH, false);
     add_flat_polygon(
         mesh,
         Polygon { material: 23.0, ..Polygon::new(&[[-20.6, 23.9], [20.6, 23.9], [0.0, 30.5]], 40.84, [74.0, 80.0, 68.0]) },
     );
-    for i in -8..=8 {
+    for i in -8..=8_i32 {
         let figure_height = (1.0 - f64::from(i).abs() / 9.6) * 2.9;
         add_roof_statue(
             mesh,
@@ -82,13 +85,16 @@ pub fn add_side_portico(mesh: &mut MeshBuilder) {
     }
     add_wall_slab(mesh, WallSlab::new(0.0, 19.0, 38.4, 3.3, 37.0, 47.2, ISAAC_STONE));
     add_wall_slab(mesh, WallSlab::new(0.0, 22.3, 40.6, 0.9, 37.0, 48.4, ISAAC_PLINTH));
-    add_wall_slab(mesh, WallSlab { faces: SlabFaces::FRONT_ONLY, ..WallSlab::new(0.0, 20.95, 24.0, 0.95, 47.2, 47.3, [206.0, 168.0, 82.0]).of(11.0) });
+    add_wall_slab(
+        mesh,
+        WallSlab { faces: SlabFaces::FRONT_ONLY, ..WallSlab::new(0.0, 20.95, 24.0, 0.95, 47.2, 47.3, [206.0, 168.0, 82.0]).of(11.0) },
+    );
     add_pediment(mesh, 0.0, 23.2, 41.0, 7.4, 33.0, 48.6, ISAAC_PLINTH, false);
     add_flat_polygon(
         mesh,
         Polygon { material: 23.0, ..Polygon::new(&[[-18.4, 23.9], [18.4, 23.9], [0.0, 29.7]], 48.64, [74.0, 80.0, 68.0]) },
     );
-    for i in -7..=7 {
+    for i in -7..=7_i32 {
         let figure_height = (1.0 - f64::from(i).abs() / 8.6) * 2.6;
         add_roof_statue(mesh, f64::from(i) * 1.9, 23.9, 48.8, figure_height, ISAAC_BRONZE, (i + 8).unsigned_abs() % 3);
     }

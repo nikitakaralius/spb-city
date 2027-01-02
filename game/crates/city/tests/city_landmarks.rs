@@ -87,11 +87,17 @@ fn metro_district() -> District {
     District::decode(packed).unwrap()
 }
 
+fn landmark_request() -> serde_json::Value {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../client/tests/engine/requests/landmarks.json");
+    serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
+}
+
 #[test]
 fn landmarks_each_matches_old_game() {
     // Arrange
     let reference = reference();
     let district = metro_district();
+    let winter_palace: Vec<[f64; 4]> = serde_json::from_value(landmark_request()["win"].clone()).unwrap();
     let landmarks: Vec<(&str, Landmark)> = vec![
         ("academy_of_arts", Box::new(sights::academy_of_arts::add_academy_of_arts)),
         ("admiralty", Box::new(sights::admiralty::add_admiralty)),
@@ -135,6 +141,8 @@ fn landmarks_each_matches_old_game() {
         ("new_metro_sites", Box::new(sights::new_metro_sites::add_new_metro_sites)),
         ("elagin_palace", Box::new(elagin_palace::add_elagin_palace)),
         ("lakhta_podiums", Box::new(lakhta_center::add_lakhta_podiums)),
+        ("saint_isaacs_cathedral", Box::new(sights::saint_isaacs_cathedral::add_saint_isaacs_cathedral)),
+        ("city_landmarks", Box::new(move |mesh| sights::add_city_landmarks(mesh, &winter_palace))),
         ("petrograd_monument", Box::new(petrograd_monument::add_petrograd_monument)),
         ("island_landmarks", Box::new(petrogradsky_islands::add_island_landmarks)),
         ("tall_masts", Box::new(tall_masts::add_tall_masts)),
@@ -164,9 +172,7 @@ fn bridge_print(bridge: PalaceBridge) -> String {
 fn palace_bridge_with_and_without_profile_matches_old_game() {
     // Arrange
     let prints = reference().prints;
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../client/tests/engine/requests/landmarks.json");
-    let request: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
-    let profile: Vec<[f64; 2]> = serde_json::from_value(request["bridgeProfile"].clone()).unwrap();
+    let profile: Vec<[f64; 2]> = serde_json::from_value(landmark_request()["bridgeProfile"].clone()).unwrap();
 
     // Act
     let with_profile = bridge_print(build_palace_bridge(&profile));

@@ -1,6 +1,7 @@
 /** Снимает отпечатки памятников города, каждый отдельно. Кладёт в crates/city/tests/city_landmarks.json. */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { packedMetroData } from '../../client/src/engine/page/traffic/metro.ts';
+import { projectLonLat } from '../../client/src/engine/shared/city/grid.ts';
 import { MeshBuilder } from '../../client/src/engine/shared/geometry/mesh-builder.ts';
 import { makeHeightProfile } from '../../client/src/engine/worker/geometry/mesh-processing.ts';
 import { isAtNewStationSite } from '../../client/src/engine/worker/landmarks/city-landmarks.ts';
@@ -40,6 +41,7 @@ import { addSummerGardenFence } from '../../client/src/engine/worker/landmarks/c
 import { addTelevisionTower } from '../../client/src/engine/worker/landmarks/city-landmarks/add-city-landmarks/television-tower.ts';
 import { addUniversitetskayaSphinxes } from '../../client/src/engine/worker/landmarks/city-landmarks/add-city-landmarks/universitetskaya-sphinxes.ts';
 import { addVictorySquare } from '../../client/src/engine/worker/landmarks/city-landmarks/add-city-landmarks/victory-square.ts';
+import { addCityLandmarks } from '../../client/src/engine/worker/landmarks/city-landmarks/add-city-landmarks.ts';
 import type { CityLandmarkOptions } from '../../client/src/engine/worker/landmarks/city-landmarks/add-city-landmarks.ts';
 import { addNewMetroSites } from '../../client/src/engine/worker/landmarks/city-landmarks/add-new-metro-sites.ts';
 import { addVosstaniyaStation } from '../../client/src/engine/worker/landmarks/city-landmarks/add-vosstaniya-station.ts';
@@ -165,7 +167,8 @@ record('texts', (mesh) => {
 recordBuilt('scarlet_sails_ship', buildScarletSailsShip);
 recordBuilt('outskirts_sites', () => buildOutskirtsSites(decodeDistrictSync(packedMetroData)));
 
-const { bridgeProfile } = JSON.parse(readFileSync(new URL('../../client/tests/engine/requests/landmarks.json', import.meta.url), 'utf8'));
+const { bridgeProfile, win: winter } = JSON.parse(readFileSync(new URL('../../client/tests/engine/requests/landmarks.json', import.meta.url), 'utf8'));
+recordBuilt('city_landmarks', () => addCityLandmarks({ projectLonLat, winter }));
 for (const [name, profile] of [
   ['palace_bridge_with_profile', bridgeProfile],
   ['palace_bridge_without_profile', []],

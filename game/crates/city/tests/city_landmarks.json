@@ -587,6 +587,18 @@
     "79b0c49a2686b9ba",
     "6dacf75cd3031b33"
    ]
+  },
+  "city_landmarks": {
+   "near": [
+    907,
+    870,
+    120
+   ],
+   "prints": [
+    "77a2fc860d610507",
+    "1f75e8fc0ca97b7f",
+    "4c5bdd57e97bdd47"
+   ]
   }
  },
  "prints": {

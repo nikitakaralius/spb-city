@@ -140,8 +140,8 @@ fn add_podium(mesh: &mut MeshBuilder, podium: &Podium) {
     let roof_vertices: Vec<u32> =
         roof_rim.iter().map(|&[x, y, height]| mesh.add_vertex([x, height, -y], [0.0, 1.0, 0.0], 17.0, ROOF_COLOR, [x, y])).collect();
     let rim: Vec<[f64; 2]> = roof_rim.iter().map(|&[x, y, _]| [x, y]).collect();
-    for triangle in triangulate(&rim, &[]).chunks_exact(3) {
-        mesh.add_indices(&[triangle[0], triangle[1], triangle[2]].map(|corner| roof_vertices[corner as usize]));
+    for triangle in triangulate(&rim, &[]).as_chunks::<3>().0 {
+        mesh.add_indices(&triangle.map(|corner| roof_vertices[corner as usize]));
     }
     if podium.flare != 0.0 {
         add_canopy(mesh, &roof_rim);

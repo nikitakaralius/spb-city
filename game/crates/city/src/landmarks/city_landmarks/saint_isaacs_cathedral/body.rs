@@ -32,7 +32,15 @@ pub fn add_facade_sides(mesh: &mut MeshBuilder) {
             3.6,
             9.4,
             25.0,
-            WindowStyle { arch_rise: 1.8, panes: [4.0, 8.0], frame_color: ISAAC_PLINTH, frame_width: 0.5, depth: 0.3, segments: 6, ..WindowStyle::default() },
+            WindowStyle {
+                arch_rise: 1.8,
+                panes: [4.0, 8.0],
+                frame_color: ISAAC_PLINTH,
+                frame_width: 0.5,
+                depth: 0.3,
+                segments: 6,
+                ..WindowStyle::default()
+            },
         );
         for column_side in [1.0, -1.0] {
             add_column(mesh, side * 30.6 + column_side * 2.9, 5.2, 25.5, 0.42, 10.8, ColumnStyle::plain(ISAAC_PLINTH, 6));

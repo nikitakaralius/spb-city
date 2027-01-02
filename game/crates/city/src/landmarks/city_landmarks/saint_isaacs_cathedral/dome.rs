@@ -1,7 +1,7 @@
 use std::f64::consts::PI;
 
-use crate::landmarks::city_landmarks::kit::{MAN_BRONZE, add_man};
 use crate::landmarks::city_landmarks::colors::LAMP_GOLD;
+use crate::landmarks::city_landmarks::kit::{MAN_BRONZE, add_man};
 use crate::landmarks::city_landmarks::saint_isaacs_cathedral::colors::{ISAAC_BRONZE, ISAAC_RED_GRANITE, ISAAC_STONE};
 use shared::geometry::{LatheOptions, MeshBuilder};
 use shared::js::{cos, sin};
