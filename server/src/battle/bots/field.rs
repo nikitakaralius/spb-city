@@ -85,13 +85,23 @@ impl<Thing: Copy> Buckets<Thing> {
         self.0.get(&Self::bucket(place)).map_or(&[], Vec::as_slice)
     }
 
+    fn between(&self, (left, bottom): (i32, i32), (right, top): (i32, i32)) -> impl Iterator<Item = &Thing> {
+        (left..=right)
+            .flat_map(move |column| (bottom..=top).map(move |row| (column, row)))
+            .filter_map(|bucket| self.0.get(&bucket))
+            .flatten()
+    }
+
+    /// Вещи в квадратах, которых касается кузов. На границе одна вещь может попасться дважды.
+    pub fn touching(&self, place: Point, radius: f32) -> impl Iterator<Item = &Thing> {
+        let (low, high) = bounds_of(place, place, radius);
+        self.between(Self::bucket(low), Self::bucket(high))
+    }
+
     /// Вещи в квадрате места и в reach квадратах вокруг. Одна вещь может встретиться несколько раз.
     pub fn around(&self, place: Point, reach: i32) -> impl Iterator<Item = &Thing> {
         let (column, row) = Self::bucket(place);
-        (column - reach..=column + reach)
-            .flat_map(move |column| (row - reach..=row + reach).map(move |row| (column, row)))
-            .filter_map(|bucket| self.0.get(&bucket))
-            .flatten()
+        self.between((column - reach, row - reach), (column + reach, row + reach))
     }
 }
 

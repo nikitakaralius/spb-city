@@ -236,24 +236,31 @@ impl Rides<'_> {
         prey.is_some()
     }
 
-    fn traffic(&self, bot: &Bot) -> Traffic {
+    fn traffic(&self, bot: &Bot) -> Traffic<'_> {
         let is_near = |place: Point| (place.x - bot.place.x).abs() < LOOK && (place.y - bot.place.y).abs() < LOOK;
-        let fighters = Vec::from_iter(
+        // В гараже одна актуальная поза на машину, даже когда в салоне несколько игроков.
+        let cars = Vec::from_iter(
             self.scene
-                .fighters
+                .cars
                 .iter()
-                .filter(|fighter| fighter.id != bot.id && is_near(fighter.place)),
+                .filter(|car| car.driver != bot.id && is_near((*car).into())),
         );
-        let driven = fighters.iter().filter(|fighter| fighter.mode == Mode::Car);
-        let parked = self.scene.parked().map(Point::from).filter(|&place| is_near(place));
-        let cars = Vec::from_iter(parked.chain(driven.map(|fighter| fighter.place)));
         let is_spared =
-            |fighter: &&&Fighter| fighter.mode == Mode::Walk && !(fighter.human && bot.character.boldness > RECKLESS);
-        let walkers = fighters.iter().filter(is_spared).map(|fighter| Obstacle {
-            place: fighter.place,
-            size: WALKER_SIZE,
+            |fighter: &&Fighter| fighter.mode == Mode::Walk && !(fighter.human && bot.character.boldness > RECKLESS);
+        let walkers = self
+            .scene
+            .fighters
+            .iter()
+            .filter(|fighter| fighter.id != bot.id && is_near(fighter.place))
+            .filter(is_spared)
+            .map(|fighter| Obstacle {
+                place: fighter.place,
+                size: WALKER_SIZE,
+            });
+        let solid = cars.iter().map(|&car| Obstacle {
+            place: car.into(),
+            size: CAR_SIZE,
         });
-        let solid = cars.iter().map(|&place| Obstacle { place, size: CAR_SIZE });
         Traffic {
             obstacles: solid.chain(walkers).collect(),
             cars,

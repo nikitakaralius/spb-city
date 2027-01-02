@@ -90,16 +90,16 @@ export const vehicleRender = (() => {
     const rolling = new Map<number,{x:number,y:number,angle:number}>();
     type RiderLayer=ReturnType<typeof instance>;
     const looks=new Map<number,{shape:EngineGeometry;pool:RiderLayer[];used:number}>();
+    const styleKey=(id:number,seat:number)=>lookIndex(id)*2+Number(seat===0);
     // Pool by outfit and role, not by player ID. Only occupied seats are drawn.
-    function showPeople(layer:Layer,spec:VehicleProfile,id:number,inside:boolean){
-      const rows=crew.seats(id);
+    function showPeople(layer:Layer,spec:VehicleProfile,id:number,inside:boolean,rows=crew.seats(id)){
       if(!rows.length) rows.push({id,driver:id,seat:0,model:vehicles.indexOf(spec)});
       for(const row of rows){
         if(row.id===crew.me && (inside || crew.riding)) continue;
-        const look=lookIndex(row.id), key=look*2+Number(row.seat===0);
+        const key=styleKey(row.id,row.seat);
         let style=looks.get(key);
         if (!style) {
-          style={shape:shape(seatedPlayer(look,row.seat===0)),pool:[],used:0};
+          style={shape:shape(seatedPlayer(lookIndex(row.id),row.seat===0)),pool:[],used:0};
           looks.set(key,style);
         }
         const rider=style.pool[style.used++] ?? instance([style.shape]);
@@ -138,13 +138,23 @@ export const vehicleRender = (() => {
       // Use the ordinary traffic proxy at distance. Keep one physical shell,
       // with the same model geometry shared by all nearby instances.
       const near=[...crew.cars].flatMap(([id,pose])=>{
-        const body=crew.proxies.get(id), row=crew.rows.find(p=>p.id===id && p.driver===id);
+        const body=crew.proxies.get(id);
         const d=Math.hypot(pose.x-crew.eye.x,pose.y-crew.eye.y);
-        return body && row && d<105 ? [{id,pose,d,body,model:row.model}] : [];
+        return body && d<105 ? [{id,pose,d,body}] : [];
       }).sort((a,b)=>a.d-b.d).slice(0,8);
       for(const id of rolling.keys()) if (!near.some(p=>p.id===id)) rolling.delete(id);
-      for(const {id,pose,d,body,model} of near){
-        const spec=vehicles[model];
+      let bakedDriver=false;
+      for(const {id,pose,d,body} of near){
+        // Боты ведут обычный седан без пакета мест. Для них, как в crew.project,
+        // достаточно движения машины. Явный состав салона всегда имеет приоритет.
+        const rows=crew.seats(id);
+        // Запекаем не более одного нового облика бота за кадр. Пока он
+        // ждёт, вместо салона целиком видна обычная машина из потока.
+        if(!rows.length && !looks.has(styleKey(id,0))){
+          if(bakedDriver) continue;
+          bakedDriver=true;
+        }
+        const spec=vehicles[rows[0]?.model ?? 0];
         const layer=occupy(spec,false,d);
         layer.uVehicle.value.set([pose.x,pose.height-.10,-pose.y,pose.yaw]);
         const prev=rolling.get(id);
@@ -153,7 +163,7 @@ export const vehicleRender = (() => {
         rolling.set(id,{x:pose.x,y:pose.y,angle:rot});
         layer.uWheels.value.set([rot,rot,0,0]);
         layer.uLights.value[0]=1;
-        showPeople(layer,spec,id,false);
+        showPeople(layer,spec,id,false,rows);
         body.isBodyHidden=true;
       }
       const parked=!vehicle.on && vehicle.parkedCar?.on ? vehicle.parkedCar : null;

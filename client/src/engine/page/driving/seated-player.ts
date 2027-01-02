@@ -33,13 +33,13 @@ export function seatedPlayer(index:number, driver:boolean):BodyData {
     p.fromArray(mesh.positions,i).applyMatrix4(first);
     if(blend) p.lerp(q.fromArray(mesh.positions,i).applyMatrix4(second),blend);
     // The avatar's local left is the vehicle's negative right.
-    position.set([-p.x,p.y,p.z],i);
+    position[i]=-p.x; position[i+1]=p.y; position[i+2]=p.z;
     p.fromArray(mesh.normals,i).transformDirection(first);
     if(blend) p.lerp(q.fromArray(mesh.normals,i).transformDirection(second),blend).normalize();
-    normal.set([-p.x,p.y,p.z],i);
+    normal[i]=-p.x; normal[i+1]=p.y; normal[i+2]=p.z;
     const rgb=palette[mesh.paint[j]] ?? palette[0]!;
     const shade=mesh.paint[j+2];
-    color.set([rgb[0]*shade,rgb[1]*shade,rgb[2]*shade,0],j);
+    color[j]=rgb[0]*shade; color[j+1]=rgb[1]*shade; color[j+2]=rgb[2]*shade;
   }
   // The coordinate reflection changes winding.
   const indexBuffer=new Uint32Array(mesh.indices);

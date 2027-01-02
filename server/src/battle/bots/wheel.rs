@@ -4,7 +4,11 @@ use crate::battle::bots::ground::Ground;
 use crate::battle::bots::point::Point;
 use crate::battle::bots::senses::Fighter;
 use crate::battle::bots::streets::{Route, Streets};
-use crate::protocol::PlayerId;
+use crate::protocol::{Parked, PlayerId};
+
+mod contact;
+#[cfg(test)]
+mod tests;
 
 const LANE: f32 = 1.7;
 /// Скорость самого робкого и сколько к ней добавляет смелость.
@@ -32,7 +36,6 @@ const RAM: Ram = Ram {
     longest: 1.2,
 };
 const NOSE: f32 = 2.4;
-const BODY: (f32, f32) = (4.3, 1.9);
 const FORWARD: f32 = 9.0;
 
 struct Ram {
@@ -85,8 +88,8 @@ pub enum Leg {
 
 /// Что рядом с машиной: сквозь cars не проехать, obstacles объезжать.
 #[derive(Default)]
-pub struct Traffic {
-    pub cars: Vec<Point>,
+pub struct Traffic<'a> {
+    pub cars: Vec<&'a Parked>,
     pub obstacles: Vec<Obstacle>,
 }
 
@@ -173,31 +176,28 @@ impl Wheel<'_> {
         Some((order, left, here.outside))
     }
 
-    /// Встретится ли кузов с другой машиной. Отъезжать от неё можно всегда.
-    fn is_blocked(bot: &Bot, place: Point, cars: &[Point]) -> bool {
-        cars.iter().any(|&car| {
-            let (along, aside) = place.ahead_and_aside(bot.yaw, car);
-            along.abs() < BODY.0 && aside.abs() < BODY.1 && place.away(car) < bot.place.away(car)
-        })
-    }
-
-    fn roll(&self, bot: &mut Bot, ride: &mut Ride, dt: f32, cars: &[Point]) {
+    fn roll(&self, bot: &mut Bot, ride: &mut Ride, dt: f32, cars: &[&Parked]) {
         let place = Point::new(bot.place.x + ride.vx * dt, bot.place.y + ride.vy * dt);
         let nose = if speeds(&ride.body(bot)).0 < 0.0 { -NOSE } else { NOSE };
         let is_fenced =
             ride.loose && self.ground.is_open(bot.place) && !self.ground.is_open(place.moved(bot.yaw, nose));
         let height = self.ground.height_at(place, bot.height);
         let height = height.filter(|height| (height - bot.height).abs() <= STEP_UP);
+        let yaw = bot.yaw + ride.spin * dt;
         match height {
-            Some(height) if !is_fenced && !self.ground.field.is_stone(place) && !Self::is_blocked(bot, place, cars) => {
+            Some(height)
+                if !is_fenced
+                    && !self.ground.field.is_stone(place)
+                    && !contact::blocked(&self.ground.field, bot, place, yaw, height, cars) =>
+            {
                 (bot.place, bot.height) = (place, height);
-                bot.yaw += ride.spin * dt;
+                bot.yaw = yaw;
             }
             _ => (ride.vx, ride.vy, ride.spin) = (0.0, 0.0, 0.0),
         }
     }
 
-    fn ram(&self, bot: &mut Bot, ride: &mut Ride, dt: f32, prey: &Fighter, cars: &[Point]) -> Leg {
+    fn ram(&self, bot: &mut Bot, ride: &mut Ride, dt: f32, prey: &Fighter, cars: &[&Parked]) -> Leg {
         let body = ride.body(bot);
         let order = order_to_ram(bot, prey);
         let back = ride.is_backing(bot.place, speeds(&body).0.abs(), order.speed, dt);
