@@ -79,8 +79,15 @@ impl Shell {
     }
 }
 
-/// Кто слышит, как гильза упала: чья она и насколько громко.
-pub type OnLand<'a> = &'a mut dyn FnMut(WeaponName, f64, &mut dyn Random);
+/// Гильза упала: чья она и насколько громко.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Landed {
+    pub name: WeaponName,
+    pub loudness: f64,
+}
+
+/// Кто слышит, как гильза упала. Звучит прямо сейчас, в том же городе.
+pub type OnLand<'a, City> = &'a mut dyn FnMut(&mut City, Landed, &mut dyn Random);
 
 #[derive(Clone, Debug, Default)]
 pub struct Shells(Vec<Shell>);
@@ -96,7 +103,14 @@ impl Shells {
     }
 
     /// `listener`: где стоит игрок в осях города.
-    pub fn step(&mut self, dt: f64, terrain: &dyn Terrain, listener: [f64; 2], random: &mut dyn Random, on_land: OnLand) {
+    pub fn step<City: Terrain + ?Sized>(
+        &mut self,
+        dt: f64,
+        city: &mut City,
+        listener: [f64; 2],
+        random: &mut dyn Random,
+        on_land: OnLand<City>,
+    ) {
         for i in (0..self.0.len()).rev() {
             let shell = &mut self.0[i];
             shell.age += dt;
@@ -106,9 +120,9 @@ impl Shells {
                 shell.tumble += shell.spin * dt;
                 shell.yaw += shell.turn * dt;
                 let Vec3 { x, y, z } = shell.at;
-                let floor = terrain.ground(x, -z, Some(y + 1.0)).unwrap_or_else(|| terrain.water_level()) + kind(shell.name).radius;
+                let floor = city.ground(x, -z, Some(y + 1.0)).unwrap_or_else(|| city.water_level()) + kind(shell.name).radius;
                 if y <= floor && shell.speed.y < 0.0 {
-                    land(shell, floor, terrain, listener, random, on_land);
+                    land(shell, floor, city, listener, random, on_land);
                 }
             }
             if shell.age > KEEP + SHRINK {
@@ -126,17 +140,24 @@ impl Shells {
     }
 }
 
-fn land(shell: &mut Shell, floor: f64, terrain: &dyn Terrain, listener: [f64; 2], random: &mut dyn Random, on_land: OnLand) {
+fn land<City: Terrain + ?Sized>(
+    shell: &mut Shell,
+    floor: f64,
+    city: &mut City,
+    listener: [f64; 2],
+    random: &mut dyn Random,
+    on_land: OnLand<City>,
+) {
     let (x, z) = (shell.at.x, shell.at.z);
     let impact = -shell.speed.y;
     shell.at.y = floor;
-    if terrain.has_water(x, -z) && floor < 0.0 {
+    if city.has_water(x, -z) && floor < 0.0 {
         shell.age = f64::INFINITY;
         return;
     }
     if shell.bounces == 0 {
         let loudness = (0.75 + random.unit() * 0.35) / (1.0 + js::hypot(&[x - listener[0], -z - listener[1]]) / 6.0);
-        on_land(shell.name, loudness, random);
+        on_land(city, Landed { name: shell.name, loudness }, random);
     }
     shell.bounces += 1;
     if impact < QUIET {

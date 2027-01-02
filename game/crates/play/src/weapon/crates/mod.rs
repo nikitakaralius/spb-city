@@ -46,6 +46,7 @@ struct Rules {
 const CITY_RULES: Rules = Rules { grid: CITY, around: 2, visible: f64::INFINITY };
 const BATTLE_RULES: Rules = Rules { grid: BATTLE, around: 5, visible: 100.0 };
 
+#[derive(Clone)]
 pub struct Crates {
     rules: &'static Rules,
     is_battle: bool,

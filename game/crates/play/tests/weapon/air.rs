@@ -6,7 +6,7 @@ use play::weapon::catalog;
 use play::weapon::names::WeaponName;
 use play::weapon::projection::Placing;
 use play::weapon::quads::{Flash, Sprite, Tracer, flash_quads, lens_quad, reticle_quad, tracer_quads};
-use play::weapon::shells::{ShellInstance, Shells, build_case};
+use play::weapon::shells::{Landed, ShellInstance, Shells, build_case};
 use play::weapon::smoke::{Drifting, Puff, Smoke, SmokeView, Wisp, puff_quads, wisp_quads};
 use serde_json::{Value, json};
 use shared::digest::{Dice, Digest};
@@ -117,10 +117,10 @@ fn random_shells() -> Digest {
             let (at, speed) = (vector(&mut dice, 2.0), vector(&mut dice, 3.0));
             shells.add(name, at, speed, dice.unit(), &mut random);
         }
-        let mut on_land = |name: WeaponName, loudness: f64, random: &mut dyn Random| {
-            digest.text(name.key()).number(loudness).number(random.unit());
+        let mut on_land = |_: &mut Slope, landed: Landed, random: &mut dyn Random| {
+            digest.text(landed.name.key()).number(landed.loudness).number(random.unit());
         };
-        shells.step(dice.between(0.004, 0.03), &Slope, [1.0, 2.0], &mut random, &mut on_land);
+        shells.step(dice.between(0.004, 0.03), &mut Slope, [1.0, 2.0], &mut random, &mut on_land);
         if i % 50 != 0 {
             continue;
         }
@@ -219,7 +219,7 @@ fn step_case_thrown_flies_as_before() {
         // Act
         let path: Vec<Value> = (0..40)
             .map(|_| {
-                (0..3).for_each(|_| shells.step(1.0 / 60.0, &Flat, [0.0, 0.0], random, &mut |_, _, _| ()));
+                (0..3).for_each(|_| shells.step(1.0 / 60.0, &mut Flat, [0.0, 0.0], random, &mut |_, _, _| ()));
                 shell_record(shells.instances()[0])
             })
             .collect();

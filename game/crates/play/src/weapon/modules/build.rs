@@ -119,7 +119,7 @@ fn assemble(name: WeaponName, fitted: &Fitted) -> Assembled {
 }
 
 /// Какие модули стоят на каждом оружии игрока.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Modules {
     fitted: Vec<Fitted>,
     built: RefCell<Vec<Option<Rc<Assembled>>>>,

@@ -77,7 +77,7 @@ pub struct Mesh {
     weak: Option<Weak>,
     /// начало координат сетки в сцене: её `uO`
     pub origin: Option<Uniform>,
-    sort_rank: f64,
+    pub sort_rank: f64,
     pub is_reflected: bool,
     /// расстояние до игрока, м
     pub distance: f64,

@@ -76,6 +76,11 @@ fn lateness(cooldown: f64, dt: f64) -> f64 {
 }
 
 impl Trigger {
+    /// Оружие, с которым игрок начинает: его не поднимали.
+    pub fn with(name: Option<WeaponName>) -> Self {
+        Self { name, ..Self::default() }
+    }
+
     /// Взял в руки другое оружие или убрал его.
     pub fn take(&mut self, held: Option<(WeaponName, &Weapon, Rounds)>) {
         *self = Self {

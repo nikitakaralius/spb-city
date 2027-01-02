@@ -11,6 +11,7 @@ workspace = true
 world.workspace = true
 render.workspace = true
 gpu.workspace = true
+canvas.workspace = true
 sound.workspace = true
 shared.workspace = true
 bytemuck.workspace = true
