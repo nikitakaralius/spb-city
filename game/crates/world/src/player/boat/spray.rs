@@ -38,11 +38,7 @@ impl Wash<'_> {
             self.events.push(PlayerEvent::Puff(Puff {
                 count: (10.0 + 16.0 * strength) as usize,
                 place: Vec3::new(x, self.water_level + 0.15, -y),
-                velocity: Vec3::new(
-                    sin * speed * 0.35 + cos * side * 2.8,
-                    2.2 + 2.4 * strength,
-                    -(cos * speed * 0.35 - sin * side * 2.8),
-                ),
+                velocity: Vec3::new(sin * speed * 0.35 + cos * side * 2.8, 2.2 + 2.4 * strength, -(cos * speed * 0.35 - sin * side * 2.8)),
                 spread: 1.5,
                 size: 0.07,
                 life: 0.8,
@@ -77,11 +73,7 @@ impl BoatBody {
             moment.events.push(PlayerEvent::Puff(Puff {
                 count: 1,
                 place: Vec3::new(x, water_level + 0.12, -y),
-                velocity: Vec3::new(
-                    sin * speed * 0.42 + cos * outwards,
-                    1.0 + fast * 0.13,
-                    -(cos * speed * 0.42 - sin * outwards),
-                ),
+                velocity: Vec3::new(sin * speed * 0.42 + cos * outwards, 1.0 + fast * 0.13, -(cos * speed * 0.42 - sin * outwards)),
                 spread: 0.8,
                 size: 0.05 + fast * 0.003,
                 life: 0.65,

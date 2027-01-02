@@ -186,7 +186,8 @@ fn add_prayer_wheels(mesh: &mut MeshBuilder, [start, end]: [[f64; 2]; 2], count:
     for side in [1.0, -1.0] {
         for (under, up) in [(0.0, 1.0), (1.0, -1.0)] {
             let (low, high) = (2.24 - under * 0.05, 2.72 - under * 0.05);
-            let corners = [[-half - 0.35, low, side * 0.8], [half + 0.35, low, side * 0.8], [half + 0.35, high, 0.0], [-half - 0.35, high, 0.0]];
+            let corners =
+                [[-half - 0.35, low, side * 0.8], [half + 0.35, low, side * 0.8], [half + 0.35, high, 0.0], [-half - 0.35, high, 0.0]];
             mesh.face(corners, [0.0, up, side * 0.5], PLASTER, [104.0, 44.0, 40.0]);
         }
     }
@@ -214,8 +215,7 @@ const ROPES: [([[f64; 3]; 2], f64); 6] = [
 ];
 
 fn add_flags(mesh: &mut MeshBuilder) {
-    const COLORS: [Rgb; 5] =
-        [[44.0, 92.0, 186.0], [236.0, 234.0, 226.0], [196.0, 40.0, 42.0], [56.0, 140.0, 72.0], [232.0, 190.0, 52.0]];
+    const COLORS: [Rgb; 5] = [[44.0, 92.0, 186.0], [236.0, 234.0, 226.0], [196.0, 40.0, 42.0], [56.0, 140.0, 72.0], [232.0, 190.0, 52.0]];
     mesh.at(0.0, 0.0, 0.0);
     for ([start, end], sag) in ROPES {
         let count = round(distance([start[0], start[1]], [end[0], end[1]]) / 0.42);

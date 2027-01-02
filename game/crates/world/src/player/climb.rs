@@ -59,7 +59,8 @@ pub(super) fn find_climb_spot(around: &Around<'_>, [x, y]: [f64; 2]) -> Option<[
                 continue;
             }
             let steps = [1.5, 1.1, 0.7].map(|step| [edge[0] + sin * step, edge[1] + cos * step]);
-            let is_firm = |&[x, y]: &[f64; 2]| !ground.is_water(x, y) && !ground.is_inside_building(x, y) && ground.height(x, y, 1.0).is_some();
+            let is_firm =
+                |&[x, y]: &[f64; 2]| !ground.is_water(x, y) && !ground.is_inside_building(x, y) && ground.height(x, y, 1.0).is_some();
             if let Some(spot) = steps.into_iter().find(is_firm) {
                 return Some(spot);
             }

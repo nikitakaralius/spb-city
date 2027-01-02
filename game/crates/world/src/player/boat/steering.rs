@@ -117,7 +117,7 @@ impl Boat {
     }
 
     /// Кадр на катере: ход, поворот, берег, удары о суда, качка.
-    pub(crate) fn step(&mut self, player: &mut Player, moment: &mut Moment<'_>, bounce: &mut Bounce) {
+    pub(in crate::player) fn step(&mut self, player: &mut Player, moment: &mut Moment<'_>, bounce: &mut Bounce) {
         let (dt, input) = (moment.dt, moment.input);
         let is_flooded = moment.around.is_flooded();
         self.speed += (input.forward * if input.is_fast { FULL } else { CRUISE } - self.speed) * min(1.0, dt * 0.7);

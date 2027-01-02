@@ -300,7 +300,13 @@ impl Walking {
         let moved = length2(player.x - before[0], player.y - before[1]) / or(dt, 1.0);
         if !player.is_in_air {
             let is_idle = input.forward == 0.0 && input.side == 0.0;
-            let most = if !player.is_on_ice { 20.0 } else if is_idle { 0.0 } else { 2.2 };
+            let most = if !player.is_on_ice {
+                20.0
+            } else if is_idle {
+                0.0
+            } else {
+                2.2
+            };
             player.bob_phase += moment.legs.cadence(min(moved, most)) * dt;
         }
         player.velocity = self.velocity;

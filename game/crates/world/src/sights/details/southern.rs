@@ -172,9 +172,8 @@ impl LineKind {
         let span = distance([from.x, from.y], [to.x, to.y]);
         let sag = (span * span) / 9000.0;
         mesh.at(0.0, 0.0, 0.0);
-        let mount = |pole: Pole, offset: f64, height: f64| {
-            [pole.x + sin(pole.angle) * offset, height, -(pole.y - cos(pole.angle) * offset)]
-        };
+        let mount =
+            |pole: Pole, offset: f64, height: f64| [pole.x + sin(pole.angle) * offset, height, -(pole.y - cos(pole.angle) * offset)];
         for &[offset, height] in self.mounts {
             let (start, end) = (mount(from, offset, height), mount(to, offset, height));
             let mut previous = start;

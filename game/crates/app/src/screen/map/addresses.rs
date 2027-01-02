@@ -7,16 +7,8 @@ use world::physics::ground::CityGround;
 
 /// Дома, у которых место подобрано руками: улица, номер, откуда, фасад и наклон взгляда.
 const CHOSEN: [(&str, &str, AddressSpot); 2] = [
-    (
-        "улица Типанова",
-        "22",
-        AddressSpot { at: [1407.0, -9714.0], facade: [1407.45, -9718.3], distance: 9.0, pitch: Some(-0.17) },
-    ),
-    (
-        "проспект Маршала Блюхера",
-        "57 к3",
-        AddressSpot { at: [6096.6, 3713.6], facade: [6096.6, 3723.3], distance: 9.0, pitch: Some(0.06) },
-    ),
+    ("улица Типанова", "22", AddressSpot { at: [1407.0, -9714.0], facade: [1407.45, -9718.3], distance: 9.0, pitch: Some(-0.17) }),
+    ("проспект Маршала Блюхера", "57 к3", AddressSpot { at: [6096.6, 3713.6], facade: [6096.6, 3723.3], distance: 9.0, pitch: Some(0.06) }),
 ];
 
 /// Откуда смотреть на дом и куда.
@@ -229,11 +221,7 @@ impl<'a> Addresses<'a> {
         };
         let mut candidates: Vec<Candidate> = matches.iter().map(weigh).collect();
         candidates.sort_by(|a, b| {
-            let by_look = if a.rank < 2 {
-                b.weight.total_cmp(&a.weight)
-            } else {
-                a.number.chars().count().cmp(&b.number.chars().count())
-            };
+            let by_look = if a.rank < 2 { b.weight.total_cmp(&a.weight) } else { a.number.chars().count().cmp(&b.number.chars().count()) };
             a.rank.cmp(&b.rank).then(by_look)
         });
         let is_plain = !query.is_empty() && query.bytes().all(|byte| byte.is_ascii_digit());
@@ -256,9 +244,7 @@ impl<'a> Addresses<'a> {
                 && !ground.landmark_walls.contains(x + dx, y + dy)
                 && !ground.is_water(x + dx * 2.0, y + dy * 2.0)
         });
-        is_free
-            && streets.iter().all(|segment| segment.distance([x, y]) >= segment.half_width + 0.5)
-            && ground.height(x, y, 30.0).is_some()
+        is_free && streets.iter().all(|segment| segment.distance([x, y]) >= segment.half_width + 0.5) && ground.height(x, y, 30.0).is_some()
     }
 
     /// Насколько отойти от стены: через дорогу, а не вышло, то перед ней.

@@ -97,7 +97,8 @@ impl BoatBody {
             let wanted_roll = clamp(hull.turn_rate * abs_speed * 0.036, -0.42, 0.42);
             self.pitch_speed +=
                 (pitch_torque + (wanted_pitch - self.pitch) * on_water(13.0, 0.6) - self.pitch_speed * on_water(3.6, 0.3)) * step;
-            self.roll_speed += (roll_torque + (wanted_roll - self.roll) * on_water(15.0, 0.4) - self.roll_speed * on_water(3.4, 0.3)) * step;
+            self.roll_speed +=
+                (roll_torque + (wanted_roll - self.roll) * on_water(15.0, 0.4) - self.roll_speed * on_water(3.4, 0.3)) * step;
             self.height += self.rise * step;
             self.pitch = clamp(self.pitch + self.pitch_speed * step, -0.4, 0.45);
             self.roll = clamp(self.roll + self.roll_speed * step, -0.55, 0.55);

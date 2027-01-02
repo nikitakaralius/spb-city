@@ -1,6 +1,5 @@
 //! Где поставить игрока: свободное место, взгляд на простор, места для сценок и станции.
 
-use shared::city::{City, StreetNode, project_lon_lat};
 use shared::js::{cos, min, sin};
 use shared::math::{clamp, length2};
 use std::f64::consts::PI;
@@ -8,10 +7,6 @@ use std::f64::consts::PI;
 use super::around::Around;
 use super::{Player, VIEWPOINTS};
 use crate::physics::ground::{CityGround, WallSegment};
-
-const METRO_ENTRANCE: u8 = 4;
-/// Станции, которых нет на карте.
-const MISSING_STATIONS: [(&str, [f64; 2]); 2] = [("Фрунзенская", [30.31748, 59.90628]), ("Парк Победы", [30.32182, 59.86633])];
 
 fn is_taken(ground: &CityGround, x: f64, y: f64) -> bool {
     ground.is_inside_building(x, y) || ground.landmark_walls.contains(x, y)
@@ -111,7 +106,7 @@ pub(super) fn step_away_from_walls(player: &mut Player, ground: &CityGround) {
 
 /// Наклон взгляда у видовой точки с этим местом.
 pub(super) fn viewpoint_pitch(at: [f64; 2]) -> Option<f64> {
-    VIEWPOINTS.iter().find(|point| point.at == at).map(|point| point.pitch).filter(|&pitch| pitch != 0.0)
+    VIEWPOINTS.iter().find(|point| [point.x, point.y] == at)?.pitch
 }
 
 fn squared_distance(from: [f64; 2], to: [f64; 2], [x, y]: [f64; 2]) -> f64 {
@@ -131,8 +126,9 @@ pub fn find_clear_spot(around: &Around<'_>, center: [f64; 2], radius: f64, is_bu
             !is_taken(ground, x, y) && !ground.is_water(x, y)
         })
     };
-    let is_by_wall =
-        |at: [f64; 2]| ground.landmark_walls.segments.iter().any(|WallSegment { from, to, .. }| squared_distance(*from, *to, at) < radius * radius);
+    let is_by_wall = |at: [f64; 2]| {
+        ground.landmark_walls.segments.iter().any(|WallSegment { from, to, .. }| squared_distance(*from, *to, at) < radius * radius)
+    };
     let is_on_road = |at: [f64; 2]| {
         ground.roads_near(at[0], at[1], 1).iter().map(|&road| &ground.city.roads[road]).filter(|road| road.class <= 4).any(|road| {
             let reach = road.width / 2.0 + radius;
@@ -152,30 +148,4 @@ pub fn find_clear_spot(around: &Around<'_>, center: [f64; 2], radius: f64, is_bu
         distance += 4.0;
     }
     None
-}
-
-/// Станции метро города и где у них вход, по алфавиту.
-pub fn metro_stations(city: &City) -> Vec<(String, [f64; 2])> {
-    let mut stations: Vec<(String, [f64; 2])> = Vec::new();
-    for &StreetNode { kind, x, y, value, .. } in &city.street_nodes {
-        if kind != METRO_ENTRANCE || value == 0 {
-            continue;
-        }
-        let name = crate::physics::surroundings::without_entrance_number(city.name(value as usize));
-        if !stations.iter().any(|(known, _)| known == name) {
-            stations.push((name.to_owned(), [x, y]));
-        }
-    }
-    stations.sort_by_key(|(name, _)| alphabet_key(name));
-    for (name, [lon, lat]) in MISSING_STATIONS {
-        if !stations.iter().any(|(known, _)| known == name) {
-            stations.push((name.to_owned(), project_lon_lat(lon, lat)));
-        }
-    }
-    stations
-}
-
-/// Порядок русских названий: «ё» рядом с «е», регистр и знаки не важны.
-fn alphabet_key(name: &str) -> String {
-    name.to_lowercase().replace('ё', "е").replace('-', " ")
 }

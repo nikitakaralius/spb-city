@@ -186,10 +186,7 @@ impl Flight {
         let [east, north] = self.velocity();
         let (sin, cos) = (sin(look), cos(look));
         let share = ease(dt, lerp(IDLE_GRIP, PUSHED_GRIP, pull.push) * (1.0 - self.canopy));
-        self.follow([
-            lerp(east, sin * pull.ahead + cos * pull.aside, share),
-            lerp(north, cos * pull.ahead - sin * pull.aside, share),
-        ]);
+        self.follow([lerp(east, sin * pull.ahead + cos * pull.aside, share), lerp(north, cos * pull.ahead - sin * pull.aside, share)]);
     }
 
     fn slow_drift(&mut self, dt: f64, rate: f64) {

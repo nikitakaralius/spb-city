@@ -1,13 +1,15 @@
+use render::camera_rig::CameraPose;
 use shared::city::{CITY_MIN_X, CITY_MIN_Y, TILE_COLUMNS, TILE_ROWS, TILE_SIZE};
-use shared::js::{atan2, max};
-use shared::math::{clamp, length2};
+use shared::js::{atan2, exp, max};
+use shared::math::{Vec3, clamp, length2};
 use shared::motion::PlayerMode;
 use std::f64::consts::PI;
 
+use super::around::Around;
 use super::arrival::{Arrival, JumpReadiness, PendingJump};
 use super::boat::{Boat, BoatSpot, find_boat_spot};
 use super::glide::{FlightStart, Glide};
-use super::ride::{Ride, RideSpot, is_far};
+use super::ride::{Place, Ride, RideSpot, is_far};
 use super::roof::RoofWalk;
 use super::tram::TramRide;
 use super::walk::Walking;
@@ -19,6 +21,7 @@ use crate::traffic::trams::StreetTram;
 /// За краем карты можно уйти на столько.
 const BEYOND: f64 = 3200.0;
 const LANDING_SHAKE: f64 = 0.12;
+const FADED_SHAKE: f64 = 0.004;
 /// Куда спускаются с колоннады: место и курс.
 const BELOW_COLONNADE: ([f64; 2], f64) = ([-452.0, -612.0], 303.0);
 const RIDE_LOOK: f64 = -0.2;
@@ -115,9 +118,9 @@ impl Locomotion {
 
     fn step_walk(&mut self, moment: &mut Moment<'_>) {
         let input = moment.input;
-        let (fast, slow) = (input.forward * moment.legs.walk_speed(), input.side * moment.legs.walk_speed());
+        moment.input.forward *= moment.legs.walk_speed();
+        moment.input.side *= moment.legs.walk_speed();
         moment.input.is_fast = moment.legs.runs(&mut self.player, input.is_fast, input.forward);
-        (moment.input.forward, moment.input.side) = (fast, slow);
         let Some((id, seat)) = self.walking.step(&mut self.player, moment) else { return };
         if let Some(tram) = moment.around.trams.iter().find(|tram| tram.id == id) {
             self.tram.board(&mut self.player, moment, tram, Some(seat));
@@ -156,6 +159,33 @@ impl Locomotion {
         self.tram.ride(&mut self.player, moment, time);
     }
 
+    /// Уводит камеру за самолёт и за купол, а после посадки плавно возвращает к глазам.
+    pub fn place_camera(&mut self, dt: f64, around: &Around<'_>, pose: &mut CameraPose) {
+        let player = &self.player;
+        match player.mode {
+            PlayerMode::Plane => {
+                let Place { x, y, height } = self.ride.camera;
+                pose.position = Vec3::new(x, height, -y);
+            }
+            PlayerMode::Glide | PlayerMode::Walk | PlayerMode::Roof => {
+                let mut place = [pose.position.x, -pose.position.z, pose.position.y];
+                pose.roll += self.glide.place_camera(dt, player, around, &mut place);
+                pose.position = Vec3::new(place[0], place[2], -place[1]);
+            }
+            _ => {}
+        }
+    }
+
+    /// Тряска головы затухает. Отвечает, какую показать в этом кадре.
+    pub fn calm_shake(&mut self, dt: f64) -> f64 {
+        let player = &mut self.player;
+        if !matches!(player.mode, PlayerMode::Walk | PlayerMode::Boat) || self.jump.is_some() || player.shake <= FADED_SHAKE {
+            return 0.0;
+        }
+        player.shake *= exp(-dt * 6.0);
+        player.shake
+    }
+
     /// Кадр в чужом месте. Пока места нет, его не зовут и всё замирает.
     pub fn step_ride(&mut self, moment: &Moment<'_>, spot: &RideSpot) {
         self.ride.step(&mut self.player, moment, spot);
@@ -169,13 +199,13 @@ impl Locomotion {
         }
         let ground = moment.around.ground;
         let [x, y] = if fly_height.is_some() { at } else { placement::step_outside(ground, at) };
+        if !matches!(self.player.mode, PlayerMode::Fly | PlayerMode::Sub) {
+            self.become_walker();
+        }
         let player = &mut self.player;
         (player.x, player.y) = (x, y);
         (player.yaw, player.pitch) = (radians(yaw_degrees), LEVEL_LOOK);
         player.rise = 0.0;
-        if !matches!(player.mode, PlayerMode::Fly | PlayerMode::Sub) {
-            player.mode = PlayerMode::Walk;
-        }
         self.glide.stop();
         if let Some(height) = fly_height {
             self.player.mode = PlayerMode::Fly;
@@ -213,6 +243,14 @@ impl Locomotion {
         true
     }
 
+    /// Ставит на ноги. Полёт над крышами при этом забывается.
+    fn become_walker(&mut self) {
+        if self.player.mode == PlayerMode::Roof {
+            (self.player.is_in_air, self.player.is_jumping) = (false, false);
+        }
+        self.player.mode = PlayerMode::Walk;
+    }
+
     fn place_here(&mut self, moment: &mut Moment<'_>) {
         self.place(moment, [self.player.x, self.player.y], self.player.yaw * 180.0 / PI, None);
     }
@@ -242,8 +280,7 @@ impl Locomotion {
             Hold::Free => {}
         }
         if self.player.mode == PlayerMode::Roof && mode != PlayerMode::Fly {
-            self.player.mode = PlayerMode::Walk;
-            (self.player.is_in_air, self.player.is_jumping) = (false, false);
+            self.become_walker();
             self.place_here(moment);
             if mode == PlayerMode::Walk {
                 return;
@@ -377,7 +414,7 @@ impl Locomotion {
             return;
         }
         self.cancel_jump();
-        self.player.mode = PlayerMode::Walk;
+        self.become_walker();
         self.place(moment, super::TRAM_CALL, 0.0, None);
         self.board_tram(moment, tram);
     }
@@ -457,6 +494,11 @@ impl Locomotion {
         true
     }
 
+    /// Складывает купол в полёте или раскрывает его снова.
+    pub fn toggle_glider(&mut self) {
+        self.glide.toggle();
+    }
+
     /// Просит перенести, когда место построится.
     pub fn jump_to(&mut self, arrival: Arrival) {
         if self.hold == Hold::Free {
@@ -494,12 +536,12 @@ impl Locomotion {
     pub fn arrive(&mut self, moment: &mut Moment<'_>, arrival: Arrival) {
         match arrival {
             Arrival::Walk { at, yaw_degrees } => {
-                self.player.mode = PlayerMode::Walk;
+                self.become_walker();
                 self.place(moment, at, yaw_degrees, None);
             }
             Arrival::Map { at, keeps_flying } => {
                 if !keeps_flying {
-                    self.player.mode = PlayerMode::Walk;
+                    self.become_walker();
                 }
                 self.place(moment, at, self.player.yaw * 180.0 / PI, None);
             }
@@ -513,7 +555,7 @@ impl Locomotion {
                 moment.say("262 ступени позади. Внизу 43 метра");
             }
             Arrival::Station { name, at } => {
-                self.player.mode = PlayerMode::Walk;
+                self.become_walker();
                 self.place(moment, at, self.player.yaw * 180.0 / PI, None);
                 placement::look_at_open_side(&mut self.player, moment.around.ground);
                 placement::step_away_from_walls(&mut self.player, moment.around.ground);
@@ -521,7 +563,7 @@ impl Locomotion {
             }
             Arrival::Scene { at, yaw_degrees, pitch_degrees, roof } => self.arrive_at_scene(moment, at, [yaw_degrees, pitch_degrees], roof),
             Arrival::Building { at, facade, pitch } => {
-                self.player.mode = PlayerMode::Walk;
+                self.become_walker();
                 self.place(moment, at, 0.0, None);
                 let away = [facade[0] - self.player.x, facade[1] - self.player.y];
                 self.player.yaw = atan2(away[0], away[1]);
@@ -532,7 +574,7 @@ impl Locomotion {
 
     fn arrive_at_scene(&mut self, moment: &mut Moment<'_>, at: [f64; 2], angles: [f64; 2], roof: Option<f64>) {
         let ground = moment.around.ground;
-        self.player.mode = PlayerMode::Walk;
+        self.become_walker();
         self.place(moment, at, angles[0], None);
         if !ground.is_inside_building(at[0], at[1]) && !ground.landmark_walls.contains(at[0], at[1]) {
             [self.player.x, self.player.y] = at;

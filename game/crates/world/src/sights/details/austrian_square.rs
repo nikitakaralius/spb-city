@@ -27,8 +27,16 @@ fn add_window(mesh: &mut MeshBuilder, [x, y, z]: [f64; 3], [width, height]: [f64
     const DEPTH: f64 = 0.14;
     let [frame_x, frame_z] = if is_sideways { [DEPTH, width + 0.4] } else { [width + 0.4, DEPTH] };
     let [glass_x, glass_z] = if is_sideways { [DEPTH + 0.08, width] } else { [width, DEPTH + 0.08] };
-    mesh.block(x, y - 0.12, z, frame_x, height + 0.3, frame_z, PLASTER, [232.0, 228.0, 220.0])
-        .block(x, y, z, glass_x, height, glass_z, GLASS, GLASS_COLOR);
+    mesh.block(x, y - 0.12, z, frame_x, height + 0.3, frame_z, PLASTER, [232.0, 228.0, 220.0]).block(
+        x,
+        y,
+        z,
+        glass_x,
+        height,
+        glass_z,
+        GLASS,
+        GLASS_COLOR,
+    );
 }
 
 /// Окно на круглой башне: встаёт на круг радиуса `radius` и смотрит наружу.
@@ -63,8 +71,7 @@ fn add_square_tower(mesh: &mut MeshBuilder) {
     for face in 0..4 {
         mesh.at(117.4, 2330.6, -98.7 + f64::from(face) * 90.0);
         for (radius, depth, color) in [(2.1, [2.2, 2.56], PLASTER_COLOR), (1.6, [2.4, 2.62], RED)] {
-            let outline: Vec<[f64; 2]> =
-                [[-radius, 28.2], [radius, 28.2]].into_iter().chain(arch([0.0, 28.2], [radius, radius])).collect();
+            let outline: Vec<[f64; 2]> = [[-radius, 28.2], [radius, 28.2]].into_iter().chain(arch([0.0, 28.2], [radius, radius])).collect();
             extrude_outline(mesh, &outline, depth, PLASTER, color);
         }
     }
@@ -99,9 +106,16 @@ fn add_attic_and_lantern(mesh: &mut MeshBuilder) {
     const GREY: Rgb = [186.0, 183.0, 176.0];
     const CENTER: [f64; 2] = [82.4, 2287.4];
     place_along(mesh, [79.4, 2289.6], [65.4, 2292.8]);
-    mesh.block(0.0, 18.4, -2.2, 14.4, 5.6, 4.0, PLASTER, GREY)
-        .block(0.0, 24.0, -2.1, 14.9, 0.4, 4.6, PLASTER, PLASTER_COLOR)
-        .block(-1.0, 19.6, -0.24, 5.4, 3.6, 0.2, PLASTER, [214.0, 212.0, 206.0]);
+    mesh.block(0.0, 18.4, -2.2, 14.4, 5.6, 4.0, PLASTER, GREY).block(0.0, 24.0, -2.1, 14.9, 0.4, 4.6, PLASTER, PLASTER_COLOR).block(
+        -1.0,
+        19.6,
+        -0.24,
+        5.4,
+        3.6,
+        0.2,
+        PLASTER,
+        [214.0, 212.0, 206.0],
+    );
     for column in (0..5).map(f64::from) {
         for row in (0..3).map(f64::from) {
             mesh.block(-3.1 + column * 1.05, 19.75 + row * 1.15, -0.14, 0.95, 1.05, 0.12, GLASS, GLASS_COLOR);

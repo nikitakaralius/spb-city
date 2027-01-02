@@ -187,7 +187,13 @@ fn add_gate_eagle(mesh: &mut MeshBuilder) {
     const GOLD: Rgb = [214.0, 160.0, 60.0];
     add_double_eagle(mesh, [0.0, 6.75, 1.32], 2.7, PLASTER, GATE_ROOF);
     for [x, y, size] in [[0.0, 9.75, 0.5], [-0.42, 9.38, 0.3], [0.42, 9.38, 0.3]] {
-        let crown = [[size * 0.5, 0.0], [size * 0.62, size * 0.3], [size * 0.5, size * 0.75], [size * 0.1, size * 0.95], [size * 0.08, size * 1.25]];
+        let crown = [
+            [size * 0.5, 0.0],
+            [size * 0.62, size * 0.3],
+            [size * 0.5, size * 0.75],
+            [size * 0.1, size * 0.95],
+            [size * 0.08, size * 1.25],
+        ];
         add_turned(mesh, [x, y, 1.42], &crown, GILT, GOLD, 9);
     }
     add_relief(mesh, [0.0, 8.1, 1.72], [0.42, 0.52], GOLD, 0.12, 12);
@@ -244,12 +250,7 @@ fn build_ioannovsky_gate(mesh: &mut MeshBuilder, _: [f64; 2]) {
             PLASTER,
             [92.0, 98.0, 98.0],
         )
-        .face(
-            [[side * 5.6, 8.75, 1.1], [side * 4.9, 8.75, 1.1], [0.0, 11.2, 1.1], [0.0, 11.58, 1.1]],
-            [0.0, 0.0, 1.0],
-            PLASTER,
-            WALL,
-        )
+        .face([[side * 5.6, 8.75, 1.1], [side * 4.9, 8.75, 1.1], [0.0, 11.2, 1.1], [0.0, 11.58, 1.1]], [0.0, 0.0, 1.0], PLASTER, WALL)
         .face(
             [[side * 4.9, 8.75, 1.1], [0.0, 11.2, 1.1], [0.0, 11.2, 0.42], [side * 4.9, 8.75, 0.42]],
             [-side * 0.4, -1.0, 0.0],
@@ -374,12 +375,7 @@ fn add_ramp(mesh: &mut MeshBuilder) {
     let length = place_along(mesh, [340.2, 1342.3], [355.6, 1345.6]);
     let (start_x, end_x) = (-length / 2.0, length / 2.0);
     mesh.face(
-        [
-            [start_x, 0.03, HALF_WIDTH],
-            [end_x, HEIGHT, HALF_WIDTH + 0.9],
-            [end_x, HEIGHT, -HALF_WIDTH - 0.6],
-            [start_x, 0.03, -HALF_WIDTH],
-        ],
+        [[start_x, 0.03, HALF_WIDTH], [end_x, HEIGHT, HALF_WIDTH + 0.9], [end_x, HEIGHT, -HALF_WIDTH - 0.6], [start_x, 0.03, -HALF_WIDTH]],
         [0.0, 1.0, 0.0],
         PLASTER,
         [142.0, 92.0, 76.0],
@@ -430,9 +426,12 @@ fn build_ramp_and_hares(mesh: &mut MeshBuilder, _: [f64; 2]) {
     let pedestal = [[1.02, 0.0], [1.02, 1.12], [1.1, 1.14], [1.1, 1.3], [0.0, 1.31]];
     add_turned(mesh, [0.0, -0.1, 0.0], &pedestal, GRANITE, [196.0, 186.0, 164.0], 22);
     use HarePose::{OnFourPaws, Sitting, Standing};
-    for (x, z, scale, turn, pose) in
-        [(-0.62, 0.05, 0.78, 0.9, Sitting), (-0.22, -0.1, 0.95, 0.8, Sitting), (0.12, 0.12, 0.92, 1.1, Sitting), (0.55, 0.05, 0.88, 1.4, OnFourPaws)]
-    {
+    for (x, z, scale, turn, pose) in [
+        (-0.62, 0.05, 0.78, 0.9, Sitting),
+        (-0.22, -0.1, 0.95, 0.8, Sitting),
+        (0.12, 0.12, 0.92, 1.1, Sitting),
+        (0.55, 0.05, 0.88, 1.4, OnFourPaws),
+    ] {
         add_hare(mesh, &Hare { at: [x, 1.21, z], scale, turn, pose, color: BRONZE, material: DARK_METAL });
     }
     let climber = Hare { at: [1.32, 0.52, 0.05], scale: 0.86, turn: -PI / 2.0, pose: Standing, color: BRONZE, material: DARK_METAL };

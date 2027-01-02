@@ -48,7 +48,9 @@ impl Pose {
     fn towards_water(&self, player: &Player, moment: &Moment<'_>) -> [f64; 2] {
         let is_open = |point: [f64; 2]| moment.around.can_boat_be_at(player.ground, point);
         let way = |[x, y]: [f64; 2]| {
-            let around = |radius: f64| (0..PROBES).map(move |probe| [cos(f64::from(probe) * 0.5236) * radius, sin(f64::from(probe) * 0.5236) * radius]);
+            let around = |radius: f64| {
+                (0..PROBES).map(move |probe| [cos(f64::from(probe) * 0.5236) * radius, sin(f64::from(probe) * 0.5236) * radius])
+            };
             PROBE_RADII.into_iter().flat_map(around).find(|[dx, dy]| is_open([x + dx, y + dy]))
         };
         let ways = self.points(self.at).into_iter().filter(|&point| !is_open(point)).filter_map(way);
@@ -97,7 +99,8 @@ impl Boat {
             pose.at = pose.shifted(normal, -into);
         }
         let facing = pose.sin * normal[0] + pose.cos * normal[1];
-        let turn = (pose.sin - normal[0] * facing + normal[0] * 0.5) * pose.cos - (pose.cos - normal[1] * facing + normal[1] * 0.5) * pose.sin;
+        let turn =
+            (pose.sin - normal[0] * facing + normal[0] * 0.5) * pose.cos - (pose.cos - normal[1] * facing + normal[1] * 0.5) * pose.sin;
         if self.shore.side == 0.0 {
             self.shore.side = if turn.abs() > 0.12 { sign(turn) } else { or(sign(moment.input.side), 1.0) };
         }

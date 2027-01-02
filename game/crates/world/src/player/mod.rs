@@ -1,5 +1,7 @@
 //! Игрок без машины: ходьба, крыши, вода, катер, трамвай, полёт, параплан и переходы между ними.
 
+#![expect(clippy::approx_constant, reason = "шаги поиска вокруг точки записаны как в старой игре")]
+
 mod around;
 mod arrival;
 mod barriers;
@@ -24,6 +26,7 @@ mod viewpoints;
 mod walk;
 
 pub use around::{Around, Streets};
+pub use arrival::{Arrival, JumpReadiness, PendingJump};
 pub use barriers::{Hull, OnParapet, push_out_of_hulls, resolve_parapets};
 pub use boat::{Boat, BoatBody, BoatSpot, find_boat_spot, water_place_name};
 pub use colonnade::{COLONNADE_CENTER, colonnade_columns};
@@ -33,13 +36,12 @@ pub use glide::{Flight, FlightControls, FlightStart, FlightWorld, Glide, Trim, f
 pub use legs::{Legs, Running};
 pub use locomotion::{Hold, Locomotion};
 pub use momentum::{drift, kept_after_landing, run};
-pub use arrival::{Arrival, JumpReadiness, PendingJump};
-pub use placement::{find_clear_spot, metro_stations};
+pub use placement::find_clear_spot;
 pub use ride::{Chase, ChaseView, Place, RideSpot, camera_behind, clear_share};
 pub use roof::RoofWalk;
 pub use tile_shape::TileShape;
 pub use tram::{Salon, TramRide};
-pub use viewpoints::{VIEWPOINTS, Viewpoint};
+pub use viewpoints::{START, VIEWPOINTS, Viewpoint};
 pub use walk::Walking;
 
 use shared::motion::PlayerMode;

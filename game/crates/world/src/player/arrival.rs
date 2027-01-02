@@ -15,23 +15,47 @@ const TILES_PATIENCE: f64 = 7.0;
 #[derive(Clone, Debug, PartialEq)]
 pub enum Arrival {
     /// Поставить на ноги лицом по курсу в градусах.
-    Walk { at: [f64; 2], yaw_degrees: f64 },
+    Walk {
+        at: [f64; 2],
+        yaw_degrees: f64,
+    },
     /// Точка большой карты: взгляд остаётся, а кто летел, летит дальше.
-    Map { at: [f64; 2], keeps_flying: bool },
+    Map {
+        at: [f64; 2],
+        keeps_flying: bool,
+    },
     Boat(BoatSpot),
     /// На колоннаду Исаакия лицом по курсу в градусах.
-    Colonnade { yaw_degrees: f64 },
-    Station { name: String, at: [f64; 2] },
+    Colonnade {
+        yaw_degrees: f64,
+    },
+    Station {
+        name: String,
+        at: [f64; 2],
+    },
     /// Точно в эту точку к сценке, углы в градусах. `roof`: высота крыши, если сценка наверху.
-    Scene { at: [f64; 2], yaw_degrees: f64, pitch_degrees: f64, roof: Option<f64> },
+    Scene {
+        at: [f64; 2],
+        yaw_degrees: f64,
+        pitch_degrees: f64,
+        roof: Option<f64>,
+    },
     /// Перед дом лицом к точке фасада, наклон взгляда в радианах. Пусто: по расстоянию.
-    Building { at: [f64; 2], facade: [f64; 2], pitch: Option<f64> },
+    Building {
+        at: [f64; 2],
+        facade: [f64; 2],
+        pitch: Option<f64>,
+    },
 }
 
 impl Arrival {
     pub fn at(&self) -> [f64; 2] {
         match self {
-            Self::Walk { at, .. } | Self::Map { at, .. } | Self::Station { at, .. } | Self::Scene { at, .. } | Self::Building { at, .. } => *at,
+            Self::Walk { at, .. }
+            | Self::Map { at, .. }
+            | Self::Station { at, .. }
+            | Self::Scene { at, .. }
+            | Self::Building { at, .. } => *at,
             Self::Boat(spot) => spot.at,
             Self::Colonnade { .. } => super::COLONNADE_CENTER,
         }

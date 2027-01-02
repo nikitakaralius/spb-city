@@ -80,9 +80,7 @@ impl TramRide {
         let (x, y, yaw) = self.section.unwrap_or((player.x, player.y, player.yaw));
         let (sin, cos) = (sin(yaw), cos(yaw));
         let level = self.height + 2.0;
-        let beside = |aside: f64| {
-            [self.seat[1], 0.0, -4.0].map(|along| [x + cos * aside + sin * along, y - sin * aside + cos * along])
-        };
+        let beside = |aside: f64| [self.seat[1], 0.0, -4.0].map(|along| [x + cos * aside + sin * along, y - sin * aside + cos * along]);
         let is_free = |&[x, y]: &[f64; 2]| !ground.is_inside_building(x, y) && ground.height(x, y, level).is_some();
         let [x, y] = [2.6, -2.6, 4.0, -4.0].into_iter().flat_map(beside).find(is_free).unwrap_or([x, y]);
         let pushed = ground.push_out_of_walls(x, y, 0.4, player.ground, f64::NEG_INFINITY);

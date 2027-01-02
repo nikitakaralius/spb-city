@@ -63,8 +63,7 @@ pub fn fall_for(controls: FlightControls) -> FallPull {
     let length = max(1.0, hypot(&[pitch, turn]));
     let (along, across) = (pitch / length, turn / length);
     let dive = clamp((-gaze - DIVE_FROM) / (DIVE_TO - DIVE_FROM), 0.0, 1.0);
-    let way =
-        if along > 0.0 { Way { ahead: lerp(TRACK.ahead, DIVE.ahead, dive), sink: lerp(TRACK.sink, DIVE.sink, dive) } } else { BACK };
+    let way = if along > 0.0 { Way { ahead: lerp(TRACK.ahead, DIVE.ahead, dive), sink: lerp(TRACK.sink, DIVE.sink, dive) } } else { BACK };
     FallPull {
         ahead: way.ahead * along,
         aside: ASIDE * across,

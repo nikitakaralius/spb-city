@@ -28,7 +28,8 @@ pub fn resolve_parapets(parapets: &[Parapet], at: [f64; 2], radius: f64, feet: f
     for parapet in parapets {
         let Parapet { from, to, thickness, height, normal } = *parapet;
         let [x, y] = result.at;
-        if min(from[0], to[0]) > x + 1.2 || max(from[0], to[0]) < x - 1.2 || min(from[1], to[1]) > y + 1.2 || max(from[1], to[1]) < y - 1.2 {
+        if min(from[0], to[0]) > x + 1.2 || max(from[0], to[0]) < x - 1.2 || min(from[1], to[1]) > y + 1.2 || max(from[1], to[1]) < y - 1.2
+        {
             continue;
         }
         let (dx, dy) = (to[0] - from[0], to[1] - from[1]);

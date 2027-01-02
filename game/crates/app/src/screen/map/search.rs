@@ -279,10 +279,13 @@ impl PlaceSearch {
                 let away = |building: usize| starts_number(number(building)).map_or(f64::INFINITY, |own| (own - wanted).abs());
                 let mut near = houses.to_vec();
                 near.sort_by(|&a, &b| away(a).total_cmp(&away(b)));
-                closest.extend(near.into_iter().take(3).map(|building| Found {
-                    title: format!("{name}, {} (рядом)", number(building)),
-                    target: Target::House(building),
-                }));
+                closest.extend(
+                    near.into_iter()
+                        .take(3)
+                        .map(|building| Found {
+                            title: format!("{name}, {} (рядом)", number(building)), target: Target::House(building)
+                        }),
+                );
             }
         }
         if results.len() < 4 {

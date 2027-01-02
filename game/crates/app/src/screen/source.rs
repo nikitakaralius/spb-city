@@ -127,8 +127,7 @@ mod tests {
         let rows = read(source, "const ROWS: Row[]");
 
         // Assert
-        let fields =
-            vec![("key".to_owned(), Literal::Text("ахвост".to_owned())), ("b-c".to_owned(), Literal::Name("SUN".to_owned()))];
+        let fields = vec![("key".to_owned(), Literal::Text("ахвост".to_owned())), ("b-c".to_owned(), Literal::Name("SUN".to_owned()))];
         let row = Literal::List(vec![Literal::Text("Дом".to_owned()), Literal::Number(-4.5), Literal::Fields(fields)]);
         assert_eq!(rows, Literal::List(vec![row]));
     }
