@@ -1650,6 +1650,9 @@ name = "render"
 version = "0.1.0"
 dependencies = [
  "gpu",
+ "png",
+ "pollster",
+ "serde_json",
  "shared",
 ]
 

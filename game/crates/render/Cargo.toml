@@ -10,3 +10,10 @@ workspace = true
 [dependencies]
 gpu.workspace = true
 shared.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+png = "0.18"
+pollster = "0.4"
