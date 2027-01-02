@@ -1,4 +1,4 @@
-//! Кадр: материалы, проходы, тени, небо, отражения, обработка и свет ночью.
+//! Кадр: материалы, проходы, тени, небо, погода, вода, отражения, обработка и свет ночью.
 
 // в игре оборот местами записан как 6.283, точная постоянная дала бы другие числа
 #![allow(clippy::approx_constant)]
@@ -29,4 +29,10 @@ pub mod shared_uniforms;
 pub mod sight;
 pub mod stage;
 pub mod tiles;
+pub mod sky;
 pub mod time_of_day;
+pub mod water;
+pub mod weather;
+mod workshop;
+
+pub use workshop::Workshop;

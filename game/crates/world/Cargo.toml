@@ -13,3 +13,6 @@ gpu.workspace = true
 city.workspace = true
 sound.workspace = true
 shared.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
