@@ -243,7 +243,8 @@ mod tests {
         // Arrange
         let (sky, sea) = (TimeOfDay::Day.sky(), Sea::default());
         let mut panorama = Panorama::new(false, true);
-        let mut sides = |first: u32| (first..first + 4).filter_map(|now| panorama.choose(&frame_of(now.into(), &sky), &sea, &|_, _| true)).count();
+        let mut sides =
+            |first: u32| (first..first + 4).filter_map(|now| panorama.choose(&frame_of(now.into(), &sky), &sea, &|_, _| true)).count();
         sides(300);
 
         // Act

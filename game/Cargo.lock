@@ -300,12 +300,15 @@ dependencies = [
  "dejavu",
  "fontdb",
  "harfrust",
+ "js-sys",
  "libm",
  "pdf-substitute-fonts",
  "read-fonts",
  "serde_json",
  "shared",
  "tiny-skia 0.12.0",
+ "wasm-bindgen",
+ "web-sys",
 ]
 
 [[package]]

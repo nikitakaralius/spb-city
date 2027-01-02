@@ -107,6 +107,7 @@ impl World {
     ) -> Self {
         let seed = launch.seed.unwrap_or_else(|| platform.clock.date() as u64 as u32);
         let mut random = SeededRandom::new(seed);
+        #[cfg_attr(target_arch = "wasm32", expect(clippy::arc_with_non_send_sync, reason = "на странице один поток"))]
         let office = Arc::new(Office::new(Arc::clone(&city), studio.clone(), stage.scene.graphics.device.is_mobile));
         let mut setup = Setup {
             stage,
