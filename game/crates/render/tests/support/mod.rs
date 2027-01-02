@@ -3,6 +3,7 @@
 
 use gpu::scene::*;
 use render::Workshop;
+use render::materials::ShaderText;
 use serde_json::Value;
 use shared::digest::Digest;
 use shared::math::{Mat4, Vec2, Vec3, Vec4};
@@ -77,13 +78,14 @@ pub struct Recorder {
     images: HashMap<TextureKey, f64>,
     pub materials: Vec<MaterialKey>,
     passes: Vec<f64>,
+    draws: Vec<f64>,
     is_ready: ReadyRule,
 }
 
 impl Recorder {
     /// `is_ready`: собран ли материал с таким номером, считая с единицы.
     pub fn new(is_ready: impl Fn(u32) -> bool + 'static) -> Self {
-        Self { images: HashMap::new(), materials: Vec::new(), passes: Vec::new(), is_ready: Box::new(is_ready) }
+        Self { images: HashMap::new(), materials: Vec::new(), passes: Vec::new(), draws: Vec::new(), is_ready: Box::new(is_ready) }
     }
 
     fn number_of(&mut self, key: Option<TextureKey>) -> f64 {
@@ -127,12 +129,46 @@ impl Recorder {
     }
 }
 
+/// Только то, что дойдёт до видеокарты: нарисованные углы и их вершины.
+fn used_part(geometry: &Geometry) -> Vec<f64> {
+    let index = geometry.index().unwrap().numbers();
+    let corners: Vec<f64> = (0..index.len().min(geometry.draw_range.count)).map(|at| index.get(at)).collect();
+    let last = corners.iter().fold(0.0, |most: f64, corner| most.max(corner + 1.0)) as usize;
+    let mut numbers = Vec::new();
+    for (_, attribute) in geometry.attributes() {
+        let (list, stride) = (attribute.buffer.numbers(), attribute.buffer.stride());
+        numbers.extend((0..last * stride).map(|at| list.get(at)));
+    }
+    numbers.extend(corners);
+    numbers
+}
+
+impl Recorder {
+    pub fn note_draw(&mut self, row: &[f64]) {
+        self.draws.push(row.len() as f64);
+        self.draws.extend(row);
+    }
+
+    /// Картинку стёрли.
+    pub fn note_clear(&mut self, target: &RenderTarget) {
+        let mut row = vec![self.number_of(Some(target.color)), target.width().into(), target.height().into()];
+        if target.is_scissored {
+            row.extend(target.scissor.to_array());
+        }
+        self.note_draw(&row);
+    }
+
+    pub fn take_draws(&mut self) -> Vec<f64> {
+        std::mem::take(&mut self.draws)
+    }
+}
+
 impl Workshop for Recorder {
     fn create_material(
         &mut self,
         store: &mut Store,
-        vertex: &str,
-        fragment: &str,
+        vertex: ShaderText,
+        fragment: ShaderText,
         uniforms: Uniforms,
         adjust: &dyn Fn(&mut Material),
     ) -> MaterialKey {
@@ -144,11 +180,15 @@ impl Workshop for Recorder {
     }
 
     fn is_ready(&mut self, _store: &Store, material: MaterialKey) -> bool {
-        let at = self.materials.iter().position(|key| *key == material).expect("материал создан здесь");
-        (self.is_ready)(at as u32 + 1)
+        let at = self.materials.iter().position(|key| *key == material);
+        (self.is_ready)(at.map_or(0, |at| at as u32 + 1))
     }
 
     fn paint(&mut self, store: &mut Store, material: Option<MaterialKey>, target: TargetKey, layer: u32) {
+        // материалы, созданные в обход мастерской, получают номер при первом рисовании
+        if let Some(new) = material.filter(|material| !self.materials.contains(material)) {
+            self.materials.push(new);
+        }
         let number = material.map_or(0, |material| self.materials.iter().position(|key| *key == material).unwrap() + 1);
         let target = &store[target];
         let mut row = vec![number as f64, self.number_of(Some(target.color)), target.width().into(), target.height().into(), layer.into()];
@@ -162,6 +202,14 @@ impl Workshop for Recorder {
                 dump(&format!("  {name}"), &numbers);
                 self.passes.extend(numbers);
             }
+        }
+    }
+
+    fn draw(&mut self, store: &mut Store, scene: Option<NodeKey>, target: TargetKey) {
+        self.note_clear(&store[target]);
+        if let Some(scene) = scene {
+            let mesh = store[scene].children()[0];
+            self.note_draw(&used_part(&store[store[mesh].geometry().unwrap()]));
         }
     }
 }

@@ -1,0 +1,20 @@
+{
+  "prints": {
+    "sheets52": "f1141dc18e8cc059",
+    "sheets72": "b9e0c5b4a1754918",
+    "sheets128": "d941c58c14e2c8ce",
+    "sheets220": "203ea19a355a2060",
+    "sheetsVertex": "20e0b537a97f60d3",
+    "sheetsFragment": "af4d74fbb818c991",
+    "sheetsGlint": "1fc17c0a9c31dda3",
+    "sheetsLite": "bf39dada50fdd380",
+    "desktopShapes": "f61b099f515f8637",
+    "desktop": "4fac36769ba834fc",
+    "desktopFrames": "2660",
+    "mobileShapes": "f61b099f515f8637",
+    "mobile": "67ae069664eeb5f8",
+    "mobileFrames": "800",
+    "grass": "5035c7ae2ffcc30c",
+    "grassTuft": "04aa3cbe3c430069"
+  }
+}
