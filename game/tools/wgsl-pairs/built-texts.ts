@@ -37,7 +37,7 @@ export const builtTexts = (texts: { [name: string]: string }) => {
     pair(at('battle/zone/shaders/wall.vert'), withDefines(at('battle/zone/shaders/wall.frag'), { FADE_HEIGHT: '34.' })),
     pair(withDefines(at('/plane.vert'), { BLADE_KIND_FROM: 2.5, BLADE_KIND_TO: 3.5 }), at('/plane.frag')),
     pair(withDefines(at('/plane.vert'), { BLADE_KIND_FROM: 2.5, BLADE_KIND_TO: 3.5 }), at('/plume.frag')),
-    pair(withDefines(at('/propeller-disc.vert'), { DISC_RADIUS: 1.5, DISC_AT: 'vec3f(0.0, 1.0, 2.0)' }), at('/propeller-disc.frag')),
+    pair(withDefines(at('/propeller-disc.vert'), { DISC_RADIUS: 1.82, DISC_AT: 5.78 }), at('/propeller-disc.frag')),
     pair(withDefines(at('/lamp-glow.vert'), { POINT_SCALE: '2.' }), at('/lamp-glow.frag')),
   ];
 };

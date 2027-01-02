@@ -8,6 +8,7 @@ mod draws;
 mod eye_clip;
 mod images;
 mod items;
+mod material_baker;
 mod numbers;
 mod overlay;
 mod programs;
@@ -17,6 +18,7 @@ mod slicing;
 mod states;
 
 pub use items::{Item, OpaqueSort};
+pub use material_baker::{BakeShaders, MaterialBaker, Recipe};
 pub use overlay::Overlay;
 #[cfg(not(target_arch = "wasm32"))]
 pub use renderer::Snapshot;
