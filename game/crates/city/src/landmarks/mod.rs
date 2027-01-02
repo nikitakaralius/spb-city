@@ -2,6 +2,7 @@
 
 pub mod cells;
 pub mod city_landmarks;
+pub mod economics_university;
 pub mod elagin_palace;
 pub mod facade_kit;
 pub mod famous_buildings;

@@ -4,6 +4,7 @@
 
 mod landmark_kit;
 
+use city::landmarks::economics_university::{add_bank_bridge, add_economics_university};
 use city::landmarks::famous_buildings as famous;
 use city::landmarks::historic_buildings as historic;
 use city::landmarks::{ioannovsky_convent, nakhimov_school};
@@ -64,4 +65,6 @@ matches_old_game! {
     mikhailovsky_castle_built_matches_old_game: "MikhailovskyCastle", famous::mikhailovsky_castle::build_mikhailovsky_castle;
     moscow_station_built_matches_old_game: "MoscowStation", famous::moscow_station::build_moscow_station;
     vitebsky_station_built_matches_old_game: "VitebskyStation", famous::vitebsky_station::build_vitebsky_station;
+    bank_bridge_built_matches_old_game: "BankBridge", add_bank_bridge;
+    economics_university_built_matches_old_game: "EconomicsUniversity", add_economics_university;
 }
