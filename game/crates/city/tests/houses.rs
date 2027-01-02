@@ -51,7 +51,7 @@ fn lengths_of(ring: &[[f64; 2]]) -> impl Iterator<Item = (usize, f64)> {
 #[test]
 fn palettes_всех_стилей_как_в_старой_игре() {
     assert_print(REFERENCE, "palettes", |digest| {
-        for colors in [&WARM_WALLS[..], &MUTED_WALLS, &LIGHT_WALLS, &MIXED_WALLS, &BRICK_WALLS, &ROOFS] {
+        for colors in [WARM_WALLS, MUTED_WALLS, LIGHT_WALLS, MIXED_WALLS, BRICK_WALLS, ROOFS] {
             digest.numbers(colors.as_flattened());
         }
         for style in 0..12 {
