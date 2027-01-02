@@ -5,18 +5,20 @@ mod plan_kit;
 mod prop_space;
 
 use canvas::Studio;
+use city::geometry::FacadeGrid;
 use city::places::{FencedBuilding, YardPlot, build_railway_bridge, build_site_fences, draw_yards, find_yards, furnish_yards};
 use city::props::scatter::{
     Playground, StreetSpace, build_curb_snow, place_cafes, scatter_loose_props, scatter_playground_props, scatter_sidewalk_furniture,
     scatter_street_clutter,
 };
-use city::props::{Fences, KitSpots, LooseProp, Prop, SegmentGrid, StreetKit};
+use city::props::{Fences, KitSpots, LooseProp, Prop, SegmentGrid, StreetKit, TrimmedFacade, window_trim};
 use city::tiles::{TileMeshBuilder, road_segments, tile_origin};
 use plan_kit::{PLAN, assert_print};
 use prop_space::{MadeUpSpace, is_in_water};
 use shared::city::{Road, TILE_COUNT, tile_index_at};
 use shared::digest::{Dice, Digest};
 use shared::driving::obstacles::Corridor;
+use shared::geometry::FacadeTrim;
 
 const REFERENCE: &str = include_str!("props.json");
 /// Центр, Невский, спальный район, Васильевский остров, Петроградская, окраина.
@@ -407,5 +409,50 @@ fn build_site_fences_вокруг_домов_как_в_старой_игре() {
         let find = |_| Some(FencedBuilding { outline: PLAN.rings_of(first).swap_remove(0), height: height() });
         let is_blocked = |at| space.is_near_road(at, 0.2) || space.is_obstructed(at, 0.3);
         build_site_fences(mesh, tile_origin(tile), find, is_blocked);
+    });
+}
+
+#[test]
+fn facade_grid_стены_всех_стилей_как_в_старой_игре() {
+    let mut dice = Dice::new(94);
+    check("facadeGrid", |digest| {
+        for i in 0..20000 {
+            let [width, height] = [dice.between(2.0, 90.0), dice.between(2.0, 70.0)];
+            let (style, roll) = (dice.below(10) as u8, dice.unit());
+            let kind = if i % 2 == 1 { 0 } else { 1 + dice.below(7) as u8 };
+            let grid = FacadeGrid::new(width, height, style, roll, kind);
+            let [floors, bays] = [grid.floor_count, grid.bay_count].map(f64::from);
+            digest.numbers(&[floors, grid.floor_height, grid.first_floor, bays, grid.bay_width, grid.seed]);
+        }
+    });
+}
+
+#[test]
+fn window_trim_случайные_фасады_как_в_старой_игре() {
+    let name_of = |kind| match kind {
+        FacadeTrim::StraightPediment => "straightPediment",
+        FacadeTrim::TriangularPediment => "triangularPediment",
+        FacadeTrim::CurvedPediment => "curvedPediment",
+        FacadeTrim::WindowSill => "windowSill",
+        FacadeTrim::Keystone => "keystone",
+        FacadeTrim::Mascaron => "mascaron",
+    };
+    let mut dice = Dice::new(95);
+    check("windowTrim", |digest| {
+        for _ in 0..3000 {
+            // Arrange
+            let style = dice.below(2) as u8;
+            let grid = FacadeGrid::new(dice.between(4.0, 60.0), dice.between(6.0, 30.0), style, dice.unit(), 0);
+            let base = dice.between(0.0, 2.0);
+            let wall_color = [(); 3].map(|()| dice.between(20.0, 255.0));
+            let facade = TrimmedFacade { grid, is_stalinist: style == 1, base, wall_color, has_shop: dice.below(2) == 1 };
+            // Act
+            let pieces = window_trim(&facade, |along, floor, half| (along * 7.0 + f64::from(floor) * 3.0 + half) % 10.0 > 1.0);
+            // Assert
+            for piece in pieces {
+                let color = f64::from(piece.color);
+                digest.text(name_of(piece.kind)).numbers(&[piece.along, piece.height, piece.width, color, piece.stretch]);
+            }
+        }
     });
 }

@@ -8,11 +8,12 @@ import { extendStreetKit } from '../../client/src/engine/worker/props/sidewalk-f
 import { scatterSidewalkFurniture } from '../../client/src/engine/worker/props/sidewalk-furniture/scatter-sidewalk-furniture.ts';
 import { buildCurbSnow, placeCafes } from '../../client/src/engine/worker/props/sidewalk-furniture.ts';
 import { buildFences } from '../../client/src/engine/worker/props/fences.ts';
+import { addWindowTrim } from '../../client/src/engine/worker/props/shop-windows.ts';
 import { indexSegments } from '../../client/src/engine/worker/props/street-lamps.ts';
 import { hash01 } from '../../client/src/engine/shared/city/grid.ts';
 import { parkingSide } from '../../client/src/engine/shared/traffic/lanes.ts';
 import { vectorLength } from '../../client/src/engine/shared/math/vector-length.ts';
-import { addBox } from '../../client/src/engine/worker/geometry/facades.ts';
+import { addBox, facadeGrid } from '../../client/src/engine/worker/geometry/facades.ts';
 import { collectObstacleCells } from '../../client/src/engine/worker/tiles/obstacle-cells.ts';
 import { isInPond } from '../../client/src/engine/worker/tiles/ground-mask.ts';
 import { roadClear } from '../../client/src/engine/worker/tiles/street.ts';
@@ -238,6 +239,26 @@ record('siteFences', (digest) => {
     });
     const built = mesh.out([]);
     if (built) digest.number(tile).numbers(built.positions).numbers(built.normals).numbers(built.colors).numbers(built.uvs).numbers(built.indices);
+  }
+});
+
+record('facadeGrid', (digest) => {
+  const dice = createDice(94);
+  for (let i = 0; i < 20000; i++) {
+    const grid = facadeGrid(dice.between(2, 90), dice.between(2, 70), dice.below(10), dice.unit(), i % 2 ? 0 : 1 + dice.below(7));
+    digest.numbers([grid.floorCount, grid.floorHeight, grid.firstFloorY, grid.bayCount, grid.bayWidth, grid.seed]);
+  }
+});
+record('windowTrim', (digest) => {
+  const dice = createDice(95);
+  for (let i = 0; i < 3000; i++) {
+    const style = dice.below(2);
+    const grid = facadeGrid(dice.between(4, 60), dice.between(6, 30), style, dice.unit());
+    const facade = { facadeLength: 0, style, baseY: dice.between(0, 2), houseSeed: grid.seed, g: grid, col: [dice.between(20, 255), dice.between(20, 255), dice.between(20, 255)], shop: dice.below(2) };
+    addWindowTrim(
+      (kind, along, y, scaleX, color, scaleY = 1) => digest.text(kind).numbers([along, y, scaleX, color, scaleY]),
+      { ...facade, ok: (along, floor, halfWidth) => (along * 7 + floor * 3 + halfWidth) % 10 > 1 },
+    );
   }
 });
 

@@ -9,6 +9,7 @@ mod road_grid;
 pub mod scatter;
 pub(crate) mod shapes;
 mod street_kit;
+mod window_trim;
 
 pub use facade_atlas::{FACADE_ATLAS_HEIGHT, build_facade_atlas, paint_windows};
 pub use fences::{FenceSegment, Fences};
@@ -16,3 +17,4 @@ pub use foliage_atlas::build_foliage_atlas;
 pub use loose::{LooseKind, LooseProp, LooseProps};
 pub use road_grid::SegmentGrid;
 pub use street_kit::{KitSpots, Prop, Spot, StreetKit};
+pub use window_trim::{NO_SHOPFRONT_ZONES, TrimPiece, TrimmedFacade, window_trim};
