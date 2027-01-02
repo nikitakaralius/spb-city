@@ -29,8 +29,8 @@ pub struct OwnVehicle {
     pub center: Vec3,
     pub radius: f64,
     pub matrix: Mat4,
-    /// где он был в прошлом кадре, если знает это сам
-    pub previous: Option<Mat4>,
+    /// возвращает глубину, которую сжали, чтобы салон не резало улицей
+    pub depth: Option<Mat4>,
 }
 
 /// Едущая мимо машина: место на карте (x, y, высота) и куда повёрнута.
@@ -410,8 +410,8 @@ impl Frame {
 
     /// Говорит сглаживанию, как сдвинулись машины.
     fn track_vehicles(&self, post: &mut PostPipeline, world: &mut impl FrameWorld, pose: &CameraPose) {
-        if let Some(OwnVehicle { center, radius, matrix, previous }) = world.own_vehicle() {
-            post.track_own(Vec4::new(center.x, center.y, center.z, radius), &matrix, previous);
+        if let Some(OwnVehicle { center, radius, matrix, depth }) = world.own_vehicle() {
+            post.track_own(Vec4::new(center.x, center.y, center.z, radius), &matrix, depth);
         }
         if !post.frame().is_temporal || pose.height >= 40. {
             return;

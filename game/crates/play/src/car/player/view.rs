@@ -1,20 +1,16 @@
 use shared::js::{cos, sin};
 use shared::math::{Mat4, Vec3, clamp, wrap_angle};
 
+use render::frame::OwnVehicle;
+
 use super::{DriverLook, PlayerCar};
 
 /// Глаза водителя «Классики» от середины машины: вправо, вверх, назад.
 pub const DRIVER_EYE: [f64; 3] = [-0.36, 1.165, 0.32];
 
-/// Движение машины для сглаживания кадра: шар и матрица, вместе с которой он едет.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct OwnMotion {
-    pub center: Vec3,
-    pub radius: f64,
-    pub matrix: Mat4,
-    /// Глубина салона сжата: картинка из глаз водителя.
-    pub is_cabin: bool,
-}
+/// Салон ближе для буфера глубины, чтобы его не резало улицей.
+pub(crate) const DEPTH_SQUASH: Mat4 =
+    Mat4::from_rows([[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 0.25, -0.75], [0.0, 0.0, 0.0, 1.0]]);
 
 impl PlayerCar {
     /// Кузов в сцене вместе с уклоном и качкой.
@@ -51,12 +47,13 @@ impl PlayerCar {
         (self.car.camera.put(&self.state, look.yaw, look.pitch, dt, is_inside_building), [0.0; 2])
     }
 
-    pub fn own_motion(&self) -> OwnMotion {
+    /// Движение машины для сглаживания кадра.
+    pub fn own_motion(&self) -> OwnVehicle {
         let matrix = self.body_matrix();
         if self.car.camera.is_inside() {
-            return OwnMotion { center: self.eye, radius: 0.34, matrix, is_cabin: true };
+            return OwnVehicle { center: self.eye, radius: 0.34, matrix, depth: Some(DEPTH_SQUASH.inverse()) };
         }
         let center = Vec3::new(self.state.x, self.state.ground + 6.0, -self.state.y);
-        OwnMotion { center, radius: 6.15, matrix, is_cabin: false }
+        OwnVehicle { center, radius: 6.15, matrix, depth: None }
     }
 }

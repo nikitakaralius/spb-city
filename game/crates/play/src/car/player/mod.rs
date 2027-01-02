@@ -9,7 +9,8 @@ mod suspension;
 mod view;
 
 pub use fit::{Blocked, CarSpot};
-pub use view::{DRIVER_EYE, OwnMotion};
+pub(crate) use view::DEPTH_SQUASH;
+pub use view::DRIVER_EYE;
 
 use render::particles::Puff;
 use shared::driving::drive::{DriveInput, PedalKeys, pedals};
