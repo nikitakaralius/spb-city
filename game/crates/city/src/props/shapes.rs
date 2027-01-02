@@ -5,7 +5,8 @@ use std::f64::consts::PI;
 use shared::js::{cos, min, sin};
 use shared::math::{length2, length3};
 
-use super::mesh::{Coat, Mesh, Vertex};
+use super::coat::{Coat, Vertex};
+use crate::tiles::TileMeshBuilder;
 
 /// Место предмета: точка плитки и поворот.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -58,7 +59,19 @@ pub fn turn(step: f64, steps: f64) -> f64 {
 }
 
 /// Фигуры для любой сетки. Точки: восток, север, высота.
-pub trait Shapes: Mesh {
+pub trait Shapes {
+    fn put(&mut self, vertex: Vertex) -> u32;
+
+    fn triangle(&mut self, corners: [u32; 3]);
+
+    fn quad(&mut self, corners: [u32; 4]);
+
+    /// Четырёхугольник против часовой стрелки.
+    fn face(&mut self, corners: [Vertex; 4]) {
+        let corners = corners.map(|corner| self.put(corner));
+        self.quad(corners);
+    }
+
     fn cylinder(&mut self, at: [f64; 3], radii: [f64; 2], height: f64, sides: u32, coat: Coat) {
         self.tube(at, radii, height, sides, coat);
         let [x, y, z] = at;
@@ -67,34 +80,34 @@ pub trait Shapes: Mesh {
             return;
         }
         let up = [0.0, 1.0, 0.0];
-        let center = self.add_vertex(Vertex::new([x, y], z + height, up, coat));
+        let center = self.put(Vertex::new([x, y], z + height, up, coat));
         for i in 0..sides {
             let [from, to] = [i, i + 1].map(|k| {
                 let angle = turn(f64::from(k), f64::from(sides));
-                self.add_vertex(Vertex::new([x + cos(angle) * radius, y + sin(angle) * radius], z + height, up, coat))
+                self.put(Vertex::new([x + cos(angle) * radius, y + sin(angle) * radius], z + height, up, coat))
             });
-            self.add_triangle([center, from, to]);
+            self.triangle([center, from, to]);
         }
     }
 
     /// Цилиндр без крышки.
     fn tube(&mut self, [x, y, z]: [f64; 3], [bottom, top]: [f64; 2], height: f64, sides: u32, coat: Coat) {
-        let mut previous = None;
+        let mut previous: Option<[u32; 2]> = None;
         let mut quads = Vec::with_capacity(sides as usize);
         for i in 0..=sides {
             let angle = turn(f64::from(i), f64::from(sides));
             let (c, s) = (cos(angle), sin(angle));
             let u = f64::from(i) / f64::from(sides) * 4.0;
             let normal = [c, 0.05, -s];
-            let low = self.add_vertex(Vertex::new([x + c * bottom, y + s * bottom], z, normal, coat).with_uv(u, 0.0));
-            let high = self.add_vertex(Vertex::new([x + c * top, y + s * top], z + height, normal, coat).with_uv(u, height));
+            let low = self.put(Vertex::new([x + c * bottom, y + s * bottom], z, normal, coat).with_uv(u, 0.0));
+            let high = self.put(Vertex::new([x + c * top, y + s * top], z + height, normal, coat).with_uv(u, height));
             if let Some([previous_low, previous_high]) = previous {
                 quads.push([previous_low, low, high, previous_high]);
             }
             previous = Some([low, high]);
         }
         for quad in quads {
-            self.add_quad(quad);
+            self.quad(quad);
         }
     }
 
@@ -116,7 +129,7 @@ pub trait Shapes: Mesh {
             Vertex::new([center[0] + c * along * face, center[1] + s * along * face], z, [normal[0], 0.0, -normal[1]], coat)
                 .with_uv((along + half_width) / (2.0 * half_width), (z - bottom) / (top - bottom))
         };
-        self.add_face([corner(-half_width, bottom), corner(half_width, bottom), corner(half_width, top), corner(-half_width, top)]);
+        self.face([corner(-half_width, bottom), corner(half_width, bottom), corner(half_width, top), corner(-half_width, top)]);
     }
 
     /// Стоячий круг.
@@ -126,15 +139,15 @@ pub trait Shapes: Mesh {
         let center = [x + normal[0] * depth, y + normal[1] * depth];
         let point =
             |along: f64, up: f64| Vertex::new([center[0] + c * along, center[1] + s * along], z + up, [normal[0], 0.0, -normal[1]], coat);
-        let middle = self.add_vertex(point(0.0, 0.0));
+        let middle = self.put(point(0.0, 0.0));
         let rim: Vec<u32> = (0..segments)
             .map(|i| {
                 let angle = turn(f64::from(i), f64::from(segments));
-                self.add_vertex(point(cos(angle) * radius, sin(angle) * radius))
+                self.put(point(cos(angle) * radius, sin(angle) * radius))
             })
             .collect();
         for (i, &from) in rim.iter().enumerate() {
-            self.add_triangle([middle, from, rim[(i + 1) % rim.len()]]);
+            self.triangle([middle, from, rim[(i + 1) % rim.len()]]);
         }
     }
 
@@ -160,7 +173,7 @@ pub trait Shapes: Mesh {
                 let [x, y, z] = [0, 1, 2].map(|i| point[i] + (face[i] + width[i] * sign) * radius);
                 Vertex::new([x, y], z, [face[0], face[2], -face[1]], coat)
             };
-            self.add_face([corner(from, -1.0), corner(from, 1.0), corner(to, 1.0), corner(to, -1.0)]);
+            self.face([corner(from, -1.0), corner(from, 1.0), corner(to, 1.0), corner(to, -1.0)]);
         }
     }
 
@@ -172,7 +185,7 @@ pub trait Shapes: Mesh {
         };
         for i in 0..segments {
             let [from, to] = [i, i + 1].map(|k| turn(f64::from(k), f64::from(segments)));
-            self.add_face([point(from, radius - band), point(to, radius - band), point(to, radius), point(from, radius)]);
+            self.face([point(from, radius - band), point(to, radius - band), point(to, radius), point(from, radius)]);
         }
     }
 
@@ -190,7 +203,7 @@ pub trait Shapes: Mesh {
                     let ring_radius = radius * WIDTHS[level] * wobble;
                     let (c, s) = (cos(angle), sin(angle));
                     let shade = 0.62 + 0.2 * step + 0.16 * sin(k * 5.0 + step * 3.0 + seed * 20.0);
-                    self.add_vertex(Vertex::new(
+                    self.put(Vertex::new(
                         [x + c * ring_radius, y + s * ring_radius],
                         z + height * HEIGHTS[level] * wobble,
                         [c * 0.8, 0.3 + step * 0.35, -s * 0.8],
@@ -199,19 +212,19 @@ pub trait Shapes: Mesh {
                 })
                 .collect::<Vec<_>>()
         });
-        let tip = self.add_vertex(Vertex::new([x, y], z + height, [0.0, 1.0, 0.0], coat));
+        let tip = self.put(Vertex::new([x, y], z + height, [0.0, 1.0, 0.0], coat));
         let sides = sides as usize;
         for k in 0..sides {
             let next = (k + 1) % sides;
             for level in 0..2 {
-                self.add_quad([rings[level][k], rings[level][next], rings[level + 1][next], rings[level + 1][k]]);
+                self.quad([rings[level][k], rings[level][next], rings[level + 1][next], rings[level + 1][k]]);
             }
-            self.add_triangle([rings[2][k], rings[2][next], tip]);
+            self.triangle([rings[2][k], rings[2][next], tip]);
         }
     }
 
     /// Ящик: середина низа, поворот, полудлина и полуширина, высота.
-    fn add_box(&mut self, [x, y, z]: [f64; 3], yaw: f64, [along, across]: [f64; 2], height: f64, coat: Coat) {
+    fn block(&mut self, [x, y, z]: [f64; 3], yaw: f64, [along, across]: [f64; 2], height: f64, coat: Coat) {
         let (c, s) = (cos(yaw), sin(yaw));
         let corners = [[-along, -across], [along, -across], [along, across], [-along, across]]
             .map(|[along, across]| [x + along * c - across * s, y + along * s + across * c]);
@@ -219,10 +232,22 @@ pub trait Shapes: Mesh {
             let (from, to) = (corners[i], corners[(i + 1) % 4]);
             let length = length2(to[0] - from[0], to[1] - from[1]);
             let normal = [(to[1] - from[1]) / length, 0.0, (to[0] - from[0]) / length];
-            self.add_face([(from, z), (to, z), (to, z + height), (from, z + height)].map(|(p, z)| Vertex::new(p, z, normal, coat)));
+            self.face([(from, z), (to, z), (to, z + height), (from, z + height)].map(|(p, z)| Vertex::new(p, z, normal, coat)));
         }
-        self.add_face(corners.map(|corner| Vertex::new(corner, z + height, [0.0, 1.0, 0.0], coat)));
+        self.face(corners.map(|corner| Vertex::new(corner, z + height, [0.0, 1.0, 0.0], coat)));
     }
 }
 
-impl<M: Mesh> Shapes for M {}
+impl Shapes for TileMeshBuilder {
+    fn put(&mut self, Vertex { position, normal, coat, uv, alpha }: Vertex) -> u32 {
+        self.add_vertex_with_alpha(position, coat.material, normal, coat.color, uv, alpha)
+    }
+
+    fn triangle(&mut self, [a, b, c]: [u32; 3]) {
+        self.add_triangle(a, b, c);
+    }
+
+    fn quad(&mut self, [a, b, c, d]: [u32; 4]) {
+        self.add_quad(a, b, c, d);
+    }
+}

@@ -63,6 +63,14 @@ pub struct StreetSplit {
     pub top: f64,
 }
 
+/// До какого места собрана сетка: сюда её можно откатить.
+#[derive(Clone, Copy, Debug)]
+pub struct MeshMark {
+    vertices: usize,
+    main: usize,
+    details: usize,
+}
+
 /// Собирает сетку плитки в целых числах. Вызовы в метрах от угла плитки, ось z смотрит на юг.
 #[derive(Clone, Debug)]
 pub struct TileMeshBuilder {
@@ -150,6 +158,29 @@ impl TileMeshBuilder {
 
     pub fn add_quad(&mut self, a: u32, b: u32, c: u32, d: u32) {
         self.indices.extend([a, b, c, a, c, d]);
+    }
+
+    pub fn mark(&self) -> MeshMark {
+        MeshMark { vertices: self.vertex_count(), main: self.indices.len(), details: self.details.len() }
+    }
+
+    /// Треугольники, добавленные после отметки: крупное и мелочи.
+    pub fn triangles_since(&self, mark: MeshMark) -> [&[u32]; 2] {
+        [&self.indices[mark.main..], &self.details[mark.details..]]
+    }
+
+    pub fn positions_since(&self, mark: MeshMark) -> &[i16] {
+        &self.positions[mark.vertices * 4..]
+    }
+
+    /// Выбрасывает всё, что добавлено после отметки.
+    pub fn rewind(&mut self, mark: MeshMark) {
+        self.positions.truncate(mark.vertices * 4);
+        self.uvs.truncate(mark.vertices * 2);
+        self.normals.truncate(mark.vertices * 4);
+        self.colors.truncate(mark.vertices * 4);
+        self.indices.truncate(mark.main);
+        self.details.truncate(mark.details);
     }
 
     /// Всё, что соберёт `draw`, пойдёт в мелочи.

@@ -6,12 +6,12 @@ use shared::js::{cos, sin};
 
 use super::cafe::UMBRELLAS;
 use super::{IRON, StreetKit};
-use crate::props::mesh::{Coat, DetailedMesh, GLOWING, Mesh, Vertex, fine, matte};
+use crate::props::coat::{Coat, GLOWING, Vertex, fine, matte};
 use crate::props::shapes::{Frame, Panel, Shapes, lift, turn};
 
 const TURNS: [f64; 2] = [0.0, PI];
 
-impl<Solid: DetailedMesh, Ground: Mesh> StreetKit<'_, Solid, Ground> {
+impl StreetKit<'_> {
     pub(super) fn bike_rack(&mut self, frame: &Frame, z: f64, seed: f64) {
         const RACK: Coat = matte(150.0, 156.0, 158.0);
         let count = 3 + (seed * 3.0) as u32;
@@ -53,27 +53,27 @@ impl<Solid: DetailedMesh, Ground: Mesh> StreetKit<'_, Solid, Ground> {
         self.solids.bar(saddle, frame.lift(0.38, 0.0, z + 0.78), 0.02, coat);
         self.solids.bar(crank, frame.lift(0.4, 0.0, z + 0.68), 0.021, coat);
         self.solids.bar(front, frame.lift(0.36, 0.0, z + 0.92), 0.018, coat);
-        self.solids.add_box(frame.lift(-0.21, 0.0, z + 0.86), frame.yaw, [0.13, 0.06], 0.05, DARK);
+        self.solids.block(frame.lift(-0.21, 0.0, z + 0.86), frame.yaw, [0.13, 0.06], 0.05, DARK);
         self.solids.bar(frame.lift(0.34, -0.26, z + 0.98), frame.lift(0.34, 0.26, z + 0.98), 0.014, DARK);
         if roll > 0.7 {
-            self.solids.add_box(frame.lift(0.62, 0.0, z + 0.72), frame.yaw, [0.14, 0.17], 0.2, fine(142.0, 108.0, 70.0));
+            self.solids.block(frame.lift(0.62, 0.0, z + 0.72), frame.yaw, [0.14, 0.17], 0.2, fine(142.0, 108.0, 70.0));
         }
     }
 
     /// Киоск с полосатым навесом и афишами по бокам.
     pub(super) fn kiosk(&mut self, frame: &Frame, z: f64, seed: f64) {
         let (center, yaw) = (frame.center(), frame.yaw);
-        let wall = [matte(52.0, 92.0, 84.0), matte(112.0, 40.0, 44.0), matte(226.0, 214.0, 190.0), matte(44.0, 62.0, 92.0)]
-            [(seed * 4.0) as usize];
-        self.solids.add_box(lift(center, z), yaw, [1.15, 0.85], 2.5, wall);
-        self.solids.add_box(lift(center, z + 2.5), yaw, [1.3, 1.0], 0.14, matte(44.0, 48.0, 50.0));
+        let wall =
+            [matte(52.0, 92.0, 84.0), matte(112.0, 40.0, 44.0), matte(226.0, 214.0, 190.0), matte(44.0, 62.0, 92.0)][(seed * 4.0) as usize];
+        self.solids.block(lift(center, z), yaw, [1.15, 0.85], 2.5, wall);
+        self.solids.block(lift(center, z + 2.5), yaw, [1.3, 1.0], 0.14, matte(44.0, 48.0, 50.0));
         self.solids.cylinder(lift(center, z + 2.64), [0.9, 0.3], 0.32, 8, matte(60.0, 66.0, 66.0));
         let window = Panel { center: frame.at(0.0, -0.85), yaw, half_width: 0.86, bottom: z + 1.05, top: z + 2.05, depth: 0.02 };
         self.solids.panel(window, matte(255.0, 206.0, 132.0).with_material(GLOWING));
         for side in [-0.3, 0.3] {
-            self.solids.add_box(frame.lift(side, -0.88, z + 1.05), yaw, [0.018, 0.02], 1.0, matte(40.0, 44.0, 46.0));
+            self.solids.block(frame.lift(side, -0.88, z + 1.05), yaw, [0.018, 0.02], 1.0, matte(40.0, 44.0, 46.0));
         }
-        self.solids.add_box(frame.lift(0.0, -1.02, z + 0.98), yaw, [0.95, 0.2], 0.05, matte(210.0, 204.0, 192.0));
+        self.solids.block(frame.lift(0.0, -1.02, z + 0.98), yaw, [0.95, 0.2], 0.05, matte(210.0, 204.0, 192.0));
         self.awning(frame, z, UMBRELLAS[(seed * 8.0) as usize % 4]);
         for side in [1.0, -1.0] {
             let center = frame.at(side * 1.15, 0.0);
@@ -94,13 +94,13 @@ impl<Solid: DetailedMesh, Ground: Mesh> StreetKit<'_, Solid, Ground> {
             let along = -1.12 + f64::from(i) * 0.28;
             let coat = if i % 2 == 1 { odd } else { even };
             let corner = |along: f64, across: f64, height: f64| Vertex::new(frame.at(along, across), height, [0.0, 0.9, 0.3], coat);
-            self.solids.add_face([
+            self.solids.face([
                 corner(along, -1.62, z + 2.08),
                 corner(along + 0.28, -1.62, z + 2.08),
                 corner(along + 0.28, -0.85, z + 2.42),
                 corner(along, -0.85, z + 2.42),
             ]);
-            self.solids.add_face([
+            self.solids.face([
                 corner(along, -1.62, z + 1.93),
                 corner(along + 0.28, -1.62, z + 1.93),
                 corner(along + 0.28, -1.62, z + 2.08),
@@ -132,11 +132,11 @@ impl<Solid: DetailedMesh, Ground: Mesh> StreetKit<'_, Solid, Ground> {
             let rim: Vec<u32> = (0..18)
                 .map(|k| {
                     let [x, y, z] = dial(0.44, turn(f64::from(k), 18.0), 0.0);
-                    self.solids.add_vertex(Vertex::new([x, y], z, [s, 0.0, c], matte(236.0, 226.0, 196.0).with_material(GLOWING)))
+                    self.solids.put(Vertex::new([x, y], z, [s, 0.0, c], matte(236.0, 226.0, 196.0).with_material(GLOWING)))
                 })
                 .collect();
             for k in 1..17 {
-                self.solids.add_triangle([rim[0], rim[k], rim[k + 1]]);
+                self.solids.triangle([rim[0], rim[k], rim[k + 1]]);
             }
             self.solids.add_details(|mesh| {
                 for k in 0..12 {
@@ -148,7 +148,7 @@ impl<Solid: DetailedMesh, Ground: Mesh> StreetKit<'_, Solid, Ground> {
             self.solids.bar(dial(-0.05, -1.05, 0.02), dial(0.24, -1.05, 0.02), 0.018, HAND);
             self.solids.bar(dial(-0.07, 1.1, 0.03), dial(0.37, 1.1, 0.03), 0.013, HAND);
         }
-        self.solids.add_box(lift(center, z + 3.22), frame.yaw, [0.1, 0.09], 0.96, IRON);
+        self.solids.block(lift(center, z + 3.22), frame.yaw, [0.1, 0.09], 0.96, IRON);
     }
 
     /// Тумбы с провисающими цепями.
@@ -189,13 +189,13 @@ impl<Solid: DetailedMesh, Ground: Mesh> StreetKit<'_, Solid, Ground> {
                     .with_uv((across + 0.3) / 0.6, up / 1.05)
             };
             let poster = Coat::poster(seed);
-            self.solids.add_face([
+            self.solids.face([
                 corner(-0.33, 0.0, 0.3, IRON),
                 corner(0.33, 0.0, 0.3, IRON),
                 corner(0.33, 1.12, 0.02, IRON),
                 corner(-0.33, 1.12, 0.02, IRON),
             ]);
-            self.solids.add_face([
+            self.solids.face([
                 corner(-0.29, 0.08, 0.3, poster),
                 corner(0.29, 0.08, 0.3, poster),
                 corner(0.29, 1.06, 0.055, poster),
@@ -208,8 +208,8 @@ impl<Solid: DetailedMesh, Ground: Mesh> StreetKit<'_, Solid, Ground> {
     pub(super) fn mailbox(&mut self, frame: &Frame, z: f64) {
         const BLUE: Coat = matte(34.0, 78.0, 160.0);
         let (center, yaw) = (frame.center(), frame.yaw);
-        self.solids.add_box(lift(center, z), yaw, [0.04, 0.04], 0.7, matte(60.0, 64.0, 68.0));
-        self.solids.add_box(lift(center, z + 0.7), yaw, [0.25, 0.19], 0.62, BLUE);
+        self.solids.block(lift(center, z), yaw, [0.04, 0.04], 0.7, matte(60.0, 64.0, 68.0));
+        self.solids.block(lift(center, z + 0.7), yaw, [0.25, 0.19], 0.62, BLUE);
         self.solids.cylinder(lift(center, z + 1.32), [0.24, 0.1], 0.1, 8, BLUE);
         let slot = Panel { center, yaw, half_width: 0.16, bottom: z + 1.08, top: z + 1.14, depth: 0.2 };
         self.solids.panel(slot, matte(20.0, 24.0, 30.0));
@@ -226,10 +226,10 @@ impl<Solid: DetailedMesh, Ground: Mesh> StreetKit<'_, Solid, Ground> {
         self.barrier(frame.at(1.4, 0.0), z, yaw + PI / 2.0, 0.8, WHITE);
         self.barrier(frame.at(-1.4, 0.0), z, yaw + -PI / 2.0, 0.8, WHITE);
         self.solids.tube(frame.lift(0.55, 0.15, z), [0.75, 0.05], 0.5, 9, matte(150.0, 122.0, 84.0));
-        self.solids.add_box(frame.lift(-0.55, 0.0, z), yaw, [0.62, 0.5], 0.012, matte(24.0, 22.0, 20.0));
+        self.solids.block(frame.lift(-0.55, 0.0, z), yaw, [0.62, 0.5], 0.012, matte(24.0, 22.0, 20.0));
         for [along, across] in [[-1.8, -1.1], [1.85, -1.05]] {
             let cone = frame.at(along, across);
-            self.solids.add_box(lift(cone, z), yaw, [0.19, 0.19], 0.04, matte(34.0, 34.0, 36.0));
+            self.solids.block(lift(cone, z), yaw, [0.19, 0.19], 0.04, matte(34.0, 34.0, 36.0));
             self.solids.tube(lift(cone, z + 0.04), [0.14, 0.09], 0.22, 8, CONE);
             self.solids.tube(lift(cone, z + 0.26), [0.09, 0.065], 0.13, 8, WHITE);
             self.solids.cylinder(lift(cone, z + 0.39), [0.065, 0.03], 0.2, 8, CONE);
@@ -257,8 +257,8 @@ impl<Solid: DetailedMesh, Ground: Mesh> StreetKit<'_, Solid, Ground> {
         }
         for end in [-1.0, 1.0] {
             let leg = [center[0] + c * half_width * end * 0.9, center[1] + s * half_width * end * 0.9];
-            self.solids.add_box(lift(leg, z), angle, [0.025, 0.025], 1.1, white);
-            self.solids.add_box(lift(leg, z), angle, [0.05, 0.25], 0.05, matte(50.0, 52.0, 54.0));
+            self.solids.block(lift(leg, z), angle, [0.025, 0.025], 1.1, white);
+            self.solids.block(lift(leg, z), angle, [0.05, 0.25], 0.05, matte(50.0, 52.0, 54.0));
         }
     }
 

@@ -1,5 +1,7 @@
 //! Атлас веток, листьев, хвои и цветов: 16 клеток, 4 в ряд. В красном и зелёном наклон листа, в синем свет.
 
+#![allow(clippy::approx_constant)]
+
 use canvas::{Canvas, LineCap, Studio};
 use shared::art::ShopArtRandom;
 use shared::js::{self, clamped_u8, cos, int32, max, min, pow, sin};
@@ -305,7 +307,6 @@ impl FoliageAtlas {
         }
     }
 
-    #[expect(clippy::too_many_arguments, reason = "ветвь растёт из ветви")]
     fn grow_limb(&mut self, from: [f64; 2], mut angle: f64, reach: f64, width: f64, depth: u32, bend: f64) {
         let mut tip = from;
         for i in 0..4 {

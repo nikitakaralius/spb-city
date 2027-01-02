@@ -13,7 +13,7 @@ pub use exclusions::{MASK_CLEARINGS, SKIPPED_BRIDGES, TREE_CLEARINGS, YARD_CLEAR
 pub use grid::{TileIndex, Tiled, bounds_of};
 pub use junctions::Junctions;
 pub use lots::{ParkingSpot, PathStrip, PowerWire, TileLot, is_sleeping_district, parking_spots};
-pub use mesh::{StreetSplit, TileMesh, TileMeshBuilder, Wall};
-pub use obstacle_cells::obstacle_cells;
+pub use mesh::{MeshMark, StreetSplit, TileMesh, TileMeshBuilder, Wall};
+pub use obstacle_cells::{cells_under, obstacle_cells};
 pub use plan::{CityPlan, GroundArea, Surroundings, ViewCorridor, tile_origin};
 pub use street_roads::{NearRoad, RoadSegment, nearest_road, road_segments};

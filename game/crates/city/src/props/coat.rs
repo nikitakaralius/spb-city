@@ -1,23 +1,23 @@
-//! Куда рисуют предметы: сетка плитки, как её видят предметы улиц.
+//! Покраска предметов и вершины в координатах карты.
 
-pub type Color = [f64; 3];
+use shared::geometry::Rgb;
 
 /// Покраска: цвет и номер материала в шейдере.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Coat {
-    pub color: Color,
-    pub material: f64,
+    pub color: Rgb,
+    pub material: i16,
 }
 
 /// Обычная краска.
-pub const MATTE: f64 = 9.0;
+pub const MATTE: i16 = 9;
 /// Мелочь, которая вдали растворяется.
-pub const FINE: f64 = 29.0;
-pub const SNOW: f64 = 30.0;
+pub const FINE: i16 = 29;
+pub const SNOW: i16 = 30;
 /// Плакат: цвет это случайное число для рисунка.
-pub const POSTER: f64 = 33.0;
+pub const POSTER: i16 = 33;
 /// Светится ночью.
-pub const GLOWING: f64 = 34.0;
+pub const GLOWING: i16 = 34;
 
 pub const fn matte(red: f64, green: f64, blue: f64) -> Coat {
     Coat { color: [red, green, blue], material: MATTE }
@@ -28,7 +28,7 @@ pub const fn fine(red: f64, green: f64, blue: f64) -> Coat {
 }
 
 impl Coat {
-    pub const fn with_material(self, material: f64) -> Self {
+    pub const fn with_material(self, material: i16) -> Self {
         Self { material, ..self }
     }
 
@@ -65,53 +65,5 @@ impl Vertex {
 
     pub fn with_uv(self, u: f64, v: f64) -> Self {
         Self { uv: [u, v], ..self }
-    }
-
-    pub fn with_alpha(self, alpha: f64) -> Self {
-        Self { alpha, ..self }
-    }
-}
-
-/// Сетка плитки.
-pub trait Mesh {
-    /// Номер новой вершины.
-    fn add_vertex(&mut self, vertex: Vertex) -> u32;
-
-    fn add_triangle(&mut self, corners: [u32; 3]);
-
-    /// Четырёхугольник против часовой стрелки.
-    fn add_quad(&mut self, [a, b, c, d]: [u32; 4]) {
-        self.add_triangle([a, b, c]);
-        self.add_triangle([a, c, d]);
-    }
-
-    fn add_face(&mut self, corners: [Vertex; 4]) {
-        let corners = corners.map(|corner| self.add_vertex(corner));
-        self.add_quad(corners);
-    }
-}
-
-/// Сетка твёрдых предметов: у неё есть слой мелочей, которые вдали не рисуются.
-pub trait DetailedMesh: Mesh {
-    /// Отметка, до которой сетку можно откатить.
-    type Mark: Copy;
-
-    /// Всё до `end_details` уходит в слой мелочей.
-    fn start_details(&mut self);
-
-    fn end_details(&mut self);
-
-    fn mark(&self) -> Self::Mark;
-
-    /// Выбрасывает всё, что нарисовано после отметки.
-    fn rewind(&mut self, mark: Self::Mark);
-
-    fn add_details(&mut self, draw: impl FnOnce(&mut Self))
-    where
-        Self: Sized,
-    {
-        self.start_details();
-        draw(self);
-        self.end_details();
     }
 }

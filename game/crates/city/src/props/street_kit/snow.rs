@@ -5,12 +5,12 @@ use std::f64::consts::PI;
 use shared::js::{pow, sin};
 
 use super::StreetKit;
-use crate::props::mesh::{Coat, DetailedMesh, Mesh, SNOW, Vertex};
-use crate::props::shapes::Frame;
+use crate::props::coat::{Coat, SNOW, Vertex};
+use crate::props::shapes::{Frame, Shapes};
 
-const STEAM: f64 = 35.0;
+const STEAM: i16 = 35;
 
-impl<Solid: DetailedMesh, Ground: Mesh> StreetKit<'_, Solid, Ground> {
+impl StreetKit<'_> {
     /// Сугроб вдоль тротуара.
     pub fn snow_heap(&mut self, [x, y, z]: [f64; 3], yaw: f64, seed: f64, length: f64) {
         const SLICES: f64 = 6.0;
@@ -31,11 +31,11 @@ impl<Solid: DetailedMesh, Ground: Mesh> StreetKit<'_, Solid, Ground> {
             ]
             .map(|[along, across, up]| {
                 let normal = [-frame.sin * across * 1.4, 0.8, -frame.cos * across * 1.4];
-                self.snow.add_vertex(Vertex::new(frame.at(along, across), z + up, normal, coat))
+                self.snow.put(Vertex::new(frame.at(along, across), z + up, normal, coat))
             });
             if let Some(previous) = previous {
                 for k in 0..3 {
-                    self.snow.add_quad([previous[k], ring[k], ring[k + 1], previous[k + 1]]);
+                    self.snow.quad([previous[k], ring[k], ring[k + 1], previous[k + 1]]);
                 }
             }
             previous = Some(ring);
@@ -45,11 +45,10 @@ impl<Solid: DetailedMesh, Ground: Mesh> StreetKit<'_, Solid, Ground> {
     /// Пар над люком.
     pub fn steam(&mut self, [x, y, z]: [f64; 3], seed: f64) {
         let coat = Coat { color: [(seed * 255.0).trunc(), 0.0, 0.0], material: STEAM };
-        let corner = |[dx, dy, dz]: [f64; 3], normal: [f64; 3], [u, v]: [f64; 2]| {
-            Vertex::new([x + dx, y + dy], z + dz, normal, coat).with_uv(u, v)
-        };
+        let corner =
+            |[dx, dy, dz]: [f64; 3], normal: [f64; 3], [u, v]: [f64; 2]| Vertex::new([x + dx, y + dy], z + dz, normal, coat).with_uv(u, v);
         let up = [0.0, 1.0, 0.0];
-        self.decals.add_face([
+        self.decals.face([
             corner([-0.55, -0.55, 0.03], up, [-1.0, -1.0]),
             corner([0.55, -0.55, 0.03], up, [1.0, -1.0]),
             corner([0.55, 0.55, 0.03], up, [1.0, 1.0]),
@@ -57,7 +56,7 @@ impl<Solid: DetailedMesh, Ground: Mesh> StreetKit<'_, Solid, Ground> {
         ]);
         for [a, b] in [[1.0, 0.0], [0.0, 1.0]] {
             let normal = [b, 0.0, a];
-            self.decals.add_face([
+            self.decals.face([
                 corner([-1.3 * a, -1.3 * b, 0.03], normal, [-1.0, 0.0]),
                 corner([1.3 * a, 1.3 * b, 0.03], normal, [1.0, 0.0]),
                 corner([1.3 * a, 1.3 * b, 3.6], normal, [1.0, 1.0]),

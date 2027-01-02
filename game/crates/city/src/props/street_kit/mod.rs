@@ -5,10 +5,14 @@ mod clutter;
 mod planters;
 mod sidewalk;
 mod snow;
+mod yard;
 
 use super::loose::LooseProps;
-use super::mesh::{Coat, DetailedMesh, Mesh, matte};
+use shared::driving::obstacles::Corridor;
+
+use super::coat::{Coat, matte};
 use super::shapes::Frame;
+use crate::tiles::{MeshMark, TileMeshBuilder, cells_under};
 
 pub(crate) const IRON: Coat = matte(38.0, 42.0, 42.0);
 pub(crate) const FLOWERS: [Coat; 5] = [
@@ -92,30 +96,35 @@ pub struct KitSpots {
 }
 
 /// Стоит ли на полосе то, что нарисовано после отметки.
-pub type LaneTest<'a, M> = &'a dyn Fn(&M, <M as DetailedMesh>::Mark) -> bool;
+fn stands_on_lane(mesh: &TileMeshBuilder, mark: MeshMark, lanes: &Corridor, origin: [f64; 2]) -> bool {
+    let covers =
+        |triangles: &[u32]| !triangles.is_empty() && lanes.covers_cell(cells_under(mesh.positions(), triangles).into_iter(), origin);
+    lanes.is_near(mesh.positions_since(mark), origin) && mesh.triangles_since(mark).into_iter().any(covers)
+}
 
 /// Набор предметов плитки.
-pub struct StreetKit<'a, Solid: DetailedMesh, Ground: Mesh> {
-    pub solids: &'a mut Solid,
-    pub snow: &'a mut Ground,
-    pub decals: &'a mut Ground,
+pub struct StreetKit<'a> {
+    pub solids: &'a mut TileMeshBuilder,
+    pub snow: &'a mut TileMeshBuilder,
+    pub decals: &'a mut TileMeshBuilder,
     pub spots: &'a mut KitSpots,
     /// Угол плитки на карте: урны и самокаты тогда уходят в свободные предметы, а не в сетку.
     pub loose_origin: Option<[f64; 2]>,
-    pub is_on_lane: Option<LaneTest<'a, Solid>>,
+    /// Полосы плитки и её угол: на них не остаётся крупных предметов.
+    pub lanes: Option<(&'a Corridor, [f64; 2])>,
 }
 
-impl<Solid: DetailedMesh, Ground: Mesh> StreetKit<'_, Solid, Ground> {
+impl StreetKit<'_> {
     /// Ставит предмет. `seed`: случайное число от 0 до 1, от него зависят цвета и размеры.
     pub fn place(&mut self, prop: Prop, spot: Spot, yaw: f64, seed: f64) {
-        let Some(is_on_lane) = self.is_on_lane.filter(|_| prop.avoids_lanes()) else {
+        let Some((lanes, origin)) = self.lanes.filter(|_| prop.avoids_lanes()) else {
             self.draw(prop, spot, yaw, seed);
             return;
         };
         let mark = self.solids.mark();
         let (seats, vases) = (self.spots.seats.len(), self.spots.vases.len());
         self.draw(prop, spot, yaw, seed);
-        if is_on_lane(self.solids, mark) {
+        if stands_on_lane(self.solids, mark, lanes, origin) {
             self.solids.rewind(mark);
             self.spots.seats.truncate(seats);
             self.spots.vases.truncate(vases);

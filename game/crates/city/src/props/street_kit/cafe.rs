@@ -6,7 +6,7 @@ use shared::js::{cos, sin};
 
 use super::planters::GREENS;
 use super::{IRON, StreetKit};
-use crate::props::mesh::{Coat, DetailedMesh, FINE, GLOWING, Mesh, Vertex, fine, matte};
+use crate::props::coat::{Coat, FINE, GLOWING, Vertex, fine, matte};
 use crate::props::shapes::{Frame, Shapes, lift, turn};
 
 /// Полосы зонтов и навесов.
@@ -18,7 +18,7 @@ pub(super) const UMBRELLAS: [[Coat; 2]; 4] = [
 ];
 const IRON_FINE: Coat = IRON.with_material(FINE);
 
-impl<Solid: DetailedMesh, Ground: Mesh> StreetKit<'_, Solid, Ground> {
+impl StreetKit<'_> {
     pub(super) fn cafe(&mut self, frame: &Frame, z: f64, seed: f64, tables: u32) {
         let yaw = frame.yaw;
         let umbrella = UMBRELLAS[(seed * 4.0) as usize].map(|coat| coat.with_material(FINE));
@@ -53,7 +53,7 @@ impl<Solid: DetailedMesh, Ground: Mesh> StreetKit<'_, Solid, Ground> {
 
     fn cafe_planter(&mut self, frame: &Frame, z: f64, seed: f64, side: f64, edge: f64) {
         let coat = if seed < 0.5 { fine(96.0, 70.0, 48.0) } else { fine(58.0, 62.0, 64.0) };
-        self.solids.add_box(frame.lift(side * edge, 0.0, z), frame.yaw + PI / 2.0, [0.75, 0.16], 0.55, coat);
+        self.solids.block(frame.lift(side * edge, 0.0, z), frame.yaw + PI / 2.0, [0.75, 0.16], 0.55, coat);
         for (i, k) in [-1.0, 0.0, 1.0].into_iter().enumerate() {
             let green = GREENS[(i + 3 + (seed * 9.0) as usize) % 3].with_material(FINE);
             self.solids.foliage(frame.lift(side * edge, k * 0.46, z + 0.5), 0.17, 0.3, 5, seed + k, green);
@@ -90,8 +90,8 @@ impl<Solid: DetailedMesh, Ground: Mesh> StreetKit<'_, Solid, Ground> {
     fn chair(&mut self, at: [f64; 2], z: f64, yaw: f64, coat: Coat) {
         let frame = Frame::new(at, yaw);
         self.spots.seats.push([at[0], at[1], z, -yaw]);
-        self.solids.add_box(lift(at, z + 0.42), yaw, [0.2, 0.2], 0.04, coat);
-        self.solids.add_box(frame.lift(0.0, -0.19, z + 0.46), yaw, [0.2, 0.02], 0.42, coat);
+        self.solids.block(lift(at, z + 0.42), yaw, [0.2, 0.2], 0.04, coat);
+        self.solids.block(frame.lift(0.0, -0.19, z + 0.46), yaw, [0.2, 0.02], 0.42, coat);
         self.solids.add_details(|mesh| {
             for leg in [-0.17, 0.17] {
                 mesh.bar(frame.lift(leg, 0.17, z), frame.lift(leg, -0.17, z + 0.44), 0.012, IRON_FINE);
@@ -111,13 +111,13 @@ impl<Solid: DetailedMesh, Ground: Mesh> StreetKit<'_, Solid, Ground> {
             let corner = |angle: f64, radius: f64, z: f64, up: f64| {
                 Vertex::new([x + cos(angle) * radius, y + sin(angle) * radius], z, [c * 0.6, up, -s * 0.6], coat)
             };
-            self.solids.add_face([
+            self.solids.face([
                 corner(from, radius, z, 0.8),
                 corner(to, radius, z, 0.8),
                 corner(to, 0.05, z + rise, 0.8),
                 corner(from, 0.05, z + rise, 0.8),
             ]);
-            self.solids.add_face([
+            self.solids.face([
                 corner(from, radius, z - 0.2, 0.1),
                 corner(to, radius, z - 0.2, 0.1),
                 corner(to, radius, z, 0.1),

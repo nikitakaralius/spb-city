@@ -6,14 +6,19 @@ const CELLS: i32 = 2600;
 
 /// Клетки, занятые препятствиями на уровне пешехода, по возрастанию. Младший бит: слой.
 pub fn obstacle_cells(mesh: &TileMesh) -> Vec<u32> {
+    cells_under(&mesh.positions, &mesh.indices)
+}
+
+/// То же для части треугольников сетки улицы.
+pub fn cells_under(positions: &[i16], indices: &[u32]) -> Vec<u32> {
     let mut is_taken = vec![0u64; (CELLS * CELLS * 2 / 64) as usize + 1];
     let corner = |index: u32| {
         let at = index as usize * 4;
-        [0, 1, 2].map(|axis| f64::from(mesh.positions[at + axis]))
+        [0, 1, 2].map(|axis| f64::from(positions[at + axis]))
     };
-    for triangle in mesh.indices.as_chunks::<3>().0 {
+    for triangle in indices.as_chunks::<3>().0 {
         let [a, b, c] = [corner(triangle[0]), corner(triangle[1]), corner(triangle[2])];
-        let material = mesh.positions[triangle[0] as usize * 4 + 3];
+        let material = positions[triangle[0] as usize * 4 + 3];
         let heights = [a[1], b[1], c[1]];
         if heights.iter().all(|&y| y > 165.0) || heights.iter().all(|&y| y < 50.0) || material == 30 {
             continue;
