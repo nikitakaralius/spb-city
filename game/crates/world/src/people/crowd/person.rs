@@ -14,6 +14,20 @@ pub struct PersonId {
     turn: u32,
 }
 
+impl PersonId {
+    /// Никто: такого человека на улице нет.
+    pub const NOBODY: Self = Self { slot: u32::MAX, turn: 0 };
+
+    /// Номер одним числом, в нём заняты 62 бита.
+    pub const fn to_number(self) -> u64 {
+        ((self.turn & 0x3fff_ffff) as u64) << 32 | self.slot as u64
+    }
+
+    pub const fn from_number(number: u64) -> Self {
+        Self { slot: number as u32, turn: (number >> 32) as u32 & 0x3fff_ffff }
+    }
+}
+
 /// Чем человек занят, пока не пойдёт дальше.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Act {
@@ -186,6 +200,11 @@ pub struct Following {
     pub is_tight: bool,
 }
 
+impl Following {
+    /// Ведущего больше нет: человек уйдёт с улицы со следующим шагом.
+    pub const NOBODY: Self = Self { leader: PersonId::NOBODY, aside: 0.0, behind: 0.0, hand: None, is_tight: false };
+}
+
 /// Цель гуляющего по площади.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Stroll {
@@ -223,6 +242,8 @@ pub struct Person {
     pub is_female: Option<bool>,
     pub leads_child: bool,
     pub is_stationary: bool,
+    /// Пассажир трамвая: у него своя дорога.
+    pub is_passenger: bool,
     /// Со сцены ушёл, но спутники ещё смотрят на него.
     pub is_gone: bool,
     pub following: Option<Following>,
@@ -275,6 +296,7 @@ impl Person {
             is_female: None,
             leads_child: false,
             is_stationary: false,
+            is_passenger: false,
             is_gone: false,
             following: None,
             mate: None,

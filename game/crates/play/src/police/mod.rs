@@ -4,6 +4,7 @@ pub mod chase;
 pub mod field;
 pub mod patrol;
 pub mod screen;
+pub mod squad;
 pub mod suspect;
 pub mod wanted;
 pub mod world;

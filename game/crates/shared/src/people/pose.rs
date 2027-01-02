@@ -53,6 +53,33 @@ pub struct Pose {
     pub right_grip: Option<Grip>,
 }
 
+impl Pose {
+    /// Поза, в которой ничего не задано.
+    pub const EMPTY: Self = Self {
+        tilt: None,
+        roll: None,
+        dy: None,
+        torso: None,
+        head: None,
+        left_arm: None,
+        right_arm: None,
+        left_elbow: None,
+        right_elbow: None,
+        left_leg: None,
+        right_leg: None,
+        left_knee: None,
+        right_knee: None,
+        left_foot: None,
+        right_foot: None,
+        pelvis_yaw: None,
+        pelvis_roll: None,
+        pelvis_shift: None,
+        free: None,
+        left_grip: None,
+        right_grip: None,
+    };
+}
+
 fn mix_number(from: Option<f64>, to: Option<f64>, part: f64) -> Option<f64> {
     match (from, to) {
         (Some(from), Some(to)) => Some(lerp(from, to, part)),

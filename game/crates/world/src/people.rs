@@ -13,6 +13,7 @@ pub mod poses;
 pub mod sidewalks;
 pub mod sitters;
 pub mod skeleton;
+pub mod stage;
 pub mod street;
 pub mod tram_passengers;
 pub mod walkers;

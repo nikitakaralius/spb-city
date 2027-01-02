@@ -3,7 +3,9 @@
 pub mod address;
 pub mod body;
 pub mod clock;
+pub mod figures;
 pub mod gait;
+pub mod guns;
 pub mod link;
 pub mod movement;
 #[cfg(not(target_arch = "wasm32"))]
@@ -23,6 +25,7 @@ pub mod screen;
 pub mod secrecy;
 pub mod slides;
 pub mod track;
+pub mod troupe;
 #[cfg(target_arch = "wasm32")]
 pub mod web;
 pub mod wire;

@@ -163,7 +163,7 @@ impl TramPassengers {
 
     fn add(&mut self, people: &mut People, tram: u64, trip: Trip, place: [f64; 2], random: &mut dyn Random) -> &mut Passenger {
         let height_scale = 0.92 + random.unit() * 0.14;
-        let person = Person::new(random.unit(), height_scale).at(place[0], place[1], 0.0, 0.0);
+        let person = Person { is_passenger: true, ..Person::new(random.unit(), height_scale) }.at(place[0], place[1], 0.0, 0.0);
         let car = (random.unit() * 2.0) as usize;
         let door_z = TRAM_DOOR_Z[(random.unit() * 2.0) as usize];
         let passenger = Passenger {

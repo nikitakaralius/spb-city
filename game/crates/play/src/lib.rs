@@ -6,6 +6,7 @@ pub mod health;
 pub mod jet;
 pub mod kill;
 pub mod net;
+pub mod people;
 pub mod police;
 pub mod road;
 pub mod shots;
