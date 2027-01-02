@@ -4,9 +4,12 @@
 #![allow(clippy::approx_constant)]
 
 pub mod art;
+pub mod city;
 pub mod digest;
+pub mod driving;
 pub mod geometry;
 pub mod js;
+pub mod landmarks;
 pub mod math;
 pub mod motion;
 pub mod people;

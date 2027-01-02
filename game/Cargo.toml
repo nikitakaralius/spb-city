@@ -21,7 +21,7 @@ bytemuck = { version = "1.25", features = ["derive"] }
 indexmap = "2"
 libm = "0.2"
 serde = { version = "1", features = ["derive"] }
-serde_json = { version = "1", features = ["preserve_order"] }
+serde_json = { version = "1", features = ["float_roundtrip", "preserve_order"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
