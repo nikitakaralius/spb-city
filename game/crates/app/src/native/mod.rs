@@ -7,7 +7,7 @@ mod shot;
 mod window;
 
 use crate::game::{Game, WindowSize, open_city};
-use crate::launch::{Command, HELP};
+use crate::launch::{Command, FirstPage, HELP};
 use crate::platform::{Platform, ShortMemory};
 use gpu::draw::Renderer;
 use render::shared_uniforms::SharedUniforms;
@@ -38,6 +38,7 @@ pub fn hidden_game(command: &Command, size: (u32, u32), has_governor: bool) -> R
     let window = WindowSize { width: size.0.into(), height: size.1.into(), pixel_ratio: 1. };
     let mut options = command.options.clone();
     options.is_quality_fixed |= !has_governor;
+    options.first_page.get_or_insert(FirstPage::Bare);
     Ok(Game::new(renderer, shared, city, platform, options, window))
 }
 

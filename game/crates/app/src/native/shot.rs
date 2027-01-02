@@ -1,6 +1,6 @@
 use super::capture::{complaints, load, save};
 use super::hidden_game;
-use crate::launch::Command;
+use crate::launch::{Command, FirstPage};
 use std::path::Path;
 
 const USUAL_SIZE: (u32, u32) = (1280, 720);
@@ -18,7 +18,11 @@ pub fn take(command: &Command, path: &str) -> Result<(), String> {
         game.step(now, STEP);
     };
     let loading = load(&mut game, &mut draw)?;
-    game.lift_veil();
+    if command.options.first_page == Some(FirstPage::Start) {
+        game.world.left = 0;
+    } else {
+        game.lift_veil();
+    }
     for _ in 0..command.frames.unwrap_or(USUAL_FRAMES) {
         draw(&mut game);
         game.stage.renderer.wait_pipelines();

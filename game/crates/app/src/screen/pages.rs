@@ -84,6 +84,8 @@ pub struct Situation<'a> {
     pub volume: f64,
     /// Город загружен, можно войти.
     pub is_ready: bool,
+    /// На экране итог боя: мышь свободна ради его кнопок.
+    pub has_card: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -171,8 +173,27 @@ impl Pages {
         }
     }
 
-    /// Убирает стартовый экран. Съёмка и замер зовут это сами.
-    pub fn enter(&mut self) {
+    /// Сразу открывает страницу: так начинают съёмка и замер.
+    pub fn open(&mut self, page: Page, at: [f64; 2]) {
+        match page {
+            Page::Map => self.open_map(at),
+            page => self.turn(page),
+        }
+    }
+
+    /// Прячет все приборы.
+    pub fn strip(&mut self) {
+        self.is_bare = true;
+        self.turn(Page::Game);
+    }
+
+    /// Приборы спрятаны клавишей H или съёмкой.
+    pub const fn is_bare(&self) -> bool {
+        self.is_bare
+    }
+
+    /// Убирает стартовый экран.
+    fn enter(&mut self) {
         if self.page == Page::Start {
             self.turn(Page::Game);
         }
@@ -418,7 +439,7 @@ impl Pages {
             InputEvent::Captured(is_captured) => {
                 if *is_captured {
                     self.spots.pointer = None;
-                } else {
+                } else if !now.has_card {
                     self.open_menu();
                 }
                 false

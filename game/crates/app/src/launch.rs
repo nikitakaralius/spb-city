@@ -15,6 +15,32 @@ pub struct StartPlace {
     pub height: Option<f64>,
 }
 
+/// Что на экране сразу после запуска.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FirstPage {
+    /// приборы и меню спрятаны
+    Bare,
+    Start,
+    Game,
+    Menu,
+    Map,
+    Graphics,
+}
+
+impl FirstPage {
+    fn from_key(key: &str) -> Option<Self> {
+        Some(match key {
+            "none" => Self::Bare,
+            "start" => Self::Start,
+            "game" => Self::Game,
+            "menu" => Self::Menu,
+            "map" => Self::Map,
+            "graphics" => Self::Graphics,
+            _ => return None,
+        })
+    }
+}
+
 /// С чем запустили игру. Имена полей адреса страницы те же, что у старой игры.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct LaunchOptions {
@@ -45,6 +71,8 @@ pub struct LaunchOptions {
     pub is_in_boat: bool,
     /// без звука
     pub is_muted: bool,
+    /// `--screen`; None: начальный экран, а в съёмке и замере пусто
+    pub first_page: Option<FirstPage>,
     /// зерно случая: с одним и тем же улицы живут одинаково
     pub seed: Option<u32>,
 }
@@ -160,6 +188,7 @@ pub const HELP: &str = "Петербург
   --battle                     королевская битва
   --server адрес               ws://... или пусто: играть одному
   --mute                       без звука
+  --screen страница            что открыть сразу: none start game menu map graphics
   --seed число                 одинаковый случай от запуска к запуску
   --size ШxВ                   размер картинки или окна
   --shot файл.png              снять кадр без окна и выйти
@@ -221,6 +250,10 @@ impl Command {
                 "bench" => options.is_bench = true,
                 "server" => options.server = Some(value()?),
                 "mute" => options.is_muted = true,
+                "screen" => {
+                    let text = value()?;
+                    options.first_page = Some(FirstPage::from_key(&text).ok_or_else(|| format!("--screen {text}: такой страницы нет"))?);
+                }
                 "seed" => options.seed = Some(value()?.parse().map_err(|_| "--seed: нужно целое число".to_owned())?),
                 "query" => {
                     for pair in value()?.trim_start_matches('?').split('&') {
