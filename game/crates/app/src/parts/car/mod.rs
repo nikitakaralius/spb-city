@@ -1,5 +1,8 @@
+mod fleet;
 mod look;
 mod panel;
+
+pub use fleet::with_fleet;
 
 use crate::input::InputEvent;
 use crate::part::{Part, Setup};
@@ -9,7 +12,7 @@ use crate::parts::player::Player;
 use crate::world::World;
 use look::CarLooks;
 use play::car::{
-    Boarding, BoardingNews, CarControls, CarStreet, CarTiles, Crash, CrashEvent, CrashMoment, DriveEvent, DriverLook, Obstacles,
+    Advice, Boarding, BoardingNews, CarControls, CarStreet, CarTiles, Crash, CrashEvent, CrashMoment, DriveEvent, DriverLook, Obstacles,
     Pedestrian, PlayerCar, PlayerPlace, Ride, RoadGrip, TurnSignal, get_out,
 };
 use render::camera::Camera;
@@ -24,8 +27,9 @@ use shared::motion::PlayerMode;
 use sound::car::SlidingBody;
 use world::physics::driving::Crew;
 use world::physics::loose::StreetCar;
-use world::player::edge_slowdown;
+use world::player::{Hold, edge_slowdown};
 use world::traffic::drawing::{ParkedTile, PlayerCarDrawing};
+use world::traffic::fleet::CityFleet;
 
 /// Сидят в машине: ближняя граница камеры почти у глаз.
 const NEAR: f64 = 0.12;
@@ -52,6 +56,12 @@ pub struct Car {
     pub said: Option<String>,
     /// поворотник щёлкнул: загорелся или погас
     pub blinked: Option<bool>,
+    /// общие машины боя
+    pub fleet: CityFleet,
+    /// номер общей машины, в которую просится игрок; забирает бой и спрашивает сервер
+    pub asked: Option<u8>,
+    /// с какого расстояния показывать общие машины; пишет бой
+    pub advice: Advice,
     obstacles: Obstacles,
     looks: CarLooks,
     /// короткие нажатия живут до ближайшего шага
@@ -72,6 +82,9 @@ impl Car {
             people_hit: 0,
             said: None,
             blinked: None,
+            fleet: CityFleet::default(),
+            asked: None,
+            advice: Advice::default(),
             obstacles: Obstacles::default(),
             looks: CarLooks::new(&mut setup.stage.scene),
             handbrake_tap: false,
@@ -138,8 +151,9 @@ pub fn sliding(world: &mut World) -> Vec<SlidingBody> {
 }
 
 fn pedestrian(player: &Player) -> Pedestrian {
+    let is_busy = player.is_led || player.mode == PlayerMode::Intro || player.body.hold != Hold::Free;
     let place = PlayerPlace { mode: player.mode, x: player.x, y: player.y };
-    Pedestrian { place, ground: player.ground, yaw: player.yaw, is_busy: player.is_led || player.mode == PlayerMode::Intro }
+    Pedestrian { place, ground: player.ground, yaw: player.yaw, is_busy }
 }
 
 fn take_news(world: &mut World, news: BoardingNews) {
@@ -161,6 +175,9 @@ pub fn switch(world: &mut World) {
         Some(on_street(world, |seat, street, _| get_out(seat.vehicle, street, seat.crew)))
     } else {
         let (person, is_battle) = (pedestrian(&world.player), world.launch.is_battle);
+        if is_battle && fleet::ask(world) {
+            return;
+        }
         on_street(world, |seat, street, _| seat.boarding.want(seat.vehicle, street.standing, &person, &mut seat.look, is_battle))
     };
     if let Some(news) = news {
@@ -288,6 +305,9 @@ impl Part for Car {
             world.car.vehicle.is_ready |= world.car.looks.prepare(stage, &world.studio, date, clock);
         }
         let delivers = !world.launch.is_battle;
+        if !delivers {
+            fleet::step(world, dt);
+        }
         let news = on_street(world, |seat, street, _| seat.boarding.step(dt, seat.vehicle, street, &person, &mut seat.look, delivers));
         if let Some(news) = news {
             take_news(world, news);

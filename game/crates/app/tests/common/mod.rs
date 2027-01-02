@@ -16,8 +16,10 @@ const LONGEST_LOAD: Duration = Duration::from_secs(180);
 const RATE: f64 = 48_000.;
 const FRAME: f64 = 1. / 60.;
 
+/// Город без сервера: к чужой игре проверки не подключаются.
 pub fn open(args: &str) -> Game {
-    let command = Command::parse(args.split_whitespace().map(str::to_owned)).expect("строка запуска верная");
+    let alone = ["--server".to_owned(), String::new()];
+    let command = Command::parse(args.split_whitespace().map(str::to_owned).chain(alone)).expect("строка запуска верная");
     hidden_game(&command, (1280, 720), false).expect("видеокарта и карта города на месте")
 }
 
