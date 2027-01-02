@@ -1,21 +1,31 @@
 use world::physics::contacts::Pressed;
 use world::physics::standing::{CarId, ParkedSpot, StandingCars};
+use world::traffic::cars::{self, BodyScale};
+use world::traffic::models::VehicleKind;
 
 use crate::net::track::Push;
 
 /// Машина потока в тот миг, когда её задели.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct TrafficCar {
     pub x: f64,
     pub y: f64,
     pub z: f64,
     pub yaw: f64,
     pub speed: f64,
-    pub kind: u32,
+    pub kind: VehicleKind,
     pub color_seed: f64,
-    pub scale: world::physics::standing::BodyScale,
+    pub scale: Option<BodyScale>,
     pub is_bus: bool,
     pub is_in_convoy: bool,
+}
+
+impl From<&cars::TrafficCar> for TrafficCar {
+    fn from(car: &cars::TrafficCar) -> Self {
+        let &cars::TrafficCar { x, y, z, yaw, speed, kind, color_seed, is_bus, .. } = car;
+        let scale = car.convoy.as_ref().map(|role| role.scale);
+        Self { x, y, z, yaw, speed, kind, color_seed, scale, is_bus, is_in_convoy: car.convoy.is_some() }
+    }
 }
 
 /// Припаркованная машина в осях города. `look`: цвет, с единицы стоит на тротуаре.

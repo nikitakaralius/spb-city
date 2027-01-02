@@ -8,11 +8,13 @@ use shared::city::{CITY_MIN_X, CITY_MIN_Y, City, tile_index_at};
 use shared::digest::{Dice, Digest};
 use shared::driving::surface::RaisedBridge;
 use shared::js;
-use world::physics::ground::{CityGround, ParkedCars, StreetTram, TramPush, TramSection, WallSegment, curb_segments, push_from_trams};
+use world::physics::ground::{
+    CityGround, PalaceBridge, ParkedCars, StreetTram, TramPush, TramSection, WallSegment, curb_segments, push_from_trams,
+};
 
 static REFERENCE: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("ground.json")).unwrap());
 
-fn open_city() -> Arc<City> {
+pub fn open_city() -> Arc<City> {
     let file = |name: &str| std::fs::read(format!("{}/../../../client/data/{name}", env!("CARGO_MANIFEST_DIR"))).unwrap();
     Arc::new(City::open(&file("city.bin"), &file("roads/routes.json")).unwrap())
 }
@@ -227,4 +229,20 @@ fn ask_ground_everywhere_match_old_game() {
 
     // Assert
     prints.check();
+}
+
+#[test]
+fn step_palace_bridge_raises_in_nine_seconds_and_opens_gap() {
+    // Arrange
+    let place = RaisedBridge { start_bank: [0.0, 0.0], end_bank: [100.0, 0.0], length: 100.0, leaf_start: 40.0, leaf_end: 60.0 };
+    let mut bridge = PalaceBridge::default();
+    bridge.place = Some(place);
+    let asked = [bridge.set_raised(true), bridge.set_raised(true)];
+
+    // Act
+    let moved = (0..200).filter(|_| bridge.step(0.05)).count();
+
+    // Assert
+    assert_eq!(asked, [true, false]);
+    assert!((180..=181).contains(&moved) && bridge.raise() > 0.9998 && bridge.gap().is_some());
 }

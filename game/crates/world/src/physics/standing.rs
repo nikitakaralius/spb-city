@@ -2,6 +2,9 @@
 
 use indexmap::IndexMap;
 
+use crate::traffic::cars::{self, BodyScale};
+use crate::traffic::models::VehicleKind;
+
 /// Номер стоящей машины.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct CarId(pub u64);
@@ -11,14 +14,6 @@ pub struct CarId(pub u64);
 pub struct ParkedSpot {
     pub tile: usize,
     pub index: usize,
-}
-
-/// Во сколько раз кузов больше обычного. Пусто: размер самой модели.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct BodyScale {
-    pub height: Option<f64>,
-    pub length: Option<f64>,
-    pub width: Option<f64>,
 }
 
 /// Тело машины, которую сдвинул удар.
@@ -52,7 +47,7 @@ pub struct StandingCar {
     /// Во сколько раз тяжелее машины игрока.
     pub mass: f64,
     /// Модель, пусто: подбирается по зерну цвета.
-    pub kind: Option<u32>,
+    pub kind: Option<VehicleKind>,
     pub color_seed: f64,
     /// 0: фары погашены, 1: горят, 7: горят и аварийка.
     pub lit: f64,
@@ -64,7 +59,8 @@ pub struct StandingCar {
     pub is_foreign: bool,
     /// Вместо кузова из потока рисуется своя модель.
     pub is_body_hidden: bool,
-    pub scale: BodyScale,
+    /// Пусто: размер самой модели.
+    pub scale: Option<BodyScale>,
     pub body: Option<StruckBody>,
 }
 
@@ -86,7 +82,7 @@ impl Default for StandingCar {
             is_anchored: false,
             is_foreign: false,
             is_body_hidden: false,
-            scale: BodyScale::default(),
+            scale: None,
             body: None,
         }
     }
@@ -94,6 +90,26 @@ impl Default for StandingCar {
 
 impl StandingCar {
     pub const MASS: f64 = 0.8;
+
+    /// Стоящая машина глазами потока: её объезжают. `choose_model`: какой быть машине с этим зерном цвета.
+    pub fn for_traffic(&self, choose_model: impl FnOnce(f64) -> VehicleKind) -> cars::StandingCar {
+        let &Self { x, y, z, yaw, color_seed, is_anchored, is_body_hidden, scale, .. } = self;
+        cars::StandingCar {
+            x,
+            y,
+            z,
+            yaw,
+            kind: self.kind.unwrap_or_else(|| choose_model(color_seed)),
+            color_seed,
+            has_lights_on: self.lit > 0.0,
+            is_present: self.is_shown,
+            is_anchored,
+            number: None,
+            is_body_hidden,
+            speed: if self.is_foreign { shared::js::hypot(&[self.vx, self.vy]) } else { 0.0 },
+            scale,
+        }
+    }
 }
 
 /// Все стоящие машины по порядку появления.

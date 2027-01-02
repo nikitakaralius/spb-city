@@ -3,7 +3,7 @@ use std::f64::consts::PI;
 use shared::driving::drive::DrivenCar;
 use shared::driving::vehicles::{Drivetrain, VehicleProfile, vehicles};
 
-use crate::physics::standing::BodyScale;
+use crate::traffic::cars::BodyScale;
 
 /// На сколько повернулись колёса.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -83,9 +83,9 @@ impl Garage {
     pub fn exterior(&self, color_seed: f64) -> BodyScale {
         let classic = &vehicles()[0];
         BodyScale {
-            height: Some(1.0 / (0.97 + color_seed * 61.7 % 1.0 * 0.06)),
-            width: Some(self.profile.width / classic.width),
-            length: Some(self.profile.length() / classic.length()),
+            height: 1.0 / (0.97 + color_seed * 61.7 % 1.0 * 0.06),
+            width: self.profile.width / classic.width,
+            length: self.profile.length() / classic.length(),
         }
     }
 

@@ -12,6 +12,7 @@ use shared::random::SeededRandom;
 use world::physics::contacts::CarOwner;
 use world::physics::driving::CarState;
 use world::physics::standing::{CarId, ParkedSpot, StandingCar, StruckBody};
+use world::traffic::models::VehicleKind;
 
 use crate::golden::matches_golden;
 use crate::street::{Crowd, Street, Wall, emitted, near};
@@ -39,11 +40,22 @@ struct Blow {
 }
 
 fn standing() -> StandingCar {
-    StandingCar { y: 4.4, z: -0.15, kind: Some(1), color_seed: RED, ..StandingCar::default() }
+    StandingCar { y: 4.4, z: -0.15, kind: Some(VehicleKind::Crossover), color_seed: RED, ..StandingCar::default() }
 }
 
 fn driving() -> TrafficCar {
-    TrafficCar { y: 4.4, z: -0.15, kind: 1, color_seed: RED, speed: 8.0, ..TrafficCar::default() }
+    TrafficCar {
+        x: 0.0,
+        y: 4.4,
+        z: -0.15,
+        yaw: 0.0,
+        speed: 8.0,
+        kind: VehicleKind::Crossover,
+        color_seed: RED,
+        scale: None,
+        is_bus: false,
+        is_in_convoy: false,
+    }
 }
 
 fn parked(index: usize) -> CarOwner {
@@ -355,7 +367,7 @@ fn strike_driving_car_takes_it_from_traffic_with_its_speed() {
     let car = scene.car(id);
     assert_eq!((hit, scene.street.traffic.len()), (10.0, 0));
     assert!(scene.body(id).has_driver && car.vy > 8.0 && velocity[1] < 18.0);
-    assert_eq!((car.color_seed, car.kind, car.x, car.y), (RED, Some(1), 0.0, 4.4));
+    assert_eq!((car.color_seed, car.kind, car.x, car.y), (RED, Some(VehicleKind::Crossover), 0.0, 4.4));
 }
 
 #[test]
