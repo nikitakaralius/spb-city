@@ -75,7 +75,7 @@ fn step_loose(world: &mut World, stage: &mut Stage, dt: f64) {
             y: player.y,
             eyes: player.eye_height,
             yaw: player.yaw,
-            velocity: [player.velocity.x, player.velocity.z],
+            velocity: player.velocity,
             is_swimming: passing.is_player_swimming,
         },
         street: &CityStreet { ground, parapets: town.around.parapets(), sea: &outdoors.drawing.sea, wind: &outdoors.wind },

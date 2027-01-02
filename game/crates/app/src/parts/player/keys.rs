@@ -22,7 +22,6 @@ pub fn held(input: &Input) -> player::Input {
 fn mode_of(code: &str, now: PlayerMode) -> Option<(&'static str, PlayerMode)> {
     let toggled = |mode| if now == mode { PlayerMode::Walk } else { mode };
     match code {
-        "KeyF" => Some(("car", toggled(PlayerMode::Car))),
         "KeyJ" => Some(("fly", toggled(PlayerMode::Fly))),
         "KeyB" => Some(("boat", toggled(PlayerMode::Boat))),
         "KeyG" => Some(("walk", PlayerMode::Walk)),

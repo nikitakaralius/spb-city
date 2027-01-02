@@ -9,6 +9,7 @@ use shared::js::{atan2, cos, max, sin};
 use shared::math::length2;
 use std::f64::consts::PI;
 use world::physics::contacts::{CarOwner, Contacts, Hit};
+use world::physics::ground::ParkedCars;
 use world::physics::standing::ParkedSpot;
 use world::town::{BuiltTile, TileGuest, TownTile};
 use world::traffic::drawing::ParkedTile;
@@ -284,6 +285,11 @@ impl CarTiles {
     /// Какие машины уехали со стоянок с прошлого вопроса: пешеход о них больше не спотыкается.
     pub fn take_hidden(&mut self) -> Vec<ParkedSpot> {
         std::mem::take(&mut self.hidden)
+    }
+
+    /// Не пускает пешехода сквозь машины на стоянке плитки.
+    pub fn push_from_parked(&self, tile: usize, previous: [f64; 2], to: [f64; 2]) -> [f64; 2] {
+        self.near.get(&tile).map_or(to, |tile| ParkedCars::new(tile.origin, &tile.drawn).push(previous, to))
     }
 
     /// Стоянки для `VehicleScene::parked`: убранные машины уже не видны.

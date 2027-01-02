@@ -5,7 +5,7 @@ use shared::random::Random;
 use sound::car::SlidingBody;
 use world::physics::contacts::{CarOwner, Hit};
 use world::physics::driving::CarState;
-use world::physics::standing::{CarId, StandingCar};
+use world::physics::standing::{CarId, StandingCar, StandingCars};
 
 use super::body_motion::{RoadGrip, fall_asleep, rock, slide_on_road, sway};
 use super::collision::{CIRCLE_RADIUS, CIRCLES, Solid, collide, step_outside};
@@ -95,8 +95,8 @@ impl Crash {
     }
 
     /// Не пускает пешехода в битую машину: ближайшая точка снаружи.
-    pub fn block(&self, street: &impl CrashStreet, at: [f64; 2]) -> Option<[f64; 2]> {
-        self.wrecks.bodies.iter().filter_map(|&id| street.standing().get(id)).find_map(|car| step_outside(car, at))
+    pub fn block(&self, standing: &StandingCars, at: [f64; 2]) -> Option<[f64; 2]> {
+        self.wrecks.bodies.iter().filter_map(|&id| standing.get(id)).find_map(|car| step_outside(car, at))
     }
 
     fn throw(&mut self, at: [f64; 2], height: f64, velocity: [f64; 2], strength: f64) {

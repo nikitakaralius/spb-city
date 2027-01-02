@@ -988,7 +988,7 @@ fn block_inside_moved_car_pushes_to_nearest_side() {
         scene.put_moving(StandingCar { yaw, ..standing() }, 0.0, 0.0);
 
         // Act
-        let place = scene.crash.block(&scene.street, at);
+        let place = scene.crash.block(&scene.street.standing, at);
 
         // Assert
         match (place, expected) {

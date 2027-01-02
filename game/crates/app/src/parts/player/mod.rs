@@ -6,10 +6,12 @@ mod legs;
 
 pub use around::{Blocks, Traffic};
 pub use legs::{Hands, body_of, take_body};
+pub use world::player::EYES;
 
 use crate::input::InputEvent;
 use crate::launch::StartPlace;
 use crate::part::{Part, Setup};
+use crate::parts::car;
 use crate::parts::sights::Sights;
 use crate::viewpoints::{START, VIEWPOINTS};
 use crate::world::{Request, World};
@@ -31,10 +33,9 @@ use shared::view::CameraMatrices;
 use std::ops::{Deref, DerefMut};
 use world::physics::ground::CityGround;
 use world::physics::surroundings::{Nearby, look_nearby};
-use world::player::{self, Around, CityEdge, EYES, Hold, Locomotion, Moment, PendingJump, PlayerEvent};
+use world::player::{self, Around, CityEdge, Hold, Locomotion, Moment, PendingJump, PlayerEvent};
 use world::props::BoatScene;
 use world::town::{StreamCenter, Town};
-use world::traffic::ships::ShipTraffic;
 
 /// Что случилось с игроком. Слушают звук, экран, сеть, машина и частицы.
 #[derive(Clone, Debug)]
@@ -68,7 +69,6 @@ pub struct Player {
     shake: f64,
     boat: BoatScene,
     camera: CameraMatrices,
-    no_ships: ShipTraffic,
 }
 
 impl Deref for Player {
@@ -108,7 +108,6 @@ impl Player {
             shake: 0.,
             boat: BoatScene::new(&mut setup.stage.scene),
             camera: CameraMatrices::default(),
-            no_ships: ShipTraffic::default(),
         }
     }
 
@@ -175,21 +174,21 @@ pub fn act<T>(world: &mut World, dt: f64, input: player::Input, work: impl FnOnc
 }
 
 fn act_in<T>(world: &mut World, dt: f64, input: player::Input, work: impl FnOnce(&mut Locomotion, &mut Moment<'_>, &Town) -> T) -> T {
-    let World { player, ground, town, outdoors, streets, weapon, random, moment: clock, .. } = world;
+    let World { player, ground, town, outdoors, streets, car, props, weapon, random, moment: clock, .. } = world;
     let scene = player.scene();
     let seen = player.as_body();
-    let Player { body, feet, health, no_ships, .. } = player;
+    let Player { body, feet, health, .. } = player;
     let Traffic { ships, festival_ship, trams, buses, wakes, cars } = Traffic::of(streets);
     let water_level = outdoors.flood.water_level();
     let is_winter = outdoors.day.sky().winter > 0.5;
-    let blocks = Blocks { town: &town.around, ground, water_level, cars: &cars };
+    let blocks = Blocks { town: &town.around, ground, water_level, passing: &cars, streets, car, props };
     let around = Around {
         ground,
         streets: &blocks,
         sea: &outdoors.drawing.sea,
         water_level,
         is_winter,
-        ships: ships.unwrap_or(no_ships),
+        ships,
         festival_ship,
         trams,
         buses: &buses,
@@ -205,6 +204,9 @@ fn act_in<T>(world: &mut World, dt: f64, input: player::Input, work: impl FnOnce
             PlayerEvent::StreetsEmptied => world.ask(Request::Arrived),
             PlayerEvent::KeysReleased => world.input.release_all(),
             PlayerEvent::MapClosed => world.is_map_open = false,
+            PlayerEvent::Puff(puff) => world.props.particles.cloud.emit(&puff, &mut world.random),
+            PlayerEvent::Splash { place, strength } => world.props.particles.cloud.splash(place, strength, &mut world.random),
+            PlayerEvent::CarWanted | PlayerEvent::CarLeft => car::switch(world),
             event => world.player.fresh.push(News::Moved(event)),
         }
     }
@@ -213,17 +215,17 @@ fn act_in<T>(world: &mut World, dt: f64, input: player::Input, work: impl FnOnce
 
 /// Крыша над точкой, если её плитка построена.
 pub fn roof_at(world: &World, [x, y]: [f64; 2]) -> Option<f64> {
-    let blocks = Blocks { town: &world.town.around, ground: &world.ground, water_level: 0., cars: &[] };
-    player::roof_height(&blocks, x, y)
+    let World { town, ground, streets, car, props, .. } = world;
+    player::roof_height(&Blocks { town: &town.around, ground, water_level: 0., passing: &[], streets, car, props }, x, y)
 }
 
 /// Даёт ногам дело на земле: прыжок с крюка, выстрел крюком.
 fn on_feet<T>(world: &mut World, work: impl FnOnce(&mut Feet, &mut Ground<'_>, &CameraMatrices) -> T) -> T {
-    let World { player, ground, town, outdoors, streets, moment, .. } = world;
+    let World { player, ground, town, outdoors, streets, car, props, moment, .. } = world;
     let (scene, mut body) = (player.scene(), player.as_body());
     let traffic = Traffic::of(streets);
     let water_level = outdoors.flood.water_level();
-    let blocks = Blocks { town: &town.around, ground, water_level, cars: &traffic.cars };
+    let blocks = Blocks { town: &town.around, ground, water_level, passing: &traffic.cars, streets, car, props };
     let mut footing = Footing { blocks: &blocks, is_winter: outdoors.day.sky().winter > 0.5 };
     let mut ground = Ground { player: &mut body, scene: &scene, world: &mut footing, now: moment.now };
     let answer = work(&mut player.feet, &mut ground, &player.camera);
@@ -321,6 +323,7 @@ impl Part for Player {
         let player = &mut world.player;
         player.shake = player.body.calm_shake(dt);
         player.news = std::mem::take(&mut player.fresh);
+        world.props.passing.is_player_swimming = player.is_swimming;
     }
 
     fn live(world: &mut World, _: &mut Stage, dt: f64) {
@@ -382,10 +385,10 @@ impl Part for Player {
     /// Здоровье и силы: после картинки, как и остальные правила игры.
     fn step(world: &mut World, _: &mut Stage, dt: f64) {
         {
-            let World { player, ground, town, outdoors, streets, .. } = &mut *world;
+            let World { player, ground, town, outdoors, streets, car, props, .. } = &mut *world;
             let traffic = Traffic::of(streets);
             let water_level = outdoors.flood.water_level();
-            let blocks = Blocks { town: &town.around, ground, water_level, cars: &traffic.cars };
+            let blocks = Blocks { town: &town.around, ground, water_level, passing: &traffic.cars, streets, car, props };
             player.change(|body, health, scene| health.step(body, scene, &blocks, dt));
         }
         for event in world.player.health.take_events() {
@@ -408,8 +411,12 @@ impl Part for Player {
         }
         on_feet(world, |feet, ground, _| feet.frame(ground, dt));
         let player = &mut world.player;
-        let events = player.feet.take_events();
-        player.fresh.extend(events.into_iter().map(News::Feet));
+        for event in player.feet.take_events() {
+            match event {
+                FeetEvent::Dust(puff) => world.props.particles.cloud.emit(&puff, &mut world.random),
+                event => player.fresh.push(News::Feet(event)),
+            }
+        }
     }
 
     fn arrive(world: &mut World, _: &mut Stage) {

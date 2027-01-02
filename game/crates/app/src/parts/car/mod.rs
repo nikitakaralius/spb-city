@@ -3,7 +3,7 @@ mod panel;
 
 use crate::input::InputEvent;
 use crate::part::{Part, Setup};
-use crate::parts::player::{EYES, Player};
+use crate::parts::player::Player;
 use crate::world::World;
 use look::CarLooks;
 use play::car::{
@@ -30,7 +30,6 @@ const GAS: [&str; 3] = ["KeyW", "ArrowUp", "Gas"];
 const BRAKE: [&str; 3] = ["KeyS", "ArrowDown", "Brake"];
 /// Оси ниже дороги под машиной на столько.
 const AXLES: f64 = 0.15;
-const LEVEL_LOOK: f64 = 0.04;
 
 /// Машина игрока: посадка, езда, битые машины и то, как всё это видно.
 pub struct Car {
@@ -130,30 +129,21 @@ fn pedestrian(player: &Player) -> Pedestrian {
     Pedestrian { place, ground: player.ground, yaw: player.yaw, is_busy: player.is_led || player.mode == PlayerMode::Intro }
 }
 
-fn stand(player: &mut Player, [x, y, ground]: [f64; 3]) {
-    player.mode = PlayerMode::Walk;
-    (player.x, player.y, player.ground) = (x, y, ground);
-    player.eye_height = ground + EYES;
-    player.camera_height = player.eye_height;
-    player.velocity = shared::math::Vec3::ZERO;
-    player.pitch = LEVEL_LOOK;
-}
-
 fn take_news(world: &mut World, news: BoardingNews) {
     match news {
         BoardingNews::TookSeat => world.player.mode = PlayerMode::Car,
-        BoardingNews::Stood(place) => stand(&mut world.player, place),
+        BoardingNews::Stood(place) => world.player.body.stand_beside_car(place),
         BoardingNews::GoWalking => {
             let (x, y) = (world.player.x, world.player.y);
             let ground = world.ground.height(x, y, world.player.eye_height).unwrap_or(0.);
-            stand(&mut world.player, [x, y, ground]);
+            world.player.body.stand_beside_car([x, y, ground]);
         }
         BoardingNews::Say(text) => world.car.said = Some(text),
     }
 }
 
 /// Сесть или выйти.
-fn switch(world: &mut World) {
+pub fn switch(world: &mut World) {
     let news = if world.car.vehicle.own.is_driving {
         Some(on_street(world, |seat, street, _| get_out(seat.vehicle, street, seat.crew)))
     } else {
