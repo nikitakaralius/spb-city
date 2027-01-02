@@ -110,7 +110,7 @@ fn on_street<T>(world: &mut World, act: impl FnOnce(&mut Seat<'_>, &mut CarStree
         obstacles,
         traffic: &mut streets.traffic,
         standing: &mut streets.standing,
-        trams: &streets.trams,
+        trams: &streets.trams.trams,
         rails: &streets.rails,
         roads: &streets.roads,
         scenery: None,

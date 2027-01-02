@@ -116,6 +116,11 @@ impl Screen {
         Some(found)
     }
 
+    /// Просит от имени игрока, как из меню.
+    pub fn ask(&mut self, command: Command) {
+        self.asked.push(command);
+    }
+
     pub fn page(&self) -> Page {
         self.pages.page()
     }

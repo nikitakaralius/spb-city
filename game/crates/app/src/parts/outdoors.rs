@@ -159,6 +159,11 @@ impl Outdoors {
         self.flood.set(is_on, &mut self.day, &mut self.drawing.weather)
     }
 
+    /// Вода сразу уходит с улиц.
+    pub fn dry(&mut self) {
+        self.flood.dry(&mut self.day, &mut self.drawing.weather);
+    }
+
     pub fn weather(&self) -> WeatherKind {
         self.drawing.weather.kind()
     }

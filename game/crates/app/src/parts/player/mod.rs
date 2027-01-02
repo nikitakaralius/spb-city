@@ -218,7 +218,7 @@ fn act_in<T>(world: &mut World, dt: f64, input: player::Input, work: impl FnOnce
 }
 
 fn seat_in_tram(world: &mut World, id: u32, is_inside: bool) {
-    if let Some(tram) = world.streets.trams.iter_mut().find(|tram| tram.id == id) {
+    if let Some(tram) = world.streets.trams.get_mut(id) {
         tram.has_player = is_inside;
     }
 }

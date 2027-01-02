@@ -77,6 +77,13 @@ impl Flood {
         true
     }
 
+    /// Вода сразу уходит: игрока зовут туда, где нужна сухая улица.
+    pub fn dry(&mut self, day: &mut DayState, weather: &mut Weather) {
+        if self.set(false, day, weather) {
+            self.water_level = NORMAL_WATER_LEVEL;
+        }
+    }
+
     /// Двигает воду. `is_over_water`: под игроком река или залив, а не затопленная улица.
     pub fn step(&mut self, dt: f64, mode: PlayerMode, is_over_water: impl FnOnce() -> bool) -> FloodNews {
         let mut news = FloodNews::default();

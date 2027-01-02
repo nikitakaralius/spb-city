@@ -51,7 +51,7 @@ impl<'a> Traffic<'a> {
         Self {
             ships,
             festival_ship: None,
-            trams,
+            trams: &trams.trams,
             buses: moving.clone().filter(|car| car.is_bus).map(|car| [car.x, car.y, car.yaw]).collect(),
             wakes: ships.ships.iter().map(sail).collect(),
             cars: moving.map(passing).chain(standing.iter().map(|(id, car)| left_standing(id, car))).collect(),
