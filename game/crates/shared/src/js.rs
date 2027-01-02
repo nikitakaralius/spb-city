@@ -2,10 +2,10 @@
 
 mod bits;
 mod fused;
-#[allow(clippy::excessive_precision, clippy::approx_constant)]
+#[allow(clippy::excessive_precision)]
 mod ieee754;
 mod text;
-#[allow(clippy::excessive_precision, clippy::approx_constant)]
+#[allow(clippy::excessive_precision)]
 mod trig;
 
 pub use ieee754::{

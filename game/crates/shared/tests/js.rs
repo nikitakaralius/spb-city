@@ -1,6 +1,8 @@
 //! Сверка с V8 бит в бит. Эталон снимает `node game/tools/js-reference.ts`: отпечатки по тысяче чисел лежат в `js.json`,
 //! а сами числа в `game/reference/js`, по ним видно, на каком входе разошлось.
 
+#![allow(clippy::approx_constant, clippy::type_complexity)]
+
 use std::f64::consts::{E, FRAC_1_SQRT_2, FRAC_PI_2, FRAC_PI_4, LN_2, PI, SQRT_2};
 use std::path::Path;
 
