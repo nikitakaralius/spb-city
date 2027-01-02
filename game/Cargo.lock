@@ -332,6 +332,7 @@ dependencies = [
  "canvas",
  "indexmap",
  "md5",
+ "serde",
  "serde_json",
  "shared",
 ]

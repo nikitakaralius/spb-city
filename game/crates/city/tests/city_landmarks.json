@@ -1,0 +1,597 @@
+{
+ "meshes": {
+  "academy_of_arts": {
+   "near": [
+    -1415,
+    -190,
+    120
+   ],
+   "prints": [
+    "5285f6e2a11d5076",
+    "11bb22b3b5bd5553",
+    "43831fb6381293df"
+   ]
+  },
+  "admiralty": {
+   "near": [
+    -399,
+    -176,
+    120
+   ],
+   "prints": [
+    "cab406ff8a9e5521",
+    "2dd2ad186fbb9255",
+    "d7eab0b9d6195d9c"
+   ]
+  },
+  "alexandrinsky_facade": {
+   "near": [
+    1137,
+    -808,
+    120
+   ],
+   "prints": [
+    "386f27f7d30f003f",
+    "8d6912185cf70d88",
+    "e055c4b8185e4cc2"
+   ]
+  },
+  "anichkov_horse_tamers": {
+   "near": [
+    1569,
+    -632,
+    120
+   ],
+   "prints": [
+    "f3379da3074a4860",
+    "c982432d268dd42a",
+    "c982432d268dd42a"
+   ]
+  },
+  "aurora_cruiser": {
+   "near": [
+    1227,
+    1824,
+    120
+   ],
+   "prints": [
+    "64894208b6f8c65f",
+    "b1487f91da3e7376",
+    "8e5201343f906296"
+   ]
+  },
+  "baltiysky_station": {
+   "near": [
+    -947,
+    -3525,
+    120
+   ],
+   "prints": [
+    "d4f41575bc9af206",
+    "7e2f10f6c7cfac7f",
+    "c153efbb2ef8c1c5"
+   ]
+  },
+  "bolsheokhtinsky_bridge": {
+   "near": [
+    4762,
+    403,
+    120
+   ],
+   "prints": [
+    "cbba2a7047a01b65",
+    "bf565b69f4197cde",
+    "74f98d73efed4632"
+   ]
+  },
+  "cable_stayed_bridges": {
+   "near": [
+    9875,
+    -9502,
+    120
+   ],
+   "prints": [
+    "a648690b13ba27ec",
+    "dde718d1bf2323b7",
+    "d88a6bbbb5fa49ec"
+   ]
+  },
+  "cathedral_mosque": {
+   "near": [
+    448,
+    1817,
+    120
+   ],
+   "prints": [
+    "8cd6dcf1d31d6972",
+    "38dc8b8d3511335d",
+    "d72325a9f1f4f523"
+   ]
+  },
+  "chariots": {
+   "near": [
+    140,
+    50,
+    120
+   ],
+   "prints": [
+    "7908ef3c18b61955",
+    "6ad2a86dccd65b1f",
+    "15c549bd854d408f"
+   ]
+  },
+  "chizhik_pyzhik": {
+   "near": [
+    1224,
+    284,
+    120
+   ],
+   "prints": [
+    "f065e0abe56b8410",
+    "1b609bf044d6f416",
+    "1b609bf044d6f416"
+   ]
+  },
+  "peter_monument": {
+   "near": [
+    1268,
+    19,
+    120
+   ],
+   "prints": [
+    "26ef8dfd3bceb45f",
+    "c2e457dcbe0a83c2",
+    "74d1c0d295cd9068"
+   ]
+  },
+  "alexander_third_monument": {
+   "near": [
+    650,
+    706,
+    120
+   ],
+   "prints": [
+    "3a45dbb9ca7a80bd",
+    "048ce05a06f35fda",
+    "048ce05a06f35fda"
+   ]
+  },
+  "alexander_nevsky_monument": {
+   "near": [
+    3879,
+    -1721,
+    120
+   ],
+   "prints": [
+    "5abc9a47de730f5c",
+    "807cfc87fed60e32",
+    "807cfc87fed60e32"
+   ]
+  },
+  "finlyandsky_station_sign": {
+   "near": [
+    2262,
+    1832,
+    120
+   ],
+   "prints": [
+    "25ecde692621569c",
+    "694bdc9c531b01db",
+    "694bdc9c531b01db"
+   ]
+  },
+  "general_staff": {
+   "near": [
+    81,
+    -109,
+    120
+   ],
+   "prints": [
+    "1ddfa6fe6a582dea",
+    "e9f8f17171ddfa77",
+    "5032c12ba198e7c6"
+   ]
+  },
+  "atrium_roofs": {
+   "near": [
+    150,
+    -140,
+    120
+   ],
+   "prints": [
+    "5e34b31a713c9d3e",
+    "f4d013a889675bb9",
+    "e76ddf79bb95bca6"
+   ]
+  },
+  "skylights": {
+   "near": [
+    358,
+    -119,
+    120
+   ],
+   "prints": [
+    "22fdcb1c63e7b271",
+    "5748645a11f397dd",
+    "262d385781ff31d3"
+   ]
+  },
+  "gorod_geroy_sign": {
+   "near": [
+    2607,
+    -849,
+    120
+   ],
+   "prints": [
+    "16f89c51bde0c63e",
+    "047ce8280d725b21",
+    "047ce8280d725b21"
+   ]
+  },
+  "krestovsky_stadium": {
+   "near": [
+    -5334,
+    3572,
+    120
+   ],
+   "prints": [
+    "f037074a580bbed8",
+    "342f26ff022d5b64",
+    "4e7da5adc564d71c"
+   ]
+  },
+  "lakhta_tower": {
+   "near": [
+    -7679,
+    5346,
+    120
+   ],
+   "prints": [
+    "f4c4e9707cf0af58",
+    "ec77f3645fccb932",
+    "ec77f3645fccb932"
+   ]
+  },
+  "oktyabrsky_concert_hall": {
+   "near": [
+    2739,
+    -371,
+    120
+   ],
+   "prints": [
+    "485aaf339d67516b",
+    "d4208a73ccde0087",
+    "d4208a73ccde0087"
+   ]
+  },
+  "palm_house": {
+   "near": [
+    459,
+    3417,
+    120
+   ],
+   "prints": [
+    "f06ed18260bf0bdc",
+    "fb589bfc9ffc89bf",
+    "fb589bfc9ffc89bf"
+   ]
+  },
+  "parked_rail_cars": {
+   "near": [
+    7103,
+    12388,
+    120
+   ],
+   "prints": [
+    "4e22e26ca0fb396d",
+    "75dd462375e55d4b",
+    "6fd36c6ff2c88c5d"
+   ]
+  },
+  "petrovsky_stadium": {
+   "near": [
+    -1648,
+    1436,
+    120
+   ],
+   "prints": [
+    "6ffecb18e7a6e7b7",
+    "74ab857c539472d4",
+    "72bc4e4be05fee00"
+   ]
+  },
+  "preobrazhensky_cathedral": {
+   "near": [
+    2046,
+    443,
+    120
+   ],
+   "prints": [
+    "86e94c52015ff668",
+    "f0becca03c4407d6",
+    "ce698166be12d32c"
+   ]
+  },
+  "pulkovo_airport": {
+   "near": [
+    -2307,
+    -14888,
+    120
+   ],
+   "prints": [
+    "40fbfd56dab825e1",
+    "44e8ceb88321bb8f",
+    "e7cf08d1a1a489f5"
+   ]
+  },
+  "pushkinskaya_station": {
+   "near": [
+    727,
+    -2104,
+    120
+   ],
+   "prints": [
+    "cc06da2ff562847c",
+    "46a0a6d41abb9356",
+    "296d882eff453815"
+   ]
+  },
+  "saint_isaacs_cathedral": {
+   "near": [
+    -538,
+    -552,
+    120
+   ],
+   "prints": [
+    "a6278c81028f6466",
+    "8f4ca316fde93400",
+    "a47cc50770f18b47"
+   ]
+  },
+  "singer_dome": {
+   "near": [
+    566,
+    -378,
+    120
+   ],
+   "prints": [
+    "30c7b80e1b7623ec",
+    "aa921317206e302b",
+    "aa921317206e302b"
+   ]
+  },
+  "singer_house": {
+   "near": [
+    569,
+    -381,
+    120
+   ],
+   "prints": [
+    "c68fc10e2c013187",
+    "e09a542d2dfed32a",
+    "ded46bdc7e7c9a99"
+   ]
+  },
+  "ska_arena": {
+   "near": [
+    1415,
+    -7782,
+    120
+   ],
+   "prints": [
+    "e89f7c54768d85a5",
+    "b00583ceeacbff3b",
+    "b00583ceeacbff3b"
+   ]
+  },
+  "pushkin_monument": {
+   "near": [
+    882,
+    -199,
+    120
+   ],
+   "prints": [
+    "f5dfae13840ebfb8",
+    "2d8b9c407de959d6",
+    "d9b61b6e66e3fb94"
+   ]
+  },
+  "lenin_monument": {
+   "near": [
+    405,
+    -9681,
+    120
+   ],
+   "prints": [
+    "eaabe64ab9c0444b",
+    "6ec86331c8573352",
+    "6ec86331c8573352"
+   ]
+  },
+  "summer_garden_fence": {
+   "near": [
+    907,
+    870,
+    120
+   ],
+   "prints": [
+    "80af4b529e292571",
+    "676d5f890d4c39d6",
+    "56da9057c874d89e"
+   ]
+  },
+  "television_tower": {
+   "near": [
+    287,
+    4177,
+    120
+   ],
+   "prints": [
+    "71b909f35d215c03",
+    "ba8402fc00f77c7c",
+    "ba8402fc00f77c7c"
+   ]
+  },
+  "universitetskaya_sphinxes": {
+   "near": [
+    -1393,
+    -227,
+    120
+   ],
+   "prints": [
+    "d6fd89d81103b1fa",
+    "e4e33b80d2068bb5",
+    "e4e33b80d2068bb5"
+   ]
+  },
+  "victory_square": {
+   "near": [
+    341,
+    -10698,
+    120
+   ],
+   "prints": [
+    "16aa1aa3788c2ae9",
+    "061cd3bb845a881c",
+    "061cd3bb845a881c"
+   ]
+  },
+  "new_metro_sites": {
+   "near": [
+    -8392,
+    5268,
+    120
+   ],
+   "prints": [
+    "5e7eaf0bdac2c2d2",
+    "e3beda02c6c06d94",
+    "83bd71c3b836587a"
+   ]
+  },
+  "vosstaniya_station": {
+   "near": [
+    2491,
+    -831,
+    120
+   ],
+   "prints": [
+    "172d310baf461301",
+    "63aaad48ccd88e4a",
+    "63aaad48ccd88e4a"
+   ]
+  },
+  "elagin_palace": {
+   "near": [
+    -2567,
+    4488,
+    120
+   ],
+   "prints": [
+    "d42a1ab5e51c5dcb",
+    "1d88ebad2aa5d44d",
+    "5751e8d774ff0465"
+   ]
+  },
+  "konstantinovsky_palace": {
+   "near": [
+    -5115,
+    -9801,
+    120
+   ],
+   "prints": [
+    "17336e495cdab25a",
+    "de601ec691f9e715",
+    "0e7d3160e4ed82b4"
+   ]
+  },
+  "lakhta_podiums": {
+   "near": [
+    0,
+    0,
+    120
+   ],
+   "prints": [
+    "2ff34633d9a591f4",
+    "ea14fe499e97f96a",
+    "ea14fe499e97f96a"
+   ]
+  },
+  "petrograd_monument": {
+   "near": [
+    -439,
+    3153,
+    120
+   ],
+   "prints": [
+    "40c30b7885e0c60d",
+    "dae3933ddcafdeda",
+    "d6a4f7ccf97ab60b"
+   ]
+  },
+  "island_landmarks": {
+   "near": [
+    -832,
+    5172,
+    120
+   ],
+   "prints": [
+    "cc4c11881d3ec2d6",
+    "d6eac4547fd29401",
+    "de275ee2147369ca"
+   ]
+  },
+  "tall_masts": {
+   "near": [
+    -6233,
+    4432,
+    120
+   ],
+   "prints": [
+    "a09bac76d0fd6eed",
+    "7145e7cd224e325c",
+    "ca01d757cd008996"
+   ]
+  },
+  "texts": {
+   "near": [
+    300,
+    -200,
+    120
+   ],
+   "prints": [
+    "4fe74e55682a4f0b",
+    "ac8823b58b72a58f",
+    "ac8823b58b72a58f"
+   ]
+  },
+  "scarlet_sails_ship": {
+   "near": [
+    0,
+    0,
+    120
+   ],
+   "prints": [
+    "99c96664e7aed491",
+    "d93e68ca2f793bad",
+    "e6243ffe281c7046"
+   ]
+  },
+  "outskirts_sites": {
+   "near": [
+    11330,
+    -4012,
+    120
+   ],
+   "prints": [
+    "8a52026fc927c135",
+    "79b0c49a2686b9ba",
+    "6dacf75cd3031b33"
+   ]
+  }
+ },
+ "prints": {
+  "palace_bridge_with_profile": "2ba2583a30b75598",
+  "palace_bridge_without_profile": "4b651551d1d335ab",
+  "new_station_site": "b97dd352a087bdba"
+ }
+}
