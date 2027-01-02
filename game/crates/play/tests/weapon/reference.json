@@ -445,5 +445,30 @@
  "crates": {
   "city": "2000a395b1683186",
   "battle": "674add97b4ce7772"
+ },
+ "screens": {
+  "bench-layout": "2d25d367d961a968",
+  "bench-motion": "89dfc54225d9c86b",
+  "bench-pictures-rifle": "a67efb7243572ac2",
+  "bench-pictures-pistol": "1f2167c0bb903ac9",
+  "bench-pictures-shotgun": "4d75607abda286ef",
+  "bench-pictures-beretta": "f92175336183f997",
+  "bench-pictures-mp9": "eada1bf840b559f0",
+  "bench-pictures-apc9": "d9fb5c883c4e39b5",
+  "bench-pictures-scar": "8fb4c1173e520416",
+  "bench-pictures-aa12": "f3731cf598175646",
+  "bench-pictures-mrad": "a0690ac0730498b1",
+  "bench-pictures-barrett": "19ebcb283002a4b4",
+  "bench-pictures-ak12": "d9d2c1921fb088ea",
+  "bench-pictures-akm": "8998a38999acb293",
+  "bench-pictures-vityaz": "1eb65035d430a62f",
+  "bench-pictures-pp2000": "02b0e6e72c106f72",
+  "bench-pictures-saiga": "ade157fa0ea67cd3",
+  "bench-pictures-svch": "5ad18cb7b5c0d047",
+  "search-layout": "12b291422915a2e0",
+  "search-matrix": "931b5368a2ac13a4"
+ },
+ "shots": {
+  "far": "3af6ff6003d7e064"
  }
 }

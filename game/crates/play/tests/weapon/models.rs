@@ -17,7 +17,7 @@ fn folder() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../client/models")
 }
 
-static MODELS: LazyLock<GunModels> = LazyLock::new(|| GunModels::load(&folder()).expect("модели собираются"));
+pub static MODELS: LazyLock<GunModels> = LazyLock::new(|| GunModels::load(&folder()).expect("модели собираются"));
 
 fn summary(mesh: &Mesh) -> Value {
     let column = |i: usize| mesh.iter().map(move |vertex| vertex[i]);

@@ -31,6 +31,14 @@ import { armsIn, BATTLE, CITY, keyOf } from '../../client/src/weapon/crates/grid
 import { packGuns } from '../../client/scripts/gun-models.ts';
 import { createWeaponModels } from '../../client/src/weapon/models.ts';
 import { buildBag } from '../../client/src/weapon/models/bag.ts';
+import { directionTo, loudnessAt, toneAt } from '../../client/src/weapon/far-shot.ts';
+import { layOut, nearestTile, scaleFor } from '../../client/src/weapon/bench/layout.ts';
+import { createBenchMotion } from '../../client/src/weapon/bench/motion.ts';
+import { drawParts } from '../../client/src/weapon/bench/picture.ts';
+import { powerAt } from '../../client/src/weapon/pellets.ts';
+import { cellAt, layOut as layOutMenu, scaleFor as menuScale } from '../../client/src/weapon/search/layout.ts';
+import { matrixOf } from '../../client/src/weapon/search/plane.ts';
+import { closenessOf } from '../../client/src/weapon/whizz.ts';
 import type { TriggerEvent } from '../../client/src/weapon/trigger.ts';
 import type { WeaponName } from '../../client/src/weapon/catalog.ts';
 import type { Plan, Reload } from '../../client/src/weapon/reload/plan.ts';
@@ -407,6 +415,82 @@ for (const battle of [false, true])
     }
     for (const cell of grid.cellsAround(0, 0, 20)) digest.text(armsIn(cell)).text(keyOf(cell));
   });
+
+const screenOf = (dice: ReturnType<typeof createDice>) => ({ width: dice.between(320, 2600), height: dice.between(320, 1500) });
+record('screens', 'bench-layout', (digest) => {
+  const dice = createDice(101);
+  for (const name of NAMES)
+    for (let i = 0; i < 12; i++) {
+      const screen = screenOf(dice);
+      const tiles = layOut(RACKS[name], screen);
+      digest.number(scaleFor(screen));
+      for (const { slot, option, x, y } of tiles) digest.text(slot).text(option).numbers([x, y]);
+      for (let j = 0; j < 20; j++) {
+        const near = nearestTile(tiles, [dice.between(-700, 700), dice.between(-400, 400)]);
+        digest.text(near ? `${near.slot} ${near.option}` : '');
+      }
+    }
+});
+record('screens', 'bench-motion', (digest) => {
+  const dice = createDice(102);
+  const motion = createBenchMotion();
+  let open = false;
+  for (let i = 0; i < 4000; i++) {
+    if (dice.below(80) === 0) open = !open;
+    motion.step(dice.between(0.004, 0.05), open, [dice.between(-1, 1), dice.between(-1, 1)]);
+    const { at, turn } = motion.place({ at: vector(dice, 1) as never, turn: vector(dice, 1) as never }, dice.unit());
+    digest.numbers([...at, ...turn]);
+  }
+});
+/** Холст, который запоминает, что на нём закрасили. */
+const drawnFaces: number[][] = [];
+Object.assign(globalThis, {
+  document: {
+    createElement: () => {
+      let face: number[] = [];
+      const add = (x: number, y: number) => void face.push(x, y);
+      const context = { fillStyle: '', strokeStyle: '', beginPath: () => (face = []), moveTo: add, lineTo: add, closePath() {}, stroke() {}, fill: () => void drawnFaces.push([...face, parseInt(context.fillStyle.slice(4))]) };
+      return { getContext: () => context };
+    },
+  },
+});
+for (const name of NAMES)
+  record('screens', `bench-pictures-${name}`, (digest) => {
+    const parts = gunModels.parts(name) as Record<string, number[]>;
+    for (const { options } of Object.values(RACKS[name])) {
+      drawnFaces.length = 0;
+      const drawn = drawParts(options.map(({ part = 'frame', icon, tip, behind }) => ({ mesh: parts[icon?.part ?? part!], above: icon?.above, tip, behind })), { width: 116, height: 46 });
+      digest.numbers(drawn.map((canvas) => Number(Boolean(canvas))));
+      for (const face of drawnFaces) digest.numbers(face);
+    }
+  });
+record('screens', 'search-layout', (digest) => {
+  const dice = createDice(103);
+  for (let guns = 0; guns < 5; guns++)
+    for (let small = guns ? 0 : 1; small < 14; small++)
+      for (const narrow of [false, true]) {
+        const layout = layOutMenu(guns, small, narrow);
+        digest.numbers([layout.width, layout.height, menuScale(layout, screenOf(dice))]);
+        for (const { kind, index, x, y, width, height } of layout.cells) digest.text(kind).numbers([index ?? -1, x, y, width, height]);
+        for (let i = 0; i < 20; i++) {
+          const cell = cellAt(layout, [dice.between(-60, layout.width + 60), dice.between(-60, layout.height + 60)]);
+          digest.text(cell ? `${cell.kind} ${cell.index ?? ''}` : '');
+        }
+      }
+});
+record('screens', 'search-matrix', (digest) => {
+  const dice = createDice(104);
+  for (let i = 0; i < 300; i++)
+    digest.numbers(matrixOf(cameraOf(dice) as never, { corner: vector(dice, 60), right: vector(dice, 0.01), down: vector(dice, 0.01) }, screenOf(dice)));
+});
+record('shots', 'far', (digest) => {
+  const dice = createDice(105);
+  for (let i = 0; i < 2000; i++) {
+    const [from, to, ear, distance] = [vector(dice, 40), vector(dice, 40), vector(dice, 10), dice.between(0, 900)];
+    digest.numbers([closenessOf(from, to, ear), loudnessAt(distance), toneAt(distance), ...directionTo(from, to)]);
+    for (const { falloff } of Object.values(WEAPONS)) digest.number(powerAt(distance, falloff));
+  }
+});
 
 const folder = new URL('../crates/play/tests/weapon/', import.meta.url);
 mkdirSync(folder, { recursive: true });
