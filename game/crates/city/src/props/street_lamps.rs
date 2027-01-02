@@ -43,7 +43,7 @@ pub struct Lamp {
 impl Lamp {
     /// Угол вместе с шириной дороги: одно число для видеокарты.
     pub fn packed_angle(&self) -> f64 {
-        self.angle + f64::from(self.road_width) * PI * 2.0
+        if self.road_width == 0 { self.angle } else { self.angle + f64::from(self.road_width) * PI * 2.0 }
     }
 }
 
@@ -259,7 +259,8 @@ impl LampPlacer<'_> {
         let is_ornate = ORNATE_STREETS.contains(&self.plan.city.name(road.name_index));
         self.lamps.push(Lamp {
             at: [x - left, height, -(y - bottom)],
-            angle: stretch.facing(side),
+            // с нулём минус ноль становится обычным, как в старой игре
+            angle: stretch.facing(side) + 0.0,
             road_width: if is_wide { round(min(road.width, 40.0)) as u32 } else { 0 },
             kind: if is_ornate { LampKind::Ornate } else { LampKind::near_center(at) },
         });
