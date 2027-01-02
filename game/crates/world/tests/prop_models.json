@@ -1,0 +1,481 @@
+{
+ "models": {
+  "post": [
+   80,
+   120,
+   "74a98c1615dc667a",
+   "0b2cffc72d95eb7b",
+   "9708fead6d86202d",
+   "c0a460e3ad3fdad2"
+  ],
+  "postLo": [
+   20,
+   30,
+   "e240bb500a02643b",
+   "b54308f0b2505802",
+   "713b91af4d5b2dda",
+   "9a4004aaed626a88"
+  ],
+  "lampNev": [
+   486,
+   2172,
+   "5fbc84c07cf5d74c",
+   "6433415dbaac3026",
+   "bbfde6ddaf83f9e9",
+   "9593c9e8712a2973"
+  ],
+  "lampNvL": [
+   70,
+   198,
+   "69783a4e7ec0968d",
+   "80233edd925e1497",
+   "01ab543813863bc6",
+   "c0fc7167bcabb295"
+  ],
+  "lampLo": [
+   30,
+   96,
+   "a3500bd0bb0099c4",
+   "6def633769d78630",
+   "fc764504a9e7da3c",
+   "b735b8702c11942d"
+  ],
+  "lampOld": [
+   114,
+   480,
+   "7a97b9e80300f354",
+   "a142845bad376f1b",
+   "da629c1d630a3a40",
+   "9ac27231f3646e84"
+  ],
+  "lampNew": [
+   61,
+   132,
+   "0b45486aa0dcc414",
+   "173ddd33f93fb250",
+   "217acbcfca7da886",
+   "b5b7d60522f13220"
+  ],
+  "dorm": [
+   75,
+   111,
+   "d0cae5c6d434a4bf",
+   "9e49b6525645f447",
+   "8e564084459aa302",
+   "0656dd14acbd45c4"
+  ],
+  "antenna": [
+   112,
+   180,
+   "9d870908f763a181",
+   "4d4a5b3a7385c3db",
+   "8626289901a9bb07",
+   "7ea222818082e9ad"
+  ],
+  "chim": [
+   40,
+   60,
+   "1593c7a1afffcbba",
+   "34288732094079a3",
+   "00f6dc7f8cebe626",
+   "3f9b1622b3cb963d"
+  ],
+  "ironBalconyLo": [
+   180,
+   270,
+   "e5c531fb92e8e3d9",
+   "ab90b0bebb173e86",
+   "82cc9eb32f3858d3",
+   "191651f80fcce0d3"
+  ],
+  "ironBalcony": [
+   580,
+   870,
+   "2d3ac87622cc5317",
+   "1a76bd66132ac341",
+   "2e707938a7104f86",
+   "945d3f7f878bd208"
+  ],
+  "panelBalcony": [
+   100,
+   150,
+   "ecf5f33a3e353ecb",
+   "5ede613b16bcc8d0",
+   "9ca7aac05aaef2f3",
+   "6106fad856b07ff6"
+  ],
+  "glazedBalcony": [
+   300,
+   450,
+   "26018eb6f0f37211",
+   "a5e0aefe28565673",
+   "d7cddbc72a7f76a5",
+   "fd5ac0338acf7a0c"
+  ],
+  "panelBalconyLo": [
+   40,
+   60,
+   "d4cab7534b46179f",
+   "34288732094079a3",
+   "361361d81e109ce9",
+   "3f9b1622b3cb963d"
+  ],
+  "glazedBalconyLo": [
+   80,
+   120,
+   "8e7f9d59c3f2f453",
+   "0b2cffc72d95eb7b",
+   "58f8094fea766f54",
+   "c0a460e3ad3fdad2"
+  ],
+  "trafficLight": [
+   210,
+   444,
+   "0bc39b84b65f75d2",
+   "5c759af811a7472d",
+   "1dd6f246c7c364aa",
+   "91d0ddfdd8b2dfb3"
+  ],
+  "crossingSign": [
+   73,
+   123,
+   "a02f548958739287",
+   "ccd1f62cb4414936",
+   "72830e5a5b75a9bd",
+   "3015ead29d79ae23"
+  ],
+  "stop": [
+   382,
+   588,
+   "1ed7e41046c51229",
+   "8f914018eee4e1db",
+   "c06a049560fcf002",
+   "067e843ac86b3fad"
+  ],
+  "mdoor": [
+   372,
+   558,
+   "7591d8342331edb4",
+   "cd11887ac9397806",
+   "89a4416c8113e85f",
+   "1afd22a2296fcc70"
+  ],
+  "metroStairs": [
+   274,
+   432,
+   "fc3785de7cee5c0f",
+   "8d26f77b0a60b84b",
+   "84b78e57db8ebbd3",
+   "18157ee96a38abb8"
+  ],
+  "metro": [
+   70,
+   126,
+   "0d832a60aa795b26",
+   "b2760a25b3b214a3",
+   "9e95f821130480cc",
+   "c5e573f2227ff079"
+  ],
+  "stat": [
+   302,
+   990,
+   "637f2a8c0b77b45a",
+   "ebb0554ca9659a4a",
+   "3cbbb4e48541dc21",
+   "787796e4360ca4f9"
+  ],
+  "bust": [
+   145,
+   516,
+   "53eaf4f5ccb4cb17",
+   "2d793214e28062a7",
+   "af8fc83fc42e80af",
+   "4242273dd35c9bd5"
+  ],
+  "porch": [
+   160,
+   240,
+   "8515dba3ffcdc648",
+   "5d1c6f08d4fcc18f",
+   "7109687d3e8eb285",
+   "760238100728b1ad"
+  ],
+  "bench": [
+   250,
+   438,
+   "581295d9a07ea458",
+   "3251ce4d6c91f0e0",
+   "abc18716be06c340",
+   "54f963bf5be08295"
+  ],
+  "boat": [
+   910,
+   1440,
+   "944707616c18a396",
+   "53d7605d2c794bab",
+   "c551c725f78ce946",
+   "55d2d9bd5c3c5e61"
+  ],
+  "straightPediment": [
+   132,
+   234,
+   "3b2ef318eabfc9f9",
+   "45aefbe14bfc902f",
+   "f499c32430623b18",
+   "c9fb5eafcf007e8a"
+  ],
+  "triangularPediment": [
+   241,
+   525,
+   "340469fce11033be",
+   "6cfe46d42308f6da",
+   "41334240e921c3a6",
+   "99e535f295a25dee"
+  ],
+  "curvedPediment": [
+   416,
+   942,
+   "67dcd93f8cd0340d",
+   "65c47eb003eadd00",
+   "dc0b52fdb0e2c802",
+   "666f9199aaecd36b"
+  ],
+  "windowSill": [
+   90,
+   150,
+   "af57dcdba1405b5d",
+   "79bbd42a73396615",
+   "595f3beec5cb81e6",
+   "2cfc7258140d851a"
+  ],
+  "keystone": [
+   36,
+   54,
+   "8721ac3a6af23150",
+   "e3cd8fe3283309d5",
+   "68c5d7810817ccc7",
+   "52dcf4bdff82fcc1"
+  ],
+  "mascaron": [
+   544,
+   2124,
+   "f5e552fa30d9571b",
+   "79ef25df195e8ec8",
+   "5a0b611520bbc103",
+   "dc03fe66e2d4cbb6"
+  ],
+  "play": [
+   728,
+   1092,
+   "65bd885d9c991e8b",
+   "3484272e2da1040c",
+   "ea0f03ee1e049617",
+   "1ac309d9f2f27943"
+  ],
+  "swing": [
+   174,
+   342,
+   "9b12ee44ccbdb8d0",
+   "fbd3a4cc289a78be",
+   "38bf3272d5f41a58",
+   "dc0ee1168a81e264"
+  ],
+  "road_noEntry": [
+   244,
+   510,
+   "85937c1bcc8707dd",
+   "819d2cb3107b2849",
+   "f7db9763448a836e",
+   "b98ca7979737654c"
+  ],
+  "road_oneWay": [
+   51,
+   93,
+   "69b6ff16f02d34bf",
+   "5e56173bdc29602b",
+   "ef5e43d2ddfb1733",
+   "d8b964321758eed4"
+  ],
+  "road_yield": [
+   40,
+   72,
+   "e6f4cf23c8727d9b",
+   "d2f49f2e8122dd6e",
+   "e97e273cb9c88098",
+   "9bc3bb4464dc1f58"
+  ],
+  "road_stop": [
+   144,
+   252,
+   "3a3b41b218b1f392",
+   "e6274d37e4511bd2",
+   "5cd29ffdf5f8315d",
+   "b2d139e625cc76d1"
+  ],
+  "road_speed20": [
+   316,
+   660,
+   "b6d2509dc8aae3b2",
+   "f7e9fd1d5bbc32f5",
+   "3fbbcba5059857ab",
+   "ba5aa7e010a7f31f"
+  ],
+  "road_speed40": [
+   312,
+   654,
+   "930c655112d43010",
+   "5d51d5fb23cdfbe0",
+   "1cab5ba1dcb6af88",
+   "dfd80e9157bb55f7"
+  ],
+  "road_speed50": [
+   316,
+   660,
+   "c70f56291d29a334",
+   "f7e9fd1d5bbc32f5",
+   "3fbbcba5059857ab",
+   "ba5aa7e010a7f31f"
+  ],
+  "road_speed60": [
+   320,
+   666,
+   "eb280c7d1628cd00",
+   "ef7260091ce71db5",
+   "4a66de16d1cd16eb",
+   "f83d86b97a4ff801"
+  ],
+  "road_speed70": [
+   308,
+   648,
+   "4d9a3580293cba26",
+   "4b18e233c79b53fd",
+   "13e5aa458b717271",
+   "9fb0427277fca32f"
+  ],
+  "road_no_left_turn": [
+   287,
+   615,
+   "d22ce21bb74285fc",
+   "c9387d6595dac2ae",
+   "33118736871b45ca",
+   "fa4575a375c95d5f"
+  ],
+  "road_no_right_turn": [
+   287,
+   615,
+   "166f8ba92cf9224e",
+   "c9387d6595dac2ae",
+   "33118736871b45ca",
+   "fa4575a375c95d5f"
+  ],
+  "road_no_u_turn": [
+   299,
+   633,
+   "9696e72e175f1961",
+   "07f3a3b8b097506e",
+   "d87f8537c0734d52",
+   "fcc146a1acec69b1"
+  ],
+  "road_only_left_turn": [
+   251,
+   519,
+   "b9ac454ef5f2bbef",
+   "228b346dc3eea687",
+   "ba02df92a208c505",
+   "b6fcc35d5522b451"
+  ],
+  "road_only_right_turn": [
+   251,
+   519,
+   "b52b4552c1036844",
+   "228b346dc3eea687",
+   "ba02df92a208c505",
+   "b6fcc35d5522b451"
+  ],
+  "road_only_straight_on": [
+   247,
+   513,
+   "35da8f572c11cb91",
+   "52b58e41e295038f",
+   "4f2ce21cb765b6a0",
+   "6ee9198c326b3a0d"
+  ]
+ },
+ "towers": {
+  "pylon false": [
+   630,
+   2124,
+   "1203c5dc58de0617",
+   "4147dc121e410dac",
+   "44e02065f7db8ec7",
+   "88f5be4aa2d55611"
+  ],
+  "crane false": [
+   1522,
+   4326,
+   "f8b5b0e961059c1b",
+   "349d03c30eb26bf5",
+   "4b7ffd852927c554",
+   "c790c1c1c5c5a009"
+  ],
+  "pylon true": [
+   192,
+   576,
+   "9b47a44d5008a784",
+   "716b4c85802691ae",
+   "486d3dc611c97cf5",
+   "b63b66219999ecd5"
+  ],
+  "crane true": [
+   406,
+   978,
+   "5368fa3cacdc952a",
+   "31e6a3b6964f6ffc",
+   "f797cbaac9ed41eb",
+   "29e4a3d44dab2191"
+  ]
+ },
+ "posts": [
+  4232,
+  "1496d148639a26a1",
+  "d381b4050ec39f65"
+ ],
+ "splits": [
+  [
+   [
+    1,
+    "b796a2f9a6e553b7",
+    "d12320cc2e361c97"
+   ],
+   [
+    14,
+    "5dfc3660be2a529e",
+    "378fef065f5f20f7"
+   ]
+  ],
+  [
+   [
+    1,
+    "7d9e41ce41ed988b",
+    "6727829c3a3b588c"
+   ],
+   [
+    58,
+    "690831895423c772",
+    "528da0ffaa767a32"
+   ]
+  ],
+  [
+   [
+    13,
+    "faaa1d296d05ec49",
+    "635ed64ca106d4e4"
+   ],
+   [
+    162,
+    "550c6b52a832c2f1",
+    "ece26a98efdcd3e0"
+   ]
+  ]
+ ]
+}
