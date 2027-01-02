@@ -1,6 +1,5 @@
 use super::Moment;
 use super::drops::{Drop, Drops};
-use super::points::add_hidden;
 use crate::materials::MaterialOptions;
 use crate::scene::Scene;
 use crate::water::WaterViewer;
@@ -71,7 +70,7 @@ impl BowWave {
         let options = MaterialOptions { is_transparent: true, depth_write: false, ..MaterialOptions::default() };
         let material = scene.create_material((BOW_WAVE_VERT, BOW_WAVE_FRAG), &uniforms, &options);
         let geometry = scene.store.add_geometry(bow_mesh());
-        let node = add_hidden(scene, Node::mesh(geometry, material), 4.0);
+        let node = scene.add_hidden(Node::mesh(geometry, material), 4.0);
         Self { node, is_on: false, place, shape, last_heading: 0.0, turn: 0.0, travelled: 0.0, carry: 0.0 }
     }
 

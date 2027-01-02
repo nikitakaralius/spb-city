@@ -112,6 +112,15 @@ impl Scene {
         self.meshes.add(&mut self.store, &mut self.materials, geometry, shaders, uniforms, options)
     }
 
+    /// Добавляет неподвижный узел, пока невидимый.
+    pub fn add_hidden(&mut self, node: Node, order: f64) -> NodeKey {
+        let node = node.fixed().with(|node| {
+            node.render_order = order;
+            node.is_visible = false;
+        });
+        self.store.add_child(self.extras, node)
+    }
+
     pub fn drop_mesh(&mut self, mesh: MeshKey) {
         self.meshes.drop(&mut self.store, &mut self.materials, mesh);
     }

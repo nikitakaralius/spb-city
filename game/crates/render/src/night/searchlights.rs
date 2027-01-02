@@ -1,4 +1,4 @@
-use super::light_mesh::{add_hidden, glowing, repeated};
+use super::light_mesh::{glowing, repeated};
 use crate::scene::Scene;
 use gpu::scene::{Attribute, Node, NodeKey, Store, Uniforms};
 use gpu::shaders::engine::page::render::night_lights::create_night_lights::shaders::{SEARCHLIGHT_FRAG, SEARCHLIGHT_VERT};
@@ -31,7 +31,7 @@ impl Searchlights {
         let beams = scene.store.add_geometry(beams);
         let uniforms = Uniforms::new().with("uBm", 0.);
         let material = scene.create_material((SEARCHLIGHT_VERT, SEARCHLIGHT_FRAG), &uniforms, &glowing());
-        Self { node: add_hidden(scene, Node::mesh(beams, material), 4.) }
+        Self { node: scene.add_hidden(Node::mesh(beams, material), 4.) }
     }
 
     /// Без праздника на Неве светит один маяк, и тот виден только ночью и неподалёку.

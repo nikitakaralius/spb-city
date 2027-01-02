@@ -1,4 +1,4 @@
-use super::light_mesh::{add_hidden, buffer_of, repeated};
+use super::light_mesh::{buffer_of, repeated};
 use crate::materials::MaterialOptions;
 use crate::scene::Scene;
 use gpu::scene::{Attribute, Blend, Blending, GeometryKey, Node, NodeKey, Store, Uniforms};
@@ -41,7 +41,7 @@ impl WallSigns {
         let blending = Blending::Custom(Blend { source, target, operation: BlendOperation::Add, alpha: None });
         let options = MaterialOptions { blending, is_transparent: true, ..MaterialOptions::default() };
         let material = scene.create_material((WALL_SIGN_VERT, WALL_SIGN_FRAG), &Uniforms::new(), &options);
-        Self { node: add_hidden(scene, Node::mesh(geometry, material), 2.), geometry }
+        Self { node: scene.add_hidden(Node::mesh(geometry, material), 2.), geometry }
     }
 
     pub fn set(&self, store: &mut Store, signs: &[[f32; 7]]) {

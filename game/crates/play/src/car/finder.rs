@@ -5,7 +5,7 @@ use shared::js::{hypot, round};
 use shared::math::Vec3;
 use shared::view::{CameraMatrices, MapPlace, mark_place};
 
-use crate::weapon::map_tile::fill_mark;
+use shared::art::fill_mark;
 
 const ROOF: f64 = 1.9;
 const DOT: f64 = 8.0;

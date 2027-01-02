@@ -4,6 +4,7 @@ use std::collections::HashMap;
 use std::f64::consts::PI;
 
 use canvas::Canvas;
+use shared::art::{MapTile, draw_map_tile, fill_mark};
 use shared::js;
 use shared::math::Vec3;
 use shared::motion::PlayerMode;
@@ -17,7 +18,6 @@ use super::crates::{Cell, Crate, CrateKind, Stock, distance_to};
 use super::gun::Gun;
 use super::hud::{CrateMark, LootLine};
 use super::magazine::Rounds;
-use super::map_tile::{TileName, draw_tile, fill_mark};
 use super::names::{Find, GunStep, WeaponName};
 use super::offers::{Belongings, Offer, Thing, ThingId};
 use super::pack::Pack;
@@ -542,12 +542,12 @@ impl MapFinds {
         for (kind, [x, y]) in self.places(yaw, scale, edge) {
             if self.is_battle {
                 let tile = match kind {
-                    Some(CrateKind::Weapon(_)) => TileName::Gun,
-                    Some(CrateKind::Medkit) => TileName::Kit,
-                    Some(CrateKind::Module) => TileName::Module,
-                    None => TileName::Bag,
+                    Some(CrateKind::Weapon(_)) => MapTile::Gun,
+                    Some(CrateKind::Medkit) => MapTile::Kit,
+                    Some(CrateKind::Module) => MapTile::Module,
+                    None => MapTile::Bag,
                 };
-                draw_tile(canvas, [x, y], tile);
+                draw_map_tile(canvas, [x, y], tile);
                 continue;
             }
             canvas.begin_path();

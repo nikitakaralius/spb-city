@@ -21,7 +21,6 @@ pub mod lean;
 pub mod light;
 pub mod loot;
 pub mod magazine;
-pub mod map_tile;
 pub mod models;
 pub mod modules;
 pub mod names;

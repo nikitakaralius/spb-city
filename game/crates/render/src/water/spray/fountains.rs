@@ -1,4 +1,4 @@
-use super::points::{add_hidden, add_points};
+use super::points::add_points;
 use crate::materials::MaterialOptions;
 use crate::scene::Scene;
 use crate::water::WaterViewer;
@@ -157,7 +157,7 @@ impl Fountains {
         let shaders = (FOUNTAIN_POOL_VERT, FOUNTAIN_POOL_FRAG);
         let material = scene.create_material(shaders, &Uniforms::new(), &MaterialOptions::default());
         let mesh = scene.store.add_geometry(pools_mesh(&fountains));
-        let pools_node = add_hidden(scene, Node::mesh(mesh, material), 0.0);
+        let pools_node = scene.add_hidden(Node::mesh(mesh, material), 0.0);
         Self { jets_node, pools_node, has_jets: false, geometry, places, params, fountains, lone_jets, from: [1e9, 0.0] }
     }
 

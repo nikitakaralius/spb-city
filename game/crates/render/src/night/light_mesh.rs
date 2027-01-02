@@ -33,7 +33,7 @@ pub(super) struct LightScene {
 
 impl LightScene {
     fn add(&mut self, scene: &mut Scene, node: Node, order: f64) -> NodeKey {
-        let node = add_hidden(scene, node, order);
+        let node = scene.add_hidden(node, order);
         self.lights.push(node);
         node
     }
@@ -51,13 +51,4 @@ impl LightScene {
             store[light].is_visible = is_night;
         }
     }
-}
-
-/// Добавляет неподвижный узел, пока невидимый.
-pub(super) fn add_hidden(scene: &mut Scene, node: Node, order: f64) -> NodeKey {
-    let node = node.fixed().with(|node| {
-        node.render_order = order;
-        node.is_visible = false;
-    });
-    scene.store.add_child(scene.extras, node)
 }
