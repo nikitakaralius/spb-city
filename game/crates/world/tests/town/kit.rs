@@ -1,0 +1,91 @@
+use render::device::Device;
+use render::frame_view::{FrameView, PlayerMode};
+use render::quality::{Care, Graphics};
+use render::settings::{GraphicsSettings, Setting, SettingsHome};
+use serde_json::Value;
+use shared::digest::Dice;
+use shared::js;
+
+const MODES: [PlayerMode; 11] = [
+    PlayerMode::Intro,
+    PlayerMode::Walk,
+    PlayerMode::Fly,
+    PlayerMode::Boat,
+    PlayerMode::Car,
+    PlayerMode::Tram,
+    PlayerMode::Top,
+    PlayerMode::Roof,
+    PlayerMode::Metro,
+    PlayerMode::Plane,
+    PlayerMode::Glide,
+];
+
+/// Число из эталона.
+pub fn print_of(name: &str) -> Value {
+    let prints: Value = serde_json::from_str(include_str!("../town.json")).unwrap();
+    prints[name].clone()
+}
+
+/// Часы, у которых каждый взгляд стоит времени.
+pub struct Clock(pub f64);
+
+impl Clock {
+    pub fn now(&mut self) -> f64 {
+        self.0 += 0.3;
+        self.0
+    }
+}
+
+pub fn graphics() -> Graphics {
+    let home = SettingsHome { is_mobile: false, has_full_effects: true, pixel_ratio: 1.0 };
+    Graphics::new(Device::default(), Care::new(0), GraphicsSettings::new(home, 2), 2)
+}
+
+pub struct Walker {
+    pub view: FrameView,
+    pub graphics: Graphics,
+    pub has_much_memory: bool,
+    angle: f64,
+    speed: f64,
+}
+
+impl Walker {
+    pub fn new() -> Self {
+        let view = FrameView { mode: PlayerMode::Walk, ..FrameView::default() };
+        Self { view, graphics: graphics(), has_much_memory: true, angle: 0.0, speed: 0.0 }
+    }
+
+    pub fn shuffle_device(&mut self, dice: &mut Dice) {
+        let requested = dice.below(4) as usize;
+        let is_mobile = dice.below(3) == 0;
+        let is_integrated = dice.below(3) == 0 && !is_mobile;
+        self.graphics.device = Device { is_mobile, is_integrated, ..Device::default() };
+        self.graphics.requested = requested;
+        self.graphics.economy = u8::from(dice.below(3) == 0);
+        self.graphics.care.is_weak = dice.below(3) == 0;
+        self.graphics.care.is_middling = dice.below(3) == 0;
+        self.graphics.care.reach = [1.0, 0.8, 0.62, 0.45][dice.below(4) as usize];
+        let reach = [0.5, 0.8, 1.0, 1.2][dice.below(4) as usize];
+        self.graphics.settings.choose(Setting::Reach, reach, requested);
+        self.has_much_memory = dice.below(2) > 0;
+    }
+
+    pub fn walk(&mut self, dice: &mut Dice, clock: &mut Clock) {
+        let Self { view, angle, speed, .. } = self;
+        if dice.below(60) == 0 {
+            *angle = dice.between(0.0, 6.28);
+            *speed = [0.0, 1.5, 15.0, 60.0, 200.0][dice.below(5) as usize];
+            view.mode = MODES[dice.below(11) as usize];
+            view.eye_height = [1.7, 20.0, 90.0, 200.0, 400.0][dice.below(5) as usize];
+        }
+        if dice.below(400) == 0 {
+            view.x = dice.between(-14000.0, 17000.0);
+            view.y = dice.between(-16000.0, 16000.0);
+        }
+        let elapsed = if dice.below(300) == 0 { 3000.0 } else { dice.between(8.0, 60.0) };
+        clock.0 += elapsed;
+        view.x += js::cos(*angle) * *speed * (elapsed / 1000.0);
+        view.y += js::sin(*angle) * *speed * (elapsed / 1000.0);
+        view.eye_height = js::max(1.7, view.eye_height + dice.between(-0.5, 0.5));
+    }
+}

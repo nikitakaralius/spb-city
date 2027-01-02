@@ -4,8 +4,13 @@ import { registerHooks } from 'node:module';
 
 const ENGINE = new URL('../../../client/src/engine/', import.meta.url).href;
 
-/** Что отдают подменённые модули: имя экспорта и значение на момент загрузки. */
+/** Что отдают подменённые модули: имя экспорта и значение на момент загрузки или последнего `refresh`. */
 export const game: Record<string, unknown> = {};
+
+const refreshers: (() => void)[] = [];
+
+/** Отдаёт уже загруженным модулям нынешние значения `game`. */
+export const refresh = () => refreshers.forEach((take) => take());
 
 const real = new Set<string>();
 
@@ -30,11 +35,12 @@ registerHooks({
     if (!target.searchParams.has('stub')) return next(url, context);
     target.search = '';
     const names = exportsOf(readFileSync(target, 'utf8'));
-    const source = `const game = globalThis.gameStubs;\n${names.map((name) => `export const ${name} = game.${name};`).join('\n')}`;
+    const source = `const game = globalThis.gameStubs;\n${names.map((name) => `export let ${name} = game.${name};`).join('\n')}
+globalThis.gameRefreshers.push(() => { ${names.map((name) => `${name} = game.${name};`).join(' ')} });`;
     return { format: 'module', shortCircuit: true, source };
   },
 });
-(globalThis as any).gameStubs = game;
+Object.assign(globalThis, { gameStubs: game, gameRefreshers: refreshers });
 
 /** Копия модуля со своим состоянием. Пути от client/src/engine; also: какие ещё модули брать настоящими. */
 export const load = async (path: string, copy: string, also: string[] = []) => {

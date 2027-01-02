@@ -19,7 +19,7 @@ pub struct DrawnTile {
     pub wall: Option<MeshKey>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum TileLayer {
     /// дома, дороги, деревья
     City,
