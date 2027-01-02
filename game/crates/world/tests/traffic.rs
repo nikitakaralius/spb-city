@@ -6,18 +6,23 @@ use std::f64::consts::PI;
 use std::sync::{Arc, LazyLock};
 
 use render::time_of_day::{Sky, TimeOfDay};
+use render::water::Sea;
 use serde_json::Value;
 use shared::city::City;
 use shared::digest::Digest;
 use shared::js;
 use shared::random::SeededRandom;
 use shared::traffic::TrafficSignals;
-use world::traffic::cars::{CarTraffic, PlayerCar, StandingCar, StreetPerson, StreetSurroundings, Viewer};
+use world::physics::standing::{BodyScale, StandingCar, StandingCars, StruckBody};
+use world::traffic::cars::{CarTraffic, PlayerCar, StreetPerson, StreetSurroundings, Viewer};
+use world::traffic::drawing::{
+    CarLook, DrawnCar, ParkedTile, PlayerCarDrawing, StreetState, VehicleDrawing, VehicleScene, VehicleView, WaterLook,
+};
 use world::traffic::models::VehicleKind;
 use world::traffic::motorcade::MotorcadeCall;
 use world::traffic::ships::{Ship, ShipKind, ShipTraffic, Waters};
 use world::traffic::street::{is_road_shut, random_car_model};
-use world::traffic::trams::{BellKind, StreetTrams, TramSurroundings};
+use world::traffic::trams::{BellKind, StreetTrams, TramRails, TramSurroundings};
 
 const STEP: f64 = 1.0 / 30.0;
 
@@ -28,20 +33,54 @@ static CITY: LazyLock<Arc<City>> = LazyLock::new(|| {
     Arc::new(City::decode(&read("city.bin"), &read("roads/routes.json")).unwrap())
 });
 
+type Groups = Vec<(&'static str, Vec<f64>)>;
+
+fn add_groups(digest: &mut Digest, groups: &Groups) {
+    for (_, numbers) in groups {
+        // ноль со знаком минус в машинах ничего не значит
+        digest.numbers(&numbers.iter().map(|value| value + 0.0).collect::<Vec<_>>());
+    }
+}
+
+/// Кадры по секундам: отпечаток вбирает все, числа остаются от последнего.
+#[derive(Default)]
+struct DrawnFrames {
+    second: Option<Digest>,
+    rows: Vec<Row>,
+}
+
+impl DrawnFrames {
+    fn add(&mut self, step: usize, drawing: &VehicleDrawing) {
+        let groups = describe_drawing(drawing);
+        let mut second = self.second.take().unwrap_or_default();
+        add_groups(&mut second, &groups);
+        if step.is_multiple_of(30) {
+            self.rows.push(Row { step, print: Some(second.hex()), groups });
+        } else {
+            self.second = Some(second);
+        }
+    }
+}
+
 /// Числа одного момента по группам.
 struct Row {
     step: usize,
-    groups: Vec<(&'static str, Vec<f64>)>,
+    /// Отпечаток секунды, если он вбирает и кадры до этого момента.
+    print: Option<String>,
+    groups: Groups,
 }
 
 impl Row {
+    fn new(step: usize, groups: Groups) -> Self {
+        Self { step, print: None, groups }
+    }
+
     fn print(&self) -> String {
-        let mut digest = Digest::new();
-        for (_, numbers) in &self.groups {
-            // ноль со знаком минус в машинах ничего не значит
-            digest.numbers(&numbers.iter().map(|value| value + 0.0).collect::<Vec<_>>());
-        }
-        digest.hex()
+        self.print.clone().unwrap_or_else(|| {
+            let mut digest = Digest::new();
+            add_groups(&mut digest, &self.groups);
+            digest.hex()
+        })
     }
 
     /// Чем момент отличается от полного эталона, если он снят.
@@ -90,6 +129,9 @@ struct SceneSetup {
     wetness: f64,
     /// На какой секунде вызвать кортеж, ноль: никогда.
     motorcade: usize,
+    quality: usize,
+    is_weak: bool,
+    screen_rows: Option<f64>,
 }
 
 impl SceneSetup {
@@ -113,29 +155,31 @@ impl SceneSetup {
         (0..24).map(person).collect()
     }
 
-    fn standing_cars(&self, roads: &[usize]) -> Vec<StandingCar> {
-        let car = |(i, road): (usize, &usize)| {
+    fn standing_cars(&self, roads: &[usize]) -> StandingCars {
+        let mut cars = StandingCars::default();
+        for (i, road) in roads.iter().take(40).enumerate() {
             let [x, y] = CITY.roads[*road].point(0);
-            StandingCar {
+            let n = i as f64;
+            let sway = [0.02 * n, 0.0, -0.01 * n, 0.0, 0.004 * n, 0.0];
+            let scale = BodyScale { height: Some(1.1), length: Some(1.2), width: Some(1.05) };
+            cars.add(StandingCar {
                 x: x + 3.0,
                 y: y + 2.0,
-                z: 0.0,
-                yaw: i as f64 * 0.3,
-                kind: VehicleKind::Sedan,
-                color_seed: 0.5,
-                has_lights_on: false,
-                is_present: i % 5 != 0,
-                is_anchored: false,
-                number: None,
-                is_body_hidden: false,
-                speed: 0.0,
-                scale: None,
-            }
-        };
-        roads.iter().take(40).enumerate().map(car).collect()
+                yaw: n * 0.3,
+                kind: (i % 7 != 3).then_some((i % 14) as u32),
+                color_seed: (n * 0.37) % 1.0,
+                lit: if i % 4 == 0 { 7.0 } else { 0.0 },
+                is_shown: i % 5 != 0,
+                body: (i % 6 == 1).then(|| StruckBody { sway, ..StruckBody::default() }),
+                scale: if i % 9 == 2 { scale } else { BodyScale::default() },
+                ..StandingCar::default()
+            });
+        }
+        cars
     }
 
-    fn run(&self) -> Vec<Row> {
+    fn run(&self) -> [Vec<Row>; 2] {
+        let mut drawing = StreetDrawing::new(self);
         let signals = TrafficSignals::new(&CITY);
         let mut traffic = CarTraffic::new(Arc::clone(&CITY), &signals, random_car_model);
         let mut trams = StreetTrams::new(&CITY);
@@ -220,14 +264,127 @@ impl SceneSetup {
                 news.extend([siren.at.map_or(0.0, |at| at[0]), siren.distance, f64::from(u8::from(motorcade.is_passing_by))]);
             }
             if step % 30 == 0 || step < 30 {
-                rows.push(Row { step, groups: describe_street(&traffic, &trams, std::mem::take(&mut news)) });
+                rows.push(Row::new(step, describe_street(&traffic, &trams, std::mem::take(&mut news))));
             }
+            drawing.draw(self, step, viewer, player_car, &traffic, &mut trams, &standing_cars);
         }
-        rows
+        [rows, drawing.frames.rows]
     }
 }
 
-fn describe_street(traffic: &CarTraffic, trams: &StreetTrams, news: Vec<f64>) -> Vec<(&'static str, Vec<f64>)> {
+/// Стоянки вокруг места: плитки по 500 м.
+fn parked_around([x, y]: [f64; 2]) -> Vec<([f64; 2], Vec<f32>)> {
+    let tile = |tile: usize| {
+        let origin = [x - 500.0 + (tile % 2) as f64 * 500.0, y - 500.0 + (tile >> 1) as f64 * 500.0];
+        let car = |car: usize| {
+            let code = (car as f64 * 0.618) % 1.0 + (car % 2) as f64;
+            [((car * 37 + tile * 11) % 500) as f64, -(((car * 53) % 500) as f64), car as f64 * 0.7, code].map(|number| number as f32)
+        };
+        (origin, (0..300).flat_map(car).collect())
+    };
+    (0..4).map(tile).collect()
+}
+
+fn describe_drawing(drawing: &VehicleDrawing) -> Groups {
+    let list = |count: usize, copies: &[f32]| {
+        let mut numbers = vec![count as f64];
+        numbers.extend(copies.iter().map(|number| f64::from(*number)));
+        numbers
+    };
+    let pools = drawing.pools().iter().flat_map(|pool| list(pool.count(), pool.copies())).collect();
+    vec![("pools", pools), ("lamps", list(drawing.lamps().count(), drawing.lamps().copies()))]
+}
+
+/// То, что из улицы нарисовали бы.
+struct StreetDrawing {
+    drawing: VehicleDrawing,
+    parked: Vec<([f64; 2], Vec<f32>)>,
+    ships: ShipTraffic,
+    rails: TramRails,
+    own_look: CarLook,
+    random: SeededRandom,
+    frames: DrawnFrames,
+}
+
+impl StreetDrawing {
+    fn new(scene: &SceneSetup) -> Self {
+        Self {
+            drawing: VehicleDrawing::new(),
+            parked: parked_around(scene.at),
+            ships: ShipTraffic::default(),
+            rails: TramRails::new(&CITY),
+            own_look: CarLook::default(),
+            random: SeededRandom::new(77),
+            frames: DrawnFrames::default(),
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn draw(
+        &mut self,
+        scene: &SceneSetup,
+        step: usize,
+        viewer: Viewer,
+        player_car: PlayerCar,
+        traffic: &CarTraffic,
+        trams: &mut StreetTrams,
+        standing_cars: &StandingCars,
+    ) {
+        let is_high = step > scene.seconds * 12 && step < scene.seconds * 18;
+        let eye_height = if is_high { 75.0 + (step % 400) as f64 * 0.1 } else { 2.0 };
+        let street = match scene.seconds * 30 - step {
+            0..45 => StreetState::UnderWater,
+            45..90 => StreetState::Flooded,
+            _ => StreetState::Open,
+        };
+        self.own_look.steer_angle = 0.2;
+        self.own_look.brake_light = if step % 200 > 100 { 1.0 } else { 0.0 };
+        self.own_look.turn_signal = 2;
+        let own_car = DrawnCar {
+            x: player_car.x,
+            y: player_car.y,
+            z: 0.1,
+            yaw: player_car.yaw,
+            pitch: 0.0,
+            speed: 2.0,
+            kind: VehicleKind::from_index(26).unwrap(),
+            color_seed: 0.3,
+            scale: [1.0; 3],
+            is_body_hidden: false,
+            lights: 0,
+            bus: None,
+        };
+        let view = VehicleView {
+            dt: STEP,
+            viewer: Viewer { eye_height, ..viewer },
+            quality: scene.quality,
+            is_weak: scene.is_weak,
+            screen_rows: scene.screen_rows,
+            is_winter: scene.winter > 0.5,
+            parked_version: (step / 400) as f64,
+        };
+        self.drawing.draw(
+            &view,
+            VehicleScene {
+                traffic,
+                traffic_lag: (step % 3) as f64 * 0.01,
+                street,
+                player_car: (scene.motorcade > 0).then_some(PlayerCarDrawing { car: own_car, look: &mut self.own_look }),
+                standing_cars,
+                parked: &mut self.parked.iter().map(|(origin, cars)| ParkedTile { origin: *origin, cars }),
+                ridden_tram: trams.trams.first().map(|tram| tram.id),
+                trams: &mut trams.trams,
+                ships: &mut self.ships,
+                water: WaterLook { level: 0.0, wave_height: &|_, _| 0.0 },
+                rails: &self.rails,
+                random: &mut self.random,
+            },
+        );
+        self.frames.add(step, &self.drawing);
+    }
+}
+
+fn describe_street(traffic: &CarTraffic, trams: &StreetTrams, news: Vec<f64>) -> Groups {
     let cars = traffic.cars().iter().flat_map(|car| {
         let (kind, is_bus) = (f64::from(car.kind as u8), f64::from(u8::from(car.is_bus)));
         [kind, is_bus, car.color_seed, car.x, car.y, car.z, car.yaw, car.pitch, car.speed, car.side_shift]
@@ -251,14 +408,18 @@ const NEVSKY: SceneSetup = SceneSetup {
     winter: 0.0,
     wetness: 0.0,
     motorcade: 0,
+    quality: 2,
+    is_weak: false,
+    screen_rows: Some(1080.0),
 };
 
 fn check(scene: &SceneSetup) {
     // Act
-    let rows = scene.run();
+    let [rows, drawn] = scene.run();
 
     // Assert
     assert_same(scene.name, &rows);
+    assert_same(&format!("рисование: {}", scene.name), &drawn);
 }
 
 #[test]
@@ -269,24 +430,52 @@ fn nevsky_by_day() {
 #[test]
 fn ligovsky_on_rainy_night() {
     check(&SceneSetup {
-        name: "Лиговский ночью", at: [1900.0, -900.0], yaw: 0.4, seed: 23, night: 0.8, wetness: 0.3, ..NEVSKY
+        name: "Лиговский ночью",
+        at: [1900.0, -900.0],
+        yaw: 0.4,
+        seed: 23,
+        night: 0.8,
+        wetness: 0.3,
+        quality: 1,
+        screen_rows: None,
+        ..NEVSKY
     });
 }
 
 #[test]
 fn vasilyevsky_island_in_winter() {
-    check(&SceneSetup { name: "Васильевский зимой", at: [-1500.0, 300.0], yaw: 3.0, seed: 37, winter: 1.0, ..NEVSKY });
+    check(&SceneSetup {
+        name: "Васильевский зимой",
+        at: [-1500.0, 300.0],
+        yaw: 3.0,
+        seed: 37,
+        winter: 1.0,
+        quality: 0,
+        is_weak: true,
+        screen_rows: None,
+        ..NEVSKY
+    });
 }
 
 #[test]
 fn motorcade_on_nevsky() {
-    check(&SceneSetup { name: "Кортеж на Невском", seed: 41, seconds: 90, motorcade: 12, ..NEVSKY });
+    check(&SceneSetup {
+        name: "Кортеж на Невском", seed: 41, seconds: 90, motorcade: 12, screen_rows: Some(1500.0), ..NEVSKY
+    });
 }
 
 #[test]
 fn motorcade_on_moskovsky() {
     let scene = SceneSetup {
-        name: "Кортеж на Московском", at: [200.0, -4200.0], yaw: 0.2, seed: 59, seconds: 90, motorcade: 10, ..NEVSKY
+        name: "Кортеж на Московском",
+        at: [200.0, -4200.0],
+        yaw: 0.2,
+        seed: 59,
+        seconds: 90,
+        motorcade: 10,
+        quality: 0,
+        screen_rows: None,
+        ..NEVSKY
     };
     check(&scene);
 }
@@ -322,19 +511,50 @@ fn check_ships(name: &str, at: [f64; 2], is_icy: bool) {
         traffic.berth(at, kind, waters, &mut random);
     }
     let mut player = at;
+    let empty_traffic = CarTraffic::new(Arc::clone(&CITY), &TrafficSignals::new(&CITY), random_car_model);
+    let (mut sea, mut drawing, rails) = (Sea::default(), VehicleDrawing::new(), TramRails::new(&CITY));
 
     // Act
-    let mut rows = vec![];
+    let (mut rows, mut frames) = (vec![], DrawnFrames::default());
     for step in 1..=120 * 30 {
         player[0] += 2.0 * STEP;
         traffic.step(STEP, player, waters, &mut random);
+        sea.set_time(step as f64 * STEP);
+        let view = VehicleView {
+            dt: STEP,
+            viewer: Viewer { x: player[0], y: player[1], ground: 0.0, yaw: 1.0, eye_height: 3.0, is_walking: false },
+            quality: 1,
+            is_weak: false,
+            screen_rows: (!is_icy).then_some(1080.0),
+            is_winter: is_icy,
+            parked_version: 0.0,
+        };
+        drawing.draw(
+            &view,
+            VehicleScene {
+                traffic: &empty_traffic,
+                traffic_lag: 0.0,
+                street: StreetState::Open,
+                player_car: None,
+                standing_cars: &StandingCars::default(),
+                parked: &mut std::iter::empty(),
+                trams: &mut [],
+                ridden_tram: None,
+                ships: &mut traffic,
+                water: WaterLook { level: 0.3, wave_height: &|x, y| sea.height(x, y) },
+                rails: &rails,
+                random: &mut SeededRandom::new(77),
+            },
+        );
+        frames.add(step, &drawing);
         if step % 30 == 0 {
-            rows.push(Row { step, groups: vec![("ships", list(&traffic.ships)), ("moored", list(&traffic.moored))] });
+            rows.push(Row::new(step, vec![("ships", list(&traffic.ships)), ("moored", list(&traffic.moored))]));
         }
     }
 
     // Assert
     assert_same(name, &rows);
+    assert_same(&format!("рисование: {name}"), &frames.rows);
 }
 
 #[test]

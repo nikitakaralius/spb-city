@@ -46,29 +46,10 @@ use super::models::VehicleKind;
 use super::motorcade::{ConvoyGuide, Motorcade, MotorcadeNews};
 use super::streets::{ArcId, PathId, Streets};
 use super::trams::StreetTram;
+use crate::physics::standing::StandingCars;
 
 /// Шаг потока не длиннее этого, большой кадр делится на несколько.
 const LONGEST_STEP: f64 = 0.034;
-
-/// Машина, которая стоит: на стоянке, в бою, после аварии, у другого игрока.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct StandingCar {
-    pub x: f64,
-    pub y: f64,
-    pub z: f64,
-    pub yaw: f64,
-    pub kind: VehicleKind,
-    pub color_seed: f64,
-    pub has_lights_on: bool,
-    /// Нет: не рисуется и не мешает.
-    pub is_present: bool,
-    /// Общая машина боя: авария её не уносит.
-    pub is_anchored: bool,
-    pub number: Option<u32>,
-    pub is_body_hidden: bool,
-    pub speed: f64,
-    pub scale: Option<BodyScale>,
-}
 
 /// Машина игрока.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -101,7 +82,7 @@ pub struct StreetSurroundings<'a> {
     pub people: &'a [StreetPerson],
     /// Пассажиры, которые идут к трамваю или от него: x, y, z.
     pub tram_passengers: &'a [[f64; 3]],
-    pub standing_cars: &'a [StandingCar],
+    pub standing_cars: &'a StandingCars,
     pub trams: &'a [StreetTram],
     /// Дороги рядом с игроком, где ездят машины.
     pub roads: &'a Arc<[usize]>,

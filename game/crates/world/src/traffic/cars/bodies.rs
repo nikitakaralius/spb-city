@@ -2,7 +2,8 @@
 
 use shared::js::{self, atan2, cos, max, sin};
 
-use super::{PlayerCar, StandingCar, TrafficCar};
+use super::{PlayerCar, TrafficCar};
+use crate::physics::standing::{StandingCar, StandingCars};
 use crate::traffic::trams::{StreetTram, TramSection};
 
 /// Чей это кузов.
@@ -118,14 +119,14 @@ fn tram_ghosts(tram: &StreetTram) -> impl Iterator<Item = Body> + '_ {
 }
 
 /// Тела всего, во что машина может въехать. Машинам потока оставляет их собственные.
-pub(super) fn collect(cars: &mut [TrafficCar], standing: &[StandingCar], player: Option<&PlayerCar>, trams: &[StreetTram]) -> Vec<Body> {
+pub(super) fn collect(cars: &mut [TrafficCar], standing: &StandingCars, player: Option<&PlayerCar>, trams: &[StreetTram]) -> Vec<Body> {
     let mut bodies = Vec::with_capacity(cars.len() + standing.len());
     for car in cars {
         let body = Body::of_car(car);
         car.body = Some(body);
         bodies.push(body);
     }
-    bodies.extend(standing.iter().filter(|car| car.is_present).map(Body::of_standing));
+    bodies.extend(standing.iter().filter(|(_, car)| car.is_shown).map(|(_, car)| Body::of_standing(car)));
     bodies.extend(player.map(Body::of_player));
     let placed = || trams.iter().filter_map(|tram| tram.place.map(|place| (tram, place)));
     for (tram, place) in placed() {

@@ -114,7 +114,7 @@ fn is_spot_clear(around: &StreetSurroundings<'_>, cars: &[TrafficCar], spot: Pat
         let (ahead, side) = relative(x, y);
         if side < 3.0 { ahead } else { 1000.0 }
     };
-    let is_by_standing = || around.standing_cars.iter().any(|car| car.is_present && (ahead_in_lane(car.x, car.y) - 14.0).abs() < 22.0);
+    let is_by_standing = || around.standing_cars.iter().any(|(_, car)| car.is_shown && (ahead_in_lane(car.x, car.y) - 14.0).abs() < 22.0);
     let comes_from_behind = |other: &TrafficCar| {
         let gap = ahead_in_lane(other.x, other.y);
         gap < 0.0 && gap > -(10.0 + other.half_length + other.speed * 2.6) && sin(other.yaw) * spot.dx + cos(other.yaw) * spot.dy > 0.6

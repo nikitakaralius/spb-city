@@ -9,13 +9,14 @@ use shared::random::SeededRandom;
 use shared::traffic::{RoadStop, TrafficSignals};
 
 use super::*;
+use crate::physics::standing::StandingCar;
 
 const MAIN: usize = 0;
 const SIDE: usize = 1;
 
 struct Crossroads {
     traffic: CarTraffic,
-    standing: Vec<StandingCar>,
+    standing: StandingCars,
     time: f64,
 }
 
@@ -41,7 +42,7 @@ impl Crossroads {
         let stops = red_phase.map(|phase| (MAIN, vec![stop(phase)]));
         let signals = TrafficSignals { stops: HashMap::from_iter(stops), posts: vec![] };
         let city = Arc::new(City { roads: vec![main, side], ..City::default() });
-        Self { traffic: CarTraffic::new(city, &signals, |_| VehicleKind::Sedan), standing: vec![], time: 0.0 }
+        Self { traffic: CarTraffic::new(city, &signals, |_| VehicleKind::Sedan), standing: StandingCars::default(), time: 0.0 }
     }
 
     fn arc(&mut self, road: usize, part: usize, direction: i8) -> ArcId {
@@ -68,21 +69,7 @@ impl Crossroads {
     }
 
     fn park(&mut self, x: f64, y: f64, yaw: f64) {
-        self.standing.push(StandingCar {
-            x,
-            y,
-            z: 0.0,
-            yaw,
-            kind: VehicleKind::Sedan,
-            color_seed: 0.5,
-            has_lights_on: false,
-            is_present: true,
-            is_anchored: false,
-            number: None,
-            is_body_hidden: false,
-            speed: 0.0,
-            scale: None,
-        });
+        self.standing.add(StandingCar { x, y, yaw, ..StandingCar::default() });
     }
 
     fn run(&mut self, seconds: f64) {

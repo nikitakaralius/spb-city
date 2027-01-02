@@ -70,7 +70,7 @@ pub struct StreetTram {
 }
 
 impl StreetTram {
-    fn new(id: u32, color_seed: f64, stop_distance: f64) -> Self {
+    pub(super) fn new(id: u32, color_seed: f64, stop_distance: f64) -> Self {
         Self {
             id,
             path: vec![],

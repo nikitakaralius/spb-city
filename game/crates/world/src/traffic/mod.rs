@@ -2,6 +2,7 @@
 
 pub mod cars;
 pub mod density;
+pub mod drawing;
 pub mod lanes;
 pub mod lights;
 pub mod models;
@@ -11,3 +12,4 @@ pub mod ships;
 pub mod street;
 pub mod streets;
 pub mod trams;
+pub mod wires;
