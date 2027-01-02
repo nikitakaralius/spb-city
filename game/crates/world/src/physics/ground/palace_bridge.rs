@@ -33,6 +33,11 @@ impl PalaceBridge {
         is_new
     }
 
+    /// Разводит сразу, без хода крыльев.
+    pub fn open(&mut self) {
+        (self.raise, self.is_raising) = (1.0, true);
+    }
+
     /// Двигает крылья. Отдаёт true, если они сдвинулись.
     pub fn step(&mut self, dt: f64) -> bool {
         let gap = f64::from(u8::from(self.is_raising)) - self.raise;

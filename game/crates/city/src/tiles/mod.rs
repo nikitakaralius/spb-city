@@ -27,7 +27,7 @@ pub use junctions::Junctions;
 pub use lots::{ParkingSpot, PathStrip, PowerWire, TileLot, is_sleeping_district, parking_spots};
 pub use mesh::{MeshMark, StreetSplit, TileMesh, TileMeshBuilder, Wall};
 pub use obstacle_cells::{cells_under, obstacle_cells};
-pub use plan::{CityPlan, GroundArea, Surroundings, ViewCorridor, tile_origin};
+pub use plan::{CityPlan, GroundArea, Surroundings, ViewCorridor, open_district, tile_origin};
 pub use size_split::SizeSplit;
 pub use street_roads::{NearRoad, RoadSegment, nearest_road, road_segments};
 pub use street_tile::{Instance, ParkedCar, StreetModel, StreetModels, StreetTile, YardPath};

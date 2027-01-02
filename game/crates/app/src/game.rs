@@ -102,6 +102,7 @@ impl Game {
     /// Окно сменило размер или плотность точек.
     pub fn resize(&mut self, window: WindowSize) {
         self.window = window;
+        self.world.window = window;
         self.stage.scene.graphics.settings.pixel_ratio = window.pixel_ratio;
         let (width, height) = window.in_pixels();
         self.stage.renderer.set_window_size(width, height);
