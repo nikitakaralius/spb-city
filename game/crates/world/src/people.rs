@@ -10,4 +10,7 @@ pub mod head;
 pub mod looks;
 pub mod mesh_builder;
 pub mod poses;
+pub mod sidewalks;
 pub mod skeleton;
+pub mod street;
+pub mod walkers;

@@ -118,7 +118,7 @@ impl Plaza {
             self.is_warm = true;
         }
         if self.residents.len() as f64 > wanted + 4.0 {
-            people.remove(self.residents.remove(0));
+            people.retire(self.residents.remove(0));
         }
     }
 
@@ -140,11 +140,11 @@ impl Plaza {
             let id = self.residents[i];
             let leader = people.get(id).and_then(|person| person.following).map(|following| following.leader);
             if let Some(leader) = leader {
-                if people.contains(leader) {
+                if people.is_present(leader) {
                     follow_leader(people, id, step.dt, step.is_walkable);
                     react(people, reactions, id, step, random);
                 } else {
-                    people.remove(id);
+                    people.retire(id);
                     self.residents.remove(i);
                 }
                 continue;

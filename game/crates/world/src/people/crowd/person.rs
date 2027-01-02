@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::sync::Arc;
 
 use shared::city::Road;
@@ -136,11 +137,9 @@ pub struct Route {
     pub check_timer: Option<f64>,
     pub road_check_timer: Option<f64>,
     pub road_checks: u32,
-    /// Уже стоял на тротуаре, а не только что появился.
+    /// Уже проверен: стоит на тротуаре, а не на проезжей части.
     pub is_settled: bool,
     pub flipped_road: Option<WalkRoad>,
-    pub sight_timer: f64,
-    pub is_in_sight: bool,
 }
 
 impl Route {
@@ -171,8 +170,6 @@ impl Route {
             road_checks: 0,
             is_settled: false,
             flipped_road: None,
-            sight_timer: 0.0,
-            is_in_sight: false,
         }
     }
 }
@@ -226,6 +223,8 @@ pub struct Person {
     pub is_female: Option<bool>,
     pub leads_child: bool,
     pub is_stationary: bool,
+    /// Со сцены ушёл, но спутники ещё смотрят на него.
+    pub is_gone: bool,
     pub following: Option<Following>,
     pub mate: Option<PersonId>,
     /// Кого держит за руку.
@@ -243,6 +242,9 @@ pub struct Person {
     /// Время, которое далёкий пешеход копит до своего хода.
     pub pending_time: f64,
     pub player_pass_side: f64,
+    /// Виден ли игроку: проверяется не каждый кадр.
+    pub sight_timer: f64,
+    pub is_in_sight: bool,
     /// Подскок и падение от удара.
     pub hop_height: f64,
     pub fall: f64,
@@ -273,6 +275,7 @@ impl Person {
             is_female: None,
             leads_child: false,
             is_stationary: false,
+            is_gone: false,
             following: None,
             mate: None,
             hand_companion: None,
@@ -288,6 +291,8 @@ impl Person {
             shove: Shove::default(),
             pending_time: 0.0,
             player_pass_side: 0.0,
+            sight_timer: 0.0,
+            is_in_sight: false,
             hop_height: 0.0,
             fall: 0.0,
             route: None,
@@ -326,6 +331,8 @@ struct Slot {
 pub struct People {
     slots: Vec<Slot>,
     free: Vec<u32>,
+    /// Ушедшие, которых ещё помнят спутники.
+    gone: Vec<PersonId>,
 }
 
 impl People {
@@ -359,8 +366,34 @@ impl People {
         self.slots.get_mut(id.slot as usize).filter(|slot| slot.turn == id.turn)?.person.as_mut()
     }
 
-    pub fn contains(&self, id: PersonId) -> bool {
-        self.get(id).is_some()
+    /// Человек есть и никуда не ушёл.
+    pub fn is_present(&self, id: PersonId) -> bool {
+        self.get(id).is_some_and(|person| !person.is_gone)
+    }
+
+    /// Убирает человека с улицы. Последнее место помнится, пока на него смотрят спутники.
+    pub fn retire(&mut self, id: PersonId) {
+        if let Some(person) = self.get_mut(id).filter(|person| !person.is_gone) {
+            person.is_gone = true;
+            self.gone.push(id);
+        }
+    }
+
+    /// Забывает ушедших, на которых больше никто не смотрит.
+    pub fn forget_gone(&mut self) {
+        if self.gone.is_empty() {
+            return;
+        }
+        let mut needed = HashSet::new();
+        for person in self.slots.iter().filter_map(|slot| slot.person.as_ref()).filter(|person| !person.is_gone) {
+            needed.extend(person.following.map(|following| following.leader));
+            needed.extend(person.mate);
+        }
+        let (kept, forgotten): (Vec<_>, Vec<_>) = std::mem::take(&mut self.gone).into_iter().partition(|id| needed.contains(id));
+        self.gone = kept;
+        for id in forgotten {
+            self.remove(id);
+        }
     }
 
     pub fn len(&self) -> usize {
