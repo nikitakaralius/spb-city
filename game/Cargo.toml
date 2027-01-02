@@ -26,6 +26,11 @@ serde_json = { version = "1", features = ["preserve_order"] }
 [workspace.lints.rust]
 unsafe_code = "forbid"
 
+# пока части не соединены, лишние зависимости это нормально
+[workspace.lints.cargo]
+unused_dependencies = "allow"
+unused_workspace_dependencies = "allow"
+
 # город собирается тысячами сеток: без оптимизации тесты и запуск ждать невозможно
 [profile.dev]
 opt-level = 1
