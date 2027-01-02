@@ -213,6 +213,7 @@ impl Recorder {
     /// Забирает пришедшие ответы видеокарты.
     pub fn receive(&mut self) {
         self.poll();
+        self.gpu.read_clocks();
         let answers = self.gpu.questions.take();
         self.answers.receive(answers, self.turn);
     }

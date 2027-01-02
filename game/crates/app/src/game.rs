@@ -407,13 +407,16 @@ impl GpuWatch {
     }
 
     fn listen(&mut self, renderer: &mut Renderer) {
-        while let Some((frame, question)) = self.waiting.front() {
+        while let Some(&(frame, ref question)) = self.waiting.front() {
             let Some(time) = renderer.time(question) else { break };
+            self.waiting.pop_front();
+            if time <= 0. {
+                continue;
+            }
             self.fresh.push(time);
             if self.is_logging {
-                self.log.push((*frame, time));
+                self.log.push((frame, time));
             }
-            self.waiting.pop_front();
         }
     }
 }

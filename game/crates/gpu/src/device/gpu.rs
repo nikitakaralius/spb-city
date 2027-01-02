@@ -204,6 +204,11 @@ impl Gpu {
         self.queue.write_buffer(&self.numbers, 0, bytes);
     }
 
+    /// Просит у видеокарты время законченных отправок.
+    pub fn read_clocks(&self) {
+        self.questions.read_clocks(&self.device, &self.queue);
+    }
+
     /// Выполняет команды; числа шейдеров лежат одним куском, команды знают места в нём.
     /// turn: номер отправки, под ним придут ответы о её времени и видимости.
     pub fn run(&mut self, commands: &Commands, numbers: &[u32], turn: u32, is_timed: bool) {
@@ -224,13 +229,13 @@ impl Gpu {
         let mut encoder = self.device.create_command_encoder(&CommandEncoderDescriptor::default());
         let mut shown = Vec::new();
         let mut list = commands.list.iter().peekable();
-        let is_timed = is_timed && passes > 0;
+        let timer = if is_timed && passes > 0 { self.questions.start_clock(turn) } else { None };
         let mut started = 0;
         while let Some(command) = list.next() {
             match command {
                 Command::Pass(pass) => {
                     started += 1;
-                    let clock = if is_timed { self.questions.clock(started == 1, started == passes) } else { None };
+                    let clock = timer.and_then(|timer| self.questions.marks(timer, started == 1, started == passes));
                     let mut drawing = self.begin(&mut encoder, pass, clock);
                     let mut bound = Bound::default();
                     while let Some(next) = list.next_if(|next| matches!(next, Command::Draw(_) | Command::ProbeBegin | Command::ProbeEnd)) {
@@ -253,10 +258,15 @@ impl Gpu {
                 Command::Present { image, over } => shown.extend(self.present(&mut encoder, image, over.as_deref())),
             }
         }
-        let copy = (is_timed || is_probed).then(|| self.questions.gather(&self.device, &mut encoder, is_timed, is_probed));
+        let seen = is_probed.then(|| self.questions.gather_seen(&self.device, &mut encoder));
         self.queue.submit([encoder.finish()]);
-        if let Some(copy) = copy {
-            self.questions.wait(copy, turn, is_timed, is_probed);
+        match timer {
+            Some(timer) => self.questions.clock_sent(&self.queue, timer),
+            None if is_timed => self.questions.leave_untimed(turn),
+            None => {}
+        }
+        if let Some(seen) = seen {
+            self.questions.wait_seen(seen, turn);
         }
         for frame in shown {
             self.queue.present(frame);

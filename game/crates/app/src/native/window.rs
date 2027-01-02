@@ -126,6 +126,9 @@ impl Running {
             let is_full = self.window.fullscreen().is_some();
             self.window.set_fullscreen((!is_full).then_some(Fullscreen::Borderless(None)));
         }
+        for complaint in self.game.stage.renderer.take_errors() {
+            eprintln!("Видеокарта жалуется: {complaint}");
+        }
         if let Some(reason) = self.game.stage.renderer.lost() {
             return Err(format!("Видеокарта отключилась: {reason}"));
         }

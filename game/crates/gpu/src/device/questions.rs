@@ -14,15 +14,33 @@ pub struct Answer {
     pub is_seen: Option<bool>,
 }
 
-const TIMES: u64 = 16;
 /// Ответы в буфере начинаются с такого шага.
 const STEP: u64 = QUERY_RESOLVE_BUFFER_ALIGNMENT;
+/// Начало и конец.
+const PAIR: u64 = 16;
+/// О стольких отправках часы помнят разом. Больше видеокарта впрок не берёт.
+const CLOCKS: usize = 32;
+
+/// Пара отметок часов одной отправки.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+enum Clock {
+    #[default]
+    Free,
+    /// отправка ещё идёт
+    Running(u32),
+    /// закончилась: отметки можно читать
+    Ended(u32),
+}
+
+type Clocks = Arc<Mutex<[Clock; CLOCKS]>>;
 
 /// Часы и счётчик точек видеокарты.
 pub struct Questions {
     times: Option<QuerySet>,
+    clocks: Clocks,
+    read_times: Option<Buffer>,
     seen: QuerySet,
-    gathered: Buffer,
+    read_seen: Buffer,
     answers: Arc<Mutex<Vec<Answer>>>,
     /// наносекунд в одном шаге часов видеокарты
     period: f64,
@@ -32,15 +50,14 @@ impl Questions {
     pub fn new(device: &Device, queue: &Queue) -> Self {
         let set = |ty, count| device.create_query_set(&QuerySetDescriptor { label: None, ty, count });
         let usage = BufferUsages::QUERY_RESOLVE | BufferUsages::COPY_SRC;
+        let read = |size| device.create_buffer(&BufferDescriptor { label: Some("questions"), size, usage, mapped_at_creation: false });
+        let has_clock = device.features().contains(Features::TIMESTAMP_QUERY);
         Self {
-            times: device.features().contains(Features::TIMESTAMP_QUERY).then(|| set(QueryType::Timestamp, 2)),
+            times: has_clock.then(|| set(QueryType::Timestamp, CLOCKS as u32 * 2)),
+            clocks: Arc::default(),
+            read_times: has_clock.then(|| read(STEP * CLOCKS as u64)),
             seen: set(QueryType::Occlusion, 1),
-            gathered: device.create_buffer(&BufferDescriptor {
-                label: Some("questions"),
-                size: STEP * 2,
-                usage,
-                mapped_at_creation: false,
-            }),
+            read_seen: read(STEP),
             answers: Arc::default(),
             period: queue.get_timestamp_period().into(),
         }
@@ -54,52 +71,104 @@ impl Questions {
         &self.seen
     }
 
+    /// Занимает пару отметок под отправку. None: все ещё идут, время этой останется неизвестным.
+    pub fn start_clock(&self, turn: u32) -> Option<usize> {
+        self.times.as_ref()?;
+        let mut clocks = self.clocks.lock().ok()?;
+        let free = clocks.iter().position(|clock| *clock == Clock::Free)?;
+        clocks[free] = Clock::Running(turn);
+        Some(free)
+    }
+
     /// Часы прохода: первый отмечает начало отправки, последний конец.
-    pub fn clock(&self, is_first: bool, is_last: bool) -> Option<RenderPassTimestampWrites<'_>> {
+    pub fn marks(&self, clock: usize, is_first: bool, is_last: bool) -> Option<RenderPassTimestampWrites<'_>> {
         let query_set = self.times.as_ref().filter(|_| is_first || is_last)?;
+        let start = clock as u32 * 2;
         Some(RenderPassTimestampWrites {
             query_set,
-            beginning_of_pass_write_index: is_first.then_some(0),
-            end_of_pass_write_index: is_last.then_some(1),
+            beginning_of_pass_write_index: is_first.then_some(start),
+            end_of_pass_write_index: is_last.then_some(start + 1),
         })
     }
 
-    /// Переписывает ответы туда, откуда их прочтёт игра.
-    pub fn gather(&self, device: &Device, encoder: &mut CommandEncoder, is_timed: bool, is_probed: bool) -> Buffer {
-        if let Some(times) = self.times.as_ref().filter(|_| is_timed) {
-            encoder.resolve_query_set(times, 0..2, &self.gathered, 0);
+    /// Отправка ушла. Отметки читают только после её конца: Metal не ждёт их и отдал бы прошлые.
+    pub fn clock_sent(&self, queue: &Queue, clock: usize) {
+        let clocks = Arc::clone(&self.clocks);
+        queue.on_submitted_work_done(move || {
+            if let Ok(mut clocks) = clocks.lock()
+                && let Clock::Running(turn) = clocks[clock]
+            {
+                clocks[clock] = Clock::Ended(turn);
+            }
+        });
+    }
+
+    /// В отправке не было проходов или не нашлось свободных часов: её время считается нулём, чтобы вопрос не ждал вечно.
+    pub fn leave_untimed(&self, turn: u32) {
+        if let Ok(mut answers) = self.answers.lock() {
+            answers.push(Answer { turn, milliseconds: Some(0.), is_seen: None });
         }
-        if is_probed {
-            encoder.resolve_query_set(&self.seen, 0..1, &self.gathered, STEP);
+    }
+
+    /// Просит отметки всех законченных отправок.
+    pub fn read_clocks(&self, device: &Device, queue: &Queue) {
+        let Some((times, gathered)) = self.times.as_ref().zip(self.read_times.as_ref()) else { return };
+        let ended: Vec<(usize, u32)> = {
+            let Ok(mut clocks) = self.clocks.lock() else { return };
+            let ended = |(at, clock): (usize, &mut Clock)| match std::mem::take(clock) {
+                Clock::Ended(turn) => Some((at, turn)),
+                other => {
+                    *clock = other;
+                    None
+                }
+            };
+            clocks.iter_mut().enumerate().filter_map(ended).collect()
+        };
+        if ended.is_empty() {
+            return;
         }
-        let usage = BufferUsages::MAP_READ | BufferUsages::COPY_DST;
-        let copy = device.create_buffer(&BufferDescriptor { label: Some("answers"), size: TIMES + 8, usage, mapped_at_creation: false });
-        encoder.copy_buffer_to_buffer(&self.gathered, 0, &copy, 0, TIMES);
-        encoder.copy_buffer_to_buffer(&self.gathered, STEP, &copy, TIMES, 8);
+        let mut encoder = device.create_command_encoder(&CommandEncoderDescriptor::default());
+        let copy = answer_buffer(device, PAIR * ended.len() as u64);
+        for (to, &(at, _)) in ended.iter().enumerate() {
+            let (first, from) = (at as u32 * 2, STEP * at as u64);
+            encoder.resolve_query_set(times, first..first + 2, gathered, from);
+            encoder.copy_buffer_to_buffer(gathered, from, &copy, PAIR * to as u64, PAIR);
+        }
+        queue.submit([encoder.finish()]);
+        let period = self.period;
+        self.listen(copy, move |numbers| {
+            let spent = |pair: &[u64]| pair[1].saturating_sub(pair[0]) as f64 * period / 1e6;
+            let answer = |(&(_, turn), pair)| Answer { turn, milliseconds: Some(spent(pair)), is_seen: None };
+            ended.iter().zip(numbers.chunks_exact(2)).map(answer).collect()
+        });
+    }
+
+    /// Переписывает ответ о видимости туда, откуда его прочтёт игра.
+    pub fn gather_seen(&self, device: &Device, encoder: &mut CommandEncoder) -> Buffer {
+        encoder.resolve_query_set(&self.seen, 0..1, &self.read_seen, 0);
+        let copy = answer_buffer(device, 8);
+        encoder.copy_buffer_to_buffer(&self.read_seen, 0, &copy, 0, 8);
         copy
     }
 
-    /// После отправки: ждёт ответов.
-    pub fn wait(&self, copy: Buffer, turn: u32, is_timed: bool, is_probed: bool) {
-        let (answers, period) = (Arc::clone(&self.answers), self.period);
-        let is_timed = is_timed && self.times.is_some();
+    /// После отправки: ждёт ответа о видимости.
+    pub fn wait_seen(&self, copy: Buffer, turn: u32) {
+        self.listen(copy, move |numbers| vec![Answer { turn, milliseconds: None, is_seen: Some(numbers[0] > 0) }]);
+    }
+
+    fn listen(&self, copy: Buffer, read: impl FnOnce(&[u64]) -> Vec<Answer> + Send + 'static) {
+        let answers = Arc::clone(&self.answers);
         let source = copy.clone();
         copy.slice(..).map_async(MapMode::Read, move |result| {
             if result.is_err() {
                 return;
             }
             let Ok(view) = source.slice(..).get_mapped_range() else { return };
-            let (numbers, _) = view.as_chunks::<8>();
-            let [start, end, seen] = [0, 1, 2].map(|at| u64::from_le_bytes(numbers[at]));
+            let numbers: Vec<u64> = view.as_chunks::<8>().0.iter().map(|bytes| u64::from_le_bytes(*bytes)).collect();
             drop(view);
             source.destroy();
-            let answer = Answer {
-                turn,
-                milliseconds: is_timed.then(|| end.saturating_sub(start) as f64 * period / 1e6),
-                is_seen: is_probed.then_some(seen > 0),
-            };
             if let Ok(mut answers) = answers.lock() {
-                answers.push(answer);
+                answers.extend(read(&numbers));
             }
         });
     }
@@ -107,6 +176,11 @@ impl Questions {
     pub fn take(&self) -> Vec<Answer> {
         self.answers.lock().map(|mut answers| std::mem::take(&mut *answers)).unwrap_or_default()
     }
+}
+
+fn answer_buffer(device: &Device, size: u64) -> Buffer {
+    let usage = BufferUsages::MAP_READ | BufferUsages::COPY_DST;
+    device.create_buffer(&BufferDescriptor { label: Some("answers"), size, usage, mapped_at_creation: false })
 }
 
 /// Сколько отправок ждём ответа: потерянный ответ держать игру не должен.
@@ -162,11 +236,11 @@ impl Answers {
 
     pub fn receive(&mut self, answers: Vec<Answer>, turn: u32) {
         for answer in answers {
-            if let Some(time) = self.times.get_mut(&answer.turn) {
-                *time = Some(answer.milliseconds.unwrap_or(0.));
+            if let (Some(time), Some(milliseconds)) = (self.times.get_mut(&answer.turn), answer.milliseconds) {
+                *time = Some(milliseconds);
             }
-            if let Some(seen) = self.seen.get_mut(&answer.turn) {
-                *seen = answer.is_seen;
+            if let (Some(seen), Some(is_seen)) = (self.seen.get_mut(&answer.turn), answer.is_seen) {
+                *seen = Some(is_seen);
             }
         }
         let oldest = turn.saturating_sub(KEPT);
