@@ -1,0 +1,3 @@
+#!/bin/bash
+# Chrome без предела кадров: так видно запас, а не частоту экрана. Запускать через CHROME=…
+exec "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --disable-frame-rate-limit --disable-gpu-vsync "$@"

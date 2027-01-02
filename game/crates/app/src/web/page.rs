@@ -3,6 +3,7 @@ use super::listen::listen;
 use super::phone_keyboard::PhoneKeyboard;
 use super::platform::{BrowserStorage, PageClock, PageHome, PageSpeakers, SiteFiles, is_mobile, watch_battery};
 use super::{Luggage, complain, window};
+use crate::bench::Bench;
 use crate::game::{Game, WindowSize};
 use crate::input::{InputEvent, MouseButton};
 use crate::launch::LaunchOptions;
@@ -172,6 +173,8 @@ struct Running {
     mouse: Rc<Mouse>,
     told_left: usize,
     phone_keyboard: Option<PhoneKeyboard>,
+    bench: Option<Bench>,
+    is_measured: bool,
 }
 
 impl Running {
@@ -220,6 +223,26 @@ impl Running {
         }
     }
 
+    /// Кадр игры или замера. Итог замера ложится в `data-bench` страницы.
+    fn step(&mut self, now: f64) -> Result<(), String> {
+        let Some(bench) = &mut self.bench else {
+            self.game.frame(now);
+            let is_ready = self.game.world.launch.is_bench && !self.is_measured && !self.game.world.is_veiled;
+            if is_ready {
+                self.bench = Some(Bench::new(now));
+                tell_bench("идёт");
+            }
+            return Ok(());
+        };
+        if bench.frame(&mut self.game, now) {
+            return Ok(());
+        }
+        let report = self.bench.take().expect("замер только что шёл").finish(&mut self.game);
+        self.is_measured = true;
+        tell_bench(&serde_json::to_string(&report).map_err(|error| error.to_string())?);
+        Ok(())
+    }
+
     /// Ошибка: дальше играть нельзя.
     fn draw(&mut self, now: f64) -> Result<(), String> {
         let size = size_of(&self.canvas);
@@ -227,7 +250,7 @@ impl Running {
             self.game.resize(size);
         }
         self.take_mail();
-        self.game.frame(now);
+        self.step(now)?;
         self.tell_left();
         self.follow_capture();
         self.follow_typing();
@@ -241,6 +264,12 @@ impl Running {
             Some(reason) => Err(format!("Видеокарта отключилась: {reason}")),
             None => Ok(()),
         }
+    }
+}
+
+fn tell_bench(news: &str) {
+    if let Some(page) = document().document_element() {
+        let _ = page.set_attribute("data-bench", news);
     }
 }
 
@@ -333,7 +362,7 @@ pub async fn open(canvas: HtmlCanvasElement, luggage: Luggage) -> Result<(), Str
     listen_capture(&mail, &mouse);
     let _ = canvas.focus();
     let phone_keyboard = is_mobile.then(|| PhoneKeyboard::new(&mail)).flatten();
-    let mut running = Running { canvas, game, mail, mouse, told_left: usize::MAX, phone_keyboard };
+    let mut running = Running { canvas, game, mail, mouse, told_left: usize::MAX, phone_keyboard, bench: None, is_measured: false };
     let now = running.game.world.platform.clock.now();
     running.draw(now)?;
     run(running);

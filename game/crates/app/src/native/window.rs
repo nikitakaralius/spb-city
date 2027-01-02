@@ -1,4 +1,5 @@
-use super::bench::{self, Bench};
+use super::bench;
+use crate::bench::Bench;
 use super::platform_of;
 use crate::game::{Game, WindowSize, open_city};
 use crate::input::{InputEvent, MouseButton};
