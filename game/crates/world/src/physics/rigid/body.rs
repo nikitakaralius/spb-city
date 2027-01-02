@@ -93,6 +93,7 @@ impl BodySpec {
         const RIM: f64 = 0.012;
         let points = (0..4)
             .flat_map(|side| {
+                #[allow(clippy::approx_constant, reason = "от точного числа сдвинутся точки касания")]
                 let angle = f64::from(side) / 4.0 * 6.2832;
                 let (cos, sin) = (js::cos(angle), js::sin(angle));
                 [(bottom, -height / 2.0 + RIM), (top, height / 2.0 - RIM)]

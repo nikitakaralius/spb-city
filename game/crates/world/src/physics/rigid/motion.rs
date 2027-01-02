@@ -26,7 +26,7 @@ pub(super) fn apply_forces(index: usize, body: &mut RigidBody, now: Now, environ
     let angular = js::exp(-TIME_STEP * body.kind.angular_damping);
     body.velocity.x *= linear;
     body.velocity.z *= linear;
-    body.spin = body.spin * angular;
+    body.spin *= angular;
     if body.around.is_over_water {
         float(index, body, now, environment);
     }
@@ -63,7 +63,7 @@ fn float(index: usize, body: &mut RigidBody, now: Now, environment: &mut impl En
     body.velocity.x += (flow_x - body.velocity.x) * carried;
     body.velocity.z += (flow_z - body.velocity.z) * carried;
     body.velocity.y -= body.velocity.y * calmed;
-    body.spin = body.spin * js::exp(-TIME_STEP * 2.2 * submerged);
+    body.spin *= js::exp(-TIME_STEP * 2.2 * submerged);
     body.still_time = 0.0;
 }
 

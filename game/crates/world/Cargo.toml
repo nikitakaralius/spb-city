@@ -15,4 +15,5 @@ sound.workspace = true
 shared.workspace = true
 
 [dev-dependencies]
+md5 = "0.8"
 serde_json.workspace = true

@@ -20,7 +20,7 @@ mod water;
 
 use std::sync::Arc;
 
-use shared::city::City;
+use shared::city::{City, tile_index_at};
 use shared::driving::surface::RoadSurface;
 use shared::landmarks::LandmarkTops;
 
@@ -128,6 +128,11 @@ impl CityGround {
     /// Номера дорог в плитках вокруг точки: `radius` 0 это её плитка, 1 ещё восемь соседних.
     pub fn roads_near(&self, x: f64, y: f64, radius: i32) -> Arc<[usize]> {
         self.roads.near(x, y, radius)
+    }
+
+    /// Дороги плитки, в которой точка.
+    pub fn roads_at(&self, x: f64, y: f64) -> &[usize] {
+        self.roads.in_tile(tile_index_at(x, y))
     }
 
     /// Добавляет стены и верхи памятников. Стены города пересобираются при следующем вопросе.

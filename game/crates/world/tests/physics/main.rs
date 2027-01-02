@@ -1,5 +1,8 @@
 //! Сверка физики с записанным поведением старой игры: `client/tests/golden/engine`.
 
+mod cloth;
 mod golden;
 mod ground;
+mod loose;
+mod street;
 mod yard;
