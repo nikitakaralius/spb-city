@@ -13,4 +13,6 @@ pub mod platform;
 pub mod screen;
 pub mod steps;
 pub mod viewpoints;
+#[cfg(target_arch = "wasm32")]
+pub mod web;
 pub mod world;

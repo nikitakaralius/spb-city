@@ -32,5 +32,19 @@ png = "0.18"
 pollster = "0.4"
 winit = "0.30"
 
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = "0.3.109"
+wasm-bindgen = "0.2.132"
+wasm-bindgen-futures = "0.4"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies.web-sys]
+version = "0.3.109"
+features = [
+  "AddEventListenerOptions", "DedicatedWorkerGlobalScope", "Document", "DomRect", "Element", "Event", "EventTarget", "FocusEvent",
+  "HtmlCanvasElement", "HtmlElement", "KeyboardEvent", "Location", "MediaQueryList", "MessageEvent", "MouseEvent", "Navigator",
+  "Performance", "PointerEvent", "Response", "Storage", "VisibilityState", "WheelEvent", "Window", "Worker", "WorkerOptions",
+  "WorkerType", "console",
+]
+
 [dev-dependencies]
 pollster = "0.4"

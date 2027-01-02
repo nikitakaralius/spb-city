@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Виртуальный Петербург в браузере в масштабе 1:1</title>
+<meta name="description" content="Виртуальный Петербург в масштабе 1:1 открывается прямо в браузере. Больше 100 тысяч домов: можно гулять пешком, летать над крышами, плыть по каналам и найти свой дом по адресу.">
+<meta name="theme-color" content="#20242a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%231d3b5c%22%2F%3E%3Cpath%20d%3D%22M16%204l2%2012h6v10H8V16h6z%22%20fill%3D%22%23ffce54%22%2F%3E%3C%2Fsvg%3E">
+<link rel="preload" href="spb_bg.wasm" as="fetch" type="application/wasm" crossorigin>
+<link rel="modulepreload" href="spb.js">
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; background: #20242a; color: #fff; font: 500 15px/1.4 "Segoe UI", system-ui, sans-serif; user-select: none; -webkit-user-select: none }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: 0 }
+#veil { position: fixed; inset: 0; transition: opacity .6s; text-align: center }
+#veil img { width: 100%; height: 100%; object-fit: cover }
+#loading, #failure { position: absolute; left: 0; right: 0; bottom: 9%; padding: 0 20px; text-shadow: 0 1px 12px rgba(0, 0, 0, .7) }
+#track { width: min(400px, 80vw); height: 4px; margin: 10px auto; border-radius: 2px; overflow: hidden; background: rgba(255, 255, 255, .25) }
+#bar { width: 0; height: 100%; background: #ffce54 }
+#reason { max-width: 32em; margin: 0 auto 16px; overflow-wrap: anywhere }
+button { height: 48px; padding: 0 24px; border: 0; border-radius: 14px; background: #fff; color: #14161a; font: inherit; font-size: 17px; cursor: pointer }
+.open #veil { opacity: 0; pointer-events: none }
+.failed #loading { display: none }
+</style>
+</head>
+<body>
+<canvas id="city" tabindex="0"></canvas>
+<div id="veil">
+<picture><source media="(max-aspect-ratio:4/5)" srcset="hero-tall.webp"><img src="hero-wide.webp" alt=""></picture>
+<div id="loading" role="status"><div id="words">Качаю город</div><div id="track"><div id="bar"></div></div></div>
+<div id="failure" role="alert" hidden><p id="reason"></p><button onclick="location.reload()">Обновить страницу</button></div>
+</div>
+<script type="application/json" id="sizes">{{sizes}}</script>
+<script type="module" src="start.js"></script>
+</body>
+</html>
