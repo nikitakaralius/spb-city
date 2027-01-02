@@ -4,9 +4,12 @@ use canvas::{Canvas, Studio};
 
 use super::CityPlan;
 use super::building_tile::{self, BuildingTile};
+use super::street_tile::{self, Canvases, StreetTile};
 use crate::props::Fences;
+use crate::props::signs::SIGN_SHEET;
 
 const FAR_MASK: u32 = 256;
+const NEAR_MASK: u32 = 1024;
 
 /// Строит плитки города по одной. Данные города общие, у каждого потока свой генератор: см. [`CityGenerator::fork`].
 pub struct CityGenerator {
@@ -14,6 +17,8 @@ pub struct CityGenerator {
     fences: Arc<Fences>,
     studio: Studio,
     far_mask: Canvas,
+    near_mask: Canvas,
+    signs: Canvas,
 }
 
 impl CityGenerator {
@@ -23,8 +28,8 @@ impl CityGenerator {
     }
 
     fn with_fences(plan: Arc<CityPlan>, fences: Arc<Fences>, studio: Studio) -> Self {
-        let far_mask = studio.canvas(FAR_MASK, FAR_MASK);
-        Self { plan, fences, studio, far_mask }
+        let [far_mask, near_mask, signs] = [FAR_MASK, NEAR_MASK, SIGN_SHEET].map(|side| studio.canvas(side, side));
+        Self { plan, fences, studio, far_mask, near_mask, signs }
     }
 
     /// Такой же генератор для другого потока.
@@ -39,5 +44,10 @@ impl CityGenerator {
     /// Дома и земля плитки.
     pub fn building_tile(&mut self, tile: usize) -> BuildingTile {
         building_tile::build(&self.plan, &self.fences, &mut self.far_mask, tile)
+    }
+
+    /// Улица плитки, её видно только вблизи.
+    pub fn street_tile(&mut self, tile: usize) -> StreetTile {
+        street_tile::build(&self.plan, Canvases { mask: &mut self.near_mask, signs: &mut self.signs }, tile)
     }
 }

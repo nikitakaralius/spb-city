@@ -1,10 +1,11 @@
-use canvas::{Canvas, Studio, TextBaseline};
+use canvas::{Canvas, TextBaseline};
 use shared::js::min;
 
 use super::walls::LitWall;
 use crate::tiles::TileMeshBuilder;
+use crate::tiles::ground_mask::wipe;
 
-const SIZE: u32 = 2048;
+pub const SIZE: u32 = 2048;
 pub(super) const ROW: f64 = 40.0;
 const SIGN: i16 = 24;
 
@@ -39,16 +40,16 @@ impl FreeSpot {
 }
 
 /// Картинка с вывесками плитки и доски, на которые она натянута.
-pub(super) struct SignSheet {
-    pub canvas: Canvas,
+pub(super) struct SignSheet<'a> {
+    pub canvas: &'a mut Canvas,
     pub mesh: TileMeshBuilder,
     free: FreeSpot,
     origin: [f64; 2],
 }
 
-impl SignSheet {
-    pub fn new(studio: &Studio, origin: [f64; 2]) -> Self {
-        let mut canvas = studio.canvas(SIZE, SIZE);
+impl<'a> SignSheet<'a> {
+    pub fn new(canvas: &'a mut Canvas, origin: [f64; 2]) -> Self {
+        wipe(canvas);
         canvas.set_text_baseline(TextBaseline::Middle);
         Self { canvas, mesh: TileMeshBuilder::for_tile(), free: FreeSpot::default(), origin }
     }

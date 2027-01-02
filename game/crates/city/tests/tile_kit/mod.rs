@@ -3,7 +3,8 @@
 
 use std::collections::BTreeMap;
 
-use city::tiles::{BuildingTile, TileMesh, WallSet};
+use city::landmarks::statue_models::StatueModel;
+use city::tiles::{BuildingTile, StreetTile, TileMesh, WallSet};
 use shared::js::to_text;
 
 /// Плитки эталонов в том порядке, в каком их строил старый воркер: маска земли зависит от всех прошлых рисунков.
@@ -131,6 +132,54 @@ pub fn building_answer(tile: &BuildingTile) -> Value {
         ("waterStairs", rows(tile.water_stairs.iter().map(|stairs| [stairs.at[0], stairs.at[1], stairs.normal[0], stairs.normal[1]]))),
         ("fences", rows(tile.fences.iter().map(|part| [part.from[0], part.from[1], part.to[0], part.to[1], part.top]))),
     ])
+}
+
+fn statue(model: &StatueModel) -> Value {
+    fields([
+        ("positions", floats(model.positions.iter().copied())),
+        ("normals", floats(model.normals.iter().copied())),
+        ("colors", floats(model.colors.iter().copied())),
+        ("indices", words(model.indices.iter().copied())),
+    ])
+}
+
+pub fn street_answer(tile: &StreetTile) -> Value {
+    let statues =
+        tile.statues().map_or_else(|| count(0), |models| fields([("stat", statue(&models.statue)), ("bust", statue(&models.bust))]));
+    let models = tile.models.iter().map(|(model, items)| (model.name().to_string(), rows(items.iter().map(|item| item.packed()))));
+    let yard_paths = tile.yard_paths.iter().flat_map(|path| {
+        let head = [path.points.len() as f64 * 2.0, path.width];
+        head.into_iter().chain(path.points.iter().copied().flatten())
+    });
+    let mut answer = vec![
+        ("tileIndex", count(tile.tile)),
+        ("kind", count(1)),
+        ("originX", number(tile.origin[0])),
+        ("originY", number(tile.origin[1])),
+        ("ground", mesh_or_null(&tile.ground)),
+        ("decals", mesh_or_null(&tile.decals)),
+        ("snow", mesh_or_null(&tile.snow)),
+        ("prop", mesh_or_null(&tile.solids)),
+        ("solidCells", tile.solid_cells.as_ref().map_or_else(null, |cells| words(cells.iter().copied()))),
+        ("inst", Value::Fields(models.collect())),
+        ("park", rows(tile.parked_cars.iter().map(|car| [car.at[0], car.at[1], car.yaw, car.look]))),
+        ("loose", rows(tile.loose.iter().map(|prop| [f64::from(prop.kind as u8), prop.at[0], prop.at[1], prop.yaw, prop.seed]))),
+        ("seat", rows(tile.seats.iter().copied())),
+        ("vases", rows(tile.vases.iter().copied())),
+        ("yardPaths", floats(yard_paths.map(|value| value as f32))),
+        ("facadeLights", rows(tile.lights.iter().map(|light| light.packed()))),
+        ("statueGeometries", statues),
+        ("groundImage", shorts(tile.ground_image.iter().copied())),
+        ("grassMask", bytes(tile.grass_mask.iter().copied())),
+    ];
+    if let Some(signs) = &tile.signs {
+        answer.extend([
+            ("sign", mesh(&signs.mesh)),
+            ("simg", shorts(signs.pixels.iter().copied())),
+            ("signImageHeight", count(signs.image_height as usize)),
+        ]);
+    }
+    Value::Fields(answer.into_iter().map(|(key, value)| (key.to_string(), value)).collect())
 }
 
 fn print_into(context: &mut md5::Context, value: &Value) {

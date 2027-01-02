@@ -111,7 +111,7 @@ impl SignPlacer<'_> {
             let own_end = center + width / 2.0 + 0.15;
             wall.occupied.push([center - width / 2.0 - 0.15, own_end]);
             let Some(slot) = self.sheet.claim(sign.pixels, sign.pixels.ceil() + 2.0) else { break };
-            draw_board(&mut self.sheet.canvas, &sign, slot);
+            draw_board(self.sheet.canvas, &sign, slot);
             if !wall.has_own_facade {
                 self.sheet.add_board(&wall.line, center, [width, sign.height], sign.base, 0.17, slot);
             }
@@ -170,7 +170,7 @@ impl SignPlacer<'_> {
             return;
         }
         let Some(slot) = self.sheet.claim(ROW, ROW + 1.0) else { return };
-        draw_blade(&mut self.sheet.canvas, sign, slot);
+        draw_blade(self.sheet.canvas, sign, slot);
         if wall.has_own_facade {
             return;
         }

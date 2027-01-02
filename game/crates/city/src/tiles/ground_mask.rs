@@ -57,7 +57,7 @@ struct Painter<'a> {
 }
 
 /// Чистый холст с настройками по умолчанию.
-pub(super) fn wipe(canvas: &mut Canvas) {
+pub(crate) fn wipe(canvas: &mut Canvas) {
     canvas.set_transform(1.0, 0.0, 0.0, 1.0, 0.0, 0.0);
     canvas.set_global_alpha(1.0);
     canvas.clear_rect(0.0, 0.0, f64::from(canvas.width()), f64::from(canvas.height()));

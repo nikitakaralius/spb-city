@@ -321,13 +321,12 @@ globalThis.OffscreenCanvas = class {
   getContext() {
     return new Proxy(this, {
       set: (canvas, name, value) => {
-        if (name == 'textBaseline') drawing = new FakeCanvas(1, 1).getContext('2d');
         drawing[name] = value;
         return true;
       },
       get: (canvas, name) => {
         if (name == 'canvas') return canvas;
-        if (!drawing || name == 'setTransform' || name == 'clearRect') return () => {};
+        if (name == 'setTransform') drawing = new FakeCanvas(1, 1).getContext('2d');
         if (name == 'fillText') return (text: string, ...at: number[]) => (texts.push(text), drawing.fillText(text, ...at));
         return drawing[name];
       },

@@ -12,7 +12,7 @@ use city::props::scatter::{
     Placed, Playground, TileSpace, build_curb_snow, place_cafes, place_street_props, scatter_loose_props, scatter_playground_props,
     scatter_sidewalk_furniture, scatter_street_clutter,
 };
-use city::props::signs::{build_signs, window_lights};
+use city::props::signs::{SIGN_SHEET, build_signs, window_lights};
 use city::props::{
     Fences, KitSpots, Lamp, LooseProp, Prop, SegmentGrid, StreetKit, TrimmedFacade, is_near_moika_road, street_lamps, window_trim,
 };
@@ -536,14 +536,14 @@ fn has_own_facade(building: usize, edge: usize) -> bool {
 }
 
 fn digest_signs(digest: &mut Digest, tile: usize) {
-    let studio = Studio::fingerprint();
+    let mut canvas = Studio::fingerprint().canvas(SIGN_SHEET, SIGN_SHEET);
     let hits = BuildingHits::new(&PLAN, tile);
-    let Some(signs) = build_signs(&studio, &PLAN, tile, &hits, has_own_facade) else {
+    let Some(signs) = build_signs(&mut canvas, &PLAN, tile, &hits, has_own_facade) else {
         digest.text("нет домов");
         return;
     };
     let lights: Vec<f64> = signs.lights.iter().flat_map(|light| light.packed()).collect();
-    digest.numbers(&lights).text(&signs.canvas.filled_texts().join("|"));
+    digest.numbers(&lights).text(&canvas.filled_texts().join("|"));
     if let Some(boards) = &signs.boards {
         plan_kit::print_mesh(digest, &boards.mesh);
         digest.number(f64::from(boards.image_height));

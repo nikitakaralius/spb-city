@@ -12,7 +12,7 @@ use std::sync::Arc;
 
 use canvas::Studio;
 use city::tiles::CityGenerator;
-use tile_kit::{ISLAND_TILE, Value, building_answer, golden_tiles};
+use tile_kit::{ISLAND_TILE, Value, building_answer, golden_tiles, street_answer};
 
 fn read(folder: &Path, name: &str) -> Value {
     let tree: serde_json::Value = serde_json::from_slice(&std::fs::read(folder.join(format!("{name}.json"))).unwrap()).unwrap();
@@ -88,7 +88,7 @@ fn main() {
     for (task, tiles) in [("golden", golden_tiles()), ("island", vec![ISLAND_TILE])] {
         let mut generator = CityGenerator::new(plan.clone(), Studio::fingerprint());
         for tile in tiles {
-            let answers = [building_answer(&generator.building_tile(tile))];
+            let answers = [building_answer(&generator.building_tile(tile)), street_answer(&generator.street_tile(tile))];
             if !wanted.is_empty() && !wanted.contains(&tile) {
                 continue;
             }
