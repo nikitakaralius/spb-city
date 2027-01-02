@@ -8,5 +8,6 @@ pub mod models;
 pub mod motorcade;
 #[allow(clippy::approx_constant, reason = "углы округлены так же, как в старой игре")]
 pub mod ships;
+pub mod street;
 pub mod streets;
 pub mod trams;
