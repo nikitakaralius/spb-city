@@ -9,6 +9,7 @@ use shared::math::length2;
 use std::f64::consts::PI;
 use world::physics::contacts::{CarOwner, Contacts, Hit};
 use world::physics::standing::ParkedSpot;
+use world::traffic::drawing::ParkedTile;
 
 use crate::car::street::ParkedPlace;
 
@@ -28,6 +29,8 @@ const SOLID_MODELS: [StreetModel; 12] = [
 ];
 
 /// Клетка занятого места, метры, и сколько их в ряду.
+/// Так далеко от плитки рисуется машина, которой на стоянке больше нет.
+const GONE: f32 = 1e9;
 const CELL: f64 = 0.2;
 const CELLS: u32 = 2600;
 /// Ниже этого парапет переезжают.
@@ -80,6 +83,8 @@ struct NearTile {
     props: Vec<SolidBox>,
     /// Пусто: машину со стоянки убрали.
     parked: Vec<Option<[f64; 4]>>,
+    /// Те же стоянки для отрисовки, по четыре числа на машину.
+    drawn: Vec<f32>,
 }
 
 fn prop_box(origin: [f64; 2], item: &Instance, [x, z, half_width, half_length]: [f64; 4]) -> SolidBox {
@@ -160,6 +165,7 @@ impl NearTile {
             cells: tile.solid_cells.clone().unwrap_or_default(),
             props: SOLID_MODELS.into_iter().flat_map(boxes).collect(),
             parked: tile.parked_cars.iter().map(parked).collect(),
+            drawn: tile.parked_cars.iter().flat_map(|car| [car.at[0], car.at[1], car.yaw, car.look].map(|x| x as f32)).collect(),
         }
     }
 
@@ -266,15 +272,21 @@ impl CarTiles {
     }
 
     pub fn hide_parked(&mut self, spot: ParkedSpot) {
-        let car = self.near.get_mut(&spot.tile).and_then(|tile| tile.parked.get_mut(spot.index));
-        if car.and_then(Option::take).is_some() {
+        let Some(tile) = self.near.get_mut(&spot.tile) else { return };
+        if tile.parked.get_mut(spot.index).and_then(Option::take).is_some() {
+            tile.drawn[spot.index * 4] = GONE;
             self.hidden.push(spot);
         }
     }
 
-    /// Какие машины со стоянок пора убрать из нарисованных.
+    /// Какие машины уехали со стоянок с прошлого вопроса: пешеход о них больше не спотыкается.
     pub fn take_hidden(&mut self) -> Vec<ParkedSpot> {
         std::mem::take(&mut self.hidden)
+    }
+
+    /// Стоянки для `VehicleScene::parked`: убранные машины уже не видны.
+    pub fn drawn_parked(&self) -> impl Iterator<Item = ParkedTile<'_>> {
+        self.near.values().map(|tile| ParkedTile { origin: tile.origin, cars: &tile.drawn })
     }
 
     pub(super) fn gather(&self, contacts: &mut Contacts, tile: usize, at: [f64; 2], range: f64, is_winter: bool) {

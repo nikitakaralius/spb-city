@@ -52,12 +52,12 @@ struct Trip {
 }
 
 /// Город вокруг одной поездки.
-struct Town {
+pub struct Town {
     ground: CityGround,
     tiles: CarTiles,
     obstacles: Obstacles,
     traffic: CarTraffic,
-    standing: StandingCars,
+    pub standing: StandingCars,
     rails: TramRails,
     roads: NearbyRoads,
     is_winter: bool,
@@ -80,9 +80,9 @@ fn open_tiles(generator: &mut CityGenerator, ground: &mut CityGround, numbers: &
 }
 
 impl Town {
-    fn new(generator: &mut CityGenerator, trip: &Trip) -> Self {
+    pub fn new(generator: &mut CityGenerator, tiles: &[usize], is_winter: bool) -> Self {
         let mut ground = CityGround::new(Arc::clone(&CITY));
-        let tiles = open_tiles(generator, &mut ground, &trip.tiles);
+        let tiles = open_tiles(generator, &mut ground, tiles);
         let traffic = CarTraffic::new(Arc::clone(&CITY), &TrafficSignals::new(&CITY), random_car_model);
         Self {
             ground,
@@ -92,16 +92,16 @@ impl Town {
             standing: StandingCars::default(),
             rails: TramRails::new(&CITY),
             roads: NearbyRoads::default(),
-            is_winter: trip.winter > 0.5,
+            is_winter,
         }
     }
 
-    fn look_around(&mut self, x: f64, y: f64) {
+    pub fn look_around(&mut self, x: f64, y: f64) {
         let near = self.ground.roads_near(x, y, 1);
         self.roads.update(&CITY, &near);
     }
 
-    fn street(&mut self) -> CarStreet<'_> {
+    pub fn street(&mut self) -> CarStreet<'_> {
         CarStreet {
             ground: &self.ground,
             tiles: &mut self.tiles,
@@ -185,7 +185,7 @@ fn named(event: &DriveEvent) -> (String, f64) {
 
 fn ride(generator: &mut CityGenerator, trip: &Trip) {
     let name = &trip.name;
-    let mut town = Town::new(generator, trip);
+    let mut town = Town::new(generator, &trip.tiles, trip.winter > 0.5);
     let (mut car, mut look, mut crash) = (PlayerCar::default(), DriverLook::default(), Crash::default());
     let [x, y, ground] = trip.at;
     town.look_around(x, y);

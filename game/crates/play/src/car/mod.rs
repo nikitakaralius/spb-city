@@ -1,5 +1,6 @@
 //! Машина игрока и аварии: езда, камера, следы шин, разлёт от ударов.
 
+mod boarding;
 mod body_motion;
 mod camera;
 mod cockpit;
@@ -18,6 +19,7 @@ mod tire_traces;
 mod wheel;
 mod wrecks;
 
+pub use boarding::{BattleFleet, Boarding, BoardingNews, Pedestrian, can_board, get_out};
 pub use body_motion::{RoadGrip, rock, slide_on_road, sway};
 pub use camera::{CameraMode, CarCamera};
 pub use cockpit::{

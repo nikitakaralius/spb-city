@@ -1,6 +1,7 @@
 //! Машина игрока в городе: шаг езды, столкновения, дорога под колёсами, место на улице.
 
 mod contact;
+mod drawn;
 mod edge;
 mod fit;
 mod placement;

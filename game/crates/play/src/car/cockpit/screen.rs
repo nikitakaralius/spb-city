@@ -1,7 +1,7 @@
 //! Тонкий слой: салон и мокрое стекло в сцене видеокарты.
 
 use canvas::Studio;
-use gpu::scene::{Attribute, Geometry, Sampling, Texture, TextureKey, Uniform, Uniforms};
+use gpu::scene::{Attribute, Geometry, PixelFormat, Pixels, Sampling, Texture, TextureKey, Uniform, Uniforms};
 use gpu::shaders::engine::page::player::shaders::{CABIN_FRAG, CABIN_VERT, WINDSHIELD_FRAG, WINDSHIELD_VERT};
 use render::materials::MaterialOptions;
 use render::meshes::MeshKey;
@@ -39,7 +39,7 @@ fn vec4([x, y, z, w]: [f64; 4]) -> Vec4 {
 }
 
 fn picture(scene: &mut Scene, studio: &Studio, time: WallClock) -> TextureKey {
-    let picture = Texture::painted(ATLAS_WIDTH as u32, ATLAS_HEIGHT as u32, dashboard_atlas(studio, time));
+    let picture = Texture::new(ATLAS_WIDTH as u32, ATLAS_HEIGHT as u32, PixelFormat::Rgba8, Pixels::Bytes(dashboard_atlas(studio, time)));
     scene.store.add_texture(picture.with_sampling(Sampling::SMOOTH.with_anisotropy(4)).with_mips().freed_after_upload())
 }
 
