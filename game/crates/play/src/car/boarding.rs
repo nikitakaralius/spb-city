@@ -43,6 +43,8 @@ pub enum BoardingNews {
     TookSeat,
     /// Вышел и стоит здесь: `Locomotion::stand_beside_car`.
     Stood([f64; 3]),
+    /// Сначала надо встать на ноги: машина отмечена, дальше игрок идёт к ней сам.
+    GoWalking,
     Say(String),
 }
 
@@ -114,6 +116,10 @@ impl Boarding {
     ) -> Option<BoardingNews> {
         if person.is_busy || person.place.mode == PlayerMode::Car {
             return None;
+        }
+        if person.place.mode != PlayerMode::Walk {
+            self.mark_car();
+            return Some(BoardingNews::GoWalking);
         }
         if !can_board(car, standing, person) {
             return Some(self.point_at_car(parked(car, standing), person, is_battle));

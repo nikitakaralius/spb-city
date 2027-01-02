@@ -2,6 +2,7 @@ use std::collections::HashMap;
 use std::sync::LazyLock;
 
 use city::tiles::{BuildingTile, Instance, StreetModel, StreetTile};
+use render::scene::Scene;
 use shared::city::{CITY_MIN_X, CITY_MIN_Y, TILE_COLUMNS, TILE_ROWS, TILE_SIZE};
 use shared::driving::posts::PostKind;
 use shared::js::{atan2, cos, max, sin};
@@ -9,6 +10,7 @@ use shared::math::length2;
 use std::f64::consts::PI;
 use world::physics::contacts::{CarOwner, Contacts, Hit};
 use world::physics::standing::ParkedSpot;
+use world::town::{BuiltTile, TileGuest, TownTile};
 use world::traffic::drawing::ParkedTile;
 
 use crate::car::street::ParkedPlace;
@@ -304,5 +306,26 @@ impl CarTiles {
         if let Some(far) = far {
             far.gather(contacts, at, range, true);
         }
+    }
+}
+
+/// Город строит плитки, машина узнаёт о каждой сама.
+impl TileGuest for CarTiles {
+    fn greet(&mut self, built: &BuiltTile) {
+        match built {
+            BuiltTile::City(tile) => self.add_buildings(tile),
+            BuiltTile::Street(tile) => self.add_street(tile),
+            BuiltTile::Failed(_) => {}
+        }
+    }
+
+    fn settle(&mut self, _: &mut Scene, _: &TownTile) {}
+
+    fn leave(&mut self, tile: usize) {
+        self.remove_buildings(tile);
+    }
+
+    fn leave_street(&mut self, tile: usize) {
+        self.remove_street(tile);
     }
 }

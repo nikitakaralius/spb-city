@@ -11,7 +11,11 @@ use crate::people::crowd::person::YardPath;
 use crate::people::sitters::tile_sitters::SittingTile;
 use crate::physics::ground::CityGround;
 use crate::physics::loose::{EmbankmentWall, PropTile};
+use crate::physics::standing::ParkedSpot;
 use crate::player::TileShape;
+
+/// Так далеко от своей плитки стоит машина, которой на стоянке больше нет.
+const GONE: f64 = 1e9;
 
 /// Плитки глазами соседей.
 impl Town {
@@ -38,6 +42,14 @@ impl Town {
     /// Места предметов и стоящие машины.
     pub fn prop_tiles(&self) -> Vec<&PropTile> {
         self.streets.values().map(|street| &street.props).collect()
+    }
+
+    /// Машину со стоянки увезли: пешеходу и предметам она больше не мешает.
+    pub fn hide_parked(&mut self, spot: ParkedSpot) {
+        let car = self.streets.get_mut(&spot.tile).and_then(|street| street.props.parked.cars.get_mut(spot.index));
+        if let Some(car) = car {
+            car.x = GONE;
+        }
     }
 
     /// Мебель, на которой сидят люди.

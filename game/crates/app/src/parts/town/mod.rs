@@ -7,14 +7,18 @@ use crate::world::World;
 use city::tiles::{CityGenerator, CityPlan};
 use lights::CityGlow;
 use paint::Paint;
+use play::car::CarTiles;
 use render::camera::Camera;
 use render::frame_view::{FrameView, PlayerMode};
+use render::scene::Scene;
 use render::settings::Setting;
 use render::stage::Stage;
 use std::rc::Rc;
 use std::sync::Arc;
 use world::props::greenery::{GreenMoment, Greenery, TownLand};
-use world::town::{LocalDetails, Machine, Site, StreamMoment, TileBuilder, Town as Tiles, city_surroundings};
+use world::town::{
+    BuiltTile, LocalDetails, Machine, Site, StreamMoment, TileBuilder, TileGuest, Town as Tiles, TownTile, city_surroundings,
+};
 
 /// Раз в столько кадров туман узнаёт, докуда построен город.
 const REACH_STEP: u64 = 20;
@@ -68,11 +72,36 @@ fn viewer(world: &World) -> FrameView {
     view
 }
 
+/// Кому достаются плитки: деревьям место в сцене, машине игрока стены и предметы.
+struct Guests<'a> {
+    greenery: &'a mut Greenery,
+    car: &'a mut CarTiles,
+}
+
+impl TileGuest for Guests<'_> {
+    fn greet(&mut self, built: &BuiltTile) {
+        self.car.greet(built);
+    }
+
+    fn settle(&mut self, scene: &mut Scene, tile: &TownTile) {
+        self.greenery.settle(scene, tile);
+    }
+
+    fn leave(&mut self, tile: usize) {
+        self.greenery.leave(tile);
+        self.car.leave(tile);
+    }
+
+    fn leave_street(&mut self, tile: usize) {
+        self.car.leave_street(tile);
+    }
+}
+
 impl Part for Town {
     fn stream(world: &mut World, stage: &mut Stage, _: f64) {
         let view = viewer(world);
         let clock = Rc::clone(&world.platform.clock);
-        let World { town, sights, ground, pacer, is_veiled, .. } = world;
+        let World { town, sights, ground, pacer, is_veiled, car, .. } = world;
         let Town { around, greenery, builder, machine, paint, .. } = town;
         let is_building_landmarks = !sights.landmarks.is_ready();
         let scene = &mut stage.scene;
@@ -84,7 +113,7 @@ impl Part for Town {
             Tiles::upgrade_ground(scene);
         }
         around.collect(&mut **builder);
-        let site = &mut Site { scene, ground, guest: greenery };
+        let site = &mut Site { scene, ground, guest: &mut Guests { greenery, car: &mut car.tiles } };
         let mut now = || clock.now();
         around.assemble(site, &view, !*is_veiled, &mut now, &mut || pacer.job(Chore::Tile));
         let moment = StreamMoment {

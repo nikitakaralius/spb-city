@@ -26,13 +26,19 @@ const ASSEMBLY_BUDGET: [f64; 2] = [4.0, 14.0];
 const FIRST_TILES: usize = 3;
 const FAST_WALLS: &str = "#define FAST\n";
 
-/// Кто ещё сажает своё на плитку: деревья и кусты.
+/// Кто ещё сажает своё на плитку: деревья и кусты. И кому нужна сама плитка: машине игрока.
 pub trait TileGuest {
+    /// Плитку построили, сейчас её соберут.
+    fn greet(&mut self, _built: &BuiltTile) {}
+
     /// Плитка собирается. Сетки, которые гость добавит в сцену, станут её частью и уйдут вместе с ней.
     fn settle(&mut self, scene: &mut Scene, tile: &TownTile);
 
     /// Плитку убрали.
     fn leave(&mut self, _tile: usize) {}
+
+    /// Убрали улицы плитки: дома ещё могут стоять.
+    fn leave_street(&mut self, _tile: usize) {}
 }
 
 /// Плитка без зелени.
@@ -181,6 +187,8 @@ impl TileShelf for Shelf<'_> {
         if layer == TileLayer::City {
             self.parapets.remove(&tile);
             self.guest.leave(tile);
+        } else {
+            self.guest.leave_street(tile);
         }
         *self.version += 1;
     }
@@ -262,6 +270,7 @@ impl Town {
         let job = built.job();
         self.streaming.settle(job);
         self.arrivals += 1;
+        site.guest.greet(&built);
         match built {
             BuiltTile::City(built) => {
                 let (tile, Barriers { parapets, fences }) =

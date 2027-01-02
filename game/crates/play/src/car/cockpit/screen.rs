@@ -6,6 +6,7 @@ use gpu::shaders::engine::page::player::shaders::{CABIN_FRAG, CABIN_VERT, WINDSH
 use render::materials::MaterialOptions;
 use render::meshes::MeshKey;
 use render::scene::Scene;
+use render::stage::Stage;
 use shared::math::{Mat4, Vec2, Vec3, Vec4};
 
 use super::atlas::{ATLAS_HEIGHT, ATLAS_WIDTH, WallClock, dashboard_atlas};
@@ -94,6 +95,14 @@ impl Cockpit {
         let cockpit = Self { cabin, glass, parts, body, to_screen, lights, mirror_cars, wiper, time, speed };
         cockpit.hide(scene);
         cockpit
+    }
+
+    /// Разбирает шейдеры заранее: первый взгляд из салона их не ждёт.
+    pub fn warm(&self, stage: &mut Stage) {
+        for mesh in [self.cabin, self.glass] {
+            let node = stage.scene.meshes[mesh].node;
+            stage.renderer.warm(&stage.scene.store, node);
+        }
     }
 
     pub fn hide(&self, scene: &mut Scene) {
